@@ -143,7 +143,7 @@ export class GimmyScene {
         this.sprite,
         this.decodedName,
         this.spriteImage,
-        this.reduced ? 0 : this.spriteTime,
+        this.reduced && this.mode === "idle" ? 0 : this.spriteTime,
         once,
       );
     if (playing && once && this.spriteTime >= animDuration(this.decodedName))

@@ -18,15 +18,15 @@ export class ObstacleDirector {
     private random: () => number = Math.random,
     private endless = false,
   ) {
-    this.nextThreat = endless ? 12 : configFor(level).grace;
+    this.nextThreat = endless ? 3 : configFor(level).grace;
   }
   update(time: number, active: Threat[]): SpawnRequest[] {
     const c = configFor(this.level),
       d = this.endless ? {
-        interval: Math.max(1.5, 10 / (1 + time / 150)),
-        impact: Math.max(2.6, 7 / (1 + time / 420)),
-        cap: Math.min(5, 1 + Math.floor(time / 100)),
-        progress: Math.min(1, time / 240),
+        interval: Math.max(0.85, 4.8 / (1 + time / 42)),
+        impact: Math.max(2.2, 5.8 / (1 + time / 150)),
+        cap: Math.min(7, 2 + Math.floor(time / 25)),
+        progress: Math.min(1, time / 45),
       } : difficulty(this.level, time),
       out: SpawnRequest[] = [];
     if (time >= this.nextThreat) {
@@ -67,7 +67,7 @@ export class ObstacleDirector {
           this.lastLane = lane;
           out.push({ type, lifetime: due - time, lane });
           if (
-            this.level >= 4 &&
+            (this.level >= 4 || (this.endless && time >= 45)) &&
             type === "leaf" &&
             threats.length + 2 <= d.cap &&
             this.random() < 0.35
@@ -79,7 +79,7 @@ export class ObstacleDirector {
       }
     }
     if (time >= this.nextFood) {
-      this.nextFood = time + (this.endless ? Math.max(2.8, 7 / (1 + time / 360)) : c.food);
+      this.nextFood = time + (this.endless ? Math.max(2.5, 5.5 / (1 + time / 160)) : c.food);
       if (
         active.filter((e) => ["moth", "beetle", "cockroach"].includes(e.type))
           .length < 2 &&
@@ -90,7 +90,7 @@ export class ObstacleDirector {
             const roll = this.random();
             return roll < 0.6 ? "moth" : roll < 0.85 ? "beetle" : "cockroach";
           })(),
-          lifetime: this.endless ? Math.max(2.5, 6 / (1 + time / 450)) : 6,
+          lifetime: this.endless ? Math.max(2.5, 5.5 / (1 + time / 150)) : 6,
           lane: Math.floor(this.random() * 3),
         });
     }

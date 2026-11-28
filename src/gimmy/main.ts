@@ -806,7 +806,7 @@ function simulate(dt: number) {
       hitTimes.push(run.seconds);
       if (hitTimes.length >= 2)
         director.nextThreat = Math.max(director.nextThreat, run.seconds + 0.8);
-      toast(`Hutan berisik · −${(damage * (run.seconds < 60 ? 0.12 : 0.25)).toFixed(1)} Sleep`);
+      toast(`Hutan berisik · −${(damage * (run.seconds < 30 ? 0.20 : 0.36)).toFixed(1)} Sleep`);
     }
     for (const e of entities) {
       if (drag?.entity !== e) {
@@ -818,7 +818,7 @@ function simulate(dt: number) {
           e.x = e.startX + (55 - e.startX) * t;
           e.y = e.startY + 12 * t;
         } else if (e.type !== "frog")
-          e.x = e.startX + Math.sin((run.seconds - e.born) * Math.min(5, 1.5 + run.seconds / 180) + e.id) * 3;
+          e.x = e.startX + Math.sin((run.seconds - e.born) * Math.min(7, 1.5 + run.seconds / 35) + e.id) * 3;
       }
       position(e);
     }
@@ -849,7 +849,7 @@ function layoutScene() {
   $("#stage").style.transformOrigin = `${x}px ${y}px`;
   scene?.resize();
 }
-$("#play").onclick = () => settings(true);
+$("#play").onclick = () => start();
 $("#profile").onclick = chooseLevel;
 $("#level-choice").onclick = chooseLevel;
 $("#settings").onclick = () => {
@@ -926,7 +926,7 @@ function tick(now: number) {
   } else if (state === "waking") {
     wakeTime += dt;
     scene?.setSleep(0);
-    if (scene?.wakeComplete || wakeTime > 15) results();
+    if (scene?.wakeComplete || wakeTime > 90) results();
   }
   if (state === "playing" || state === "waking")
     $("#stage").style.transform =
