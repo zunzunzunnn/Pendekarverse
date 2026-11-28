@@ -171,7 +171,7 @@ $("#app").innerHTML = `<main id="shell">
  <button id="profile" aria-label="Pilih level"><img src="${asset("level")}" alt=""/><div><h2>Gimmy</h2><strong id="level"></strong><small id="xp"></small><div class="xp-track"><i id="xpbar"></i></div></div></button>
  <button id="map-select" class="map-badge" aria-label="Forest, peta aktif"><img src="${asset("forest-card")}" alt=""/><span>Forest <small>AKTIF</small></span></button>
  <section id="home"><img class="logo" src="${base}gimmy/logo.webp" alt="Gimmy : The Little Tarsius"/><div class="home-copy"><h1>Jaga mimpi kecilnya.</h1><p>Redakan riuh hutan. Bertahan selama mungkin.</p><button id="play" class="art-button" aria-label="Play" disabled><img src="${asset("play")}" alt="Play"/></button><small id="load-note" role="status">Menyiapkan Gimmy…</small><button id="level-choice" class="text-button">Pilih tantangan</button></div></section>
- <section id="hud" hidden><div class="chain-stack"><div id="run-points"><span>✦ Poin tersimpan</span><strong>0</strong><small id="earned">+0 sesi ini</small></div><div class="chain"><img src="${asset("chain")}" alt="Sleep Chain"/><strong id="timer">00:00</strong></div><small id="next-reward"></small><div id="milestones" aria-label="Milestone sesi"><i></i><i></i><i></i><i></i></div></div>
+ <section id="hud" hidden><div class="chain-stack"><div id="run-points"><span>✦ Poin tersimpan</span><strong>0</strong><small id="earned">+0 sesi ini</small></div></div>
  <button id="pause" class="round-button" aria-label="Jeda permainan">Ⅱ</button><div id="hint" role="status"></div><button id="branch" hidden>♧ Ketuk ranting <small>Alihkan katak</small></button><div class="sleep-panel"><div><span>☾ SLEEP METER</span><strong id="sleep-label">Cozy</strong></div><div class="sleep-track" role="progressbar" aria-label="Sleep Meter" aria-valuemin="0" aria-valuemax="100"><i id="sleep-fill"></i></div><small><span id="sleep-number">80</span> / 100 <span id="risk">Jaga mimpinya selama mungkin</span></small></div></section>
  <nav id="home-nav"><button id="book" class="art-button collection-entry" aria-label="Bug Guide"><img src="${base}gimmy/collection-ui/Bug Guide2.webp" alt="Bug Guide"/></button><button id="my-bed" class="art-button collection-entry" aria-label="Bed Upgrade"><img src="${base}gimmy/collection-ui/Bed Upgrade.webp" alt="Bed Upgrade"/></button><button id="skins" class="art-button collection-entry" aria-label="Skins Collection"><img src="${base}gimmy/collection-ui/Collection.webp" alt="Skins Collection"/></button><button id="how" class="art-button" aria-label="Cara bermain"><img src="${asset("info")}" alt="Info"/></button></nav>
  <div id="ready-cue" hidden aria-live="polite"></div><footer><span>GIMMY · SLEEP CHALLENGE</span><span id="best"></span></footer>
@@ -217,7 +217,7 @@ function refreshProfile() {
     ? `${((progress.xp - min) / (next.threshold - min)) * 100}%`
     : "100%";
   $("#best").textContent =
-    `BEST SURVIVAL · ${format(progress.best)}`;
+    `${progress.xp} POIN`;
   $("#level-choice").textContent =
     `Level ${selected} · ${"Endless"} · Pilih tantangan ↗`;
 }
@@ -288,7 +288,7 @@ function applyQuality() {
 function help() {
   dialog(
     "Endless Dream",
-    `<ol><li><b>Tujuan:</b> jaga Sleep di atas nol selama mungkin. Gangguan makin cepat seiring waktu.</li><li><b>Makanan:</b> ketuk ngengat/kumbang/jangkrik atau seret ke sarang. Makanan menambah Sleep, bukan waktu.</li><li><b>Gangguan:</b> geser daun menjauh; ketuk ranting untuk mengalihkan katak. Jangkrik yang dibiarkan akan berbunyi.</li><li><b>Poin:</b> +5 setiap 30 detik bertahan. Poin tetap tersimpan jika gagal.</li></ol><p>Level 2/3/4/5 terbuka pada 40/100/180/280 poin. Kesulitan meningkat selama permainan.</p><p class="muted">Keyboard: Tab memilih, Enter menangkap/mengusir, Esc menjeda. Pada layar sentuh, daun juga bisa diketuk lalu dibuang memakai tombol arah.</p>`,
+    `<ol><li><b>Tujuan:</b> jaga Sleep di atas nol selama mungkin. Gangguan makin cepat seiring waktu.</li><li><b>Makanan:</b> ketuk ngengat/kumbang/jangkrik atau seret ke sarang. Makanan menambah Sleep, bukan waktu.</li><li><b>Gangguan:</b> geser daun menjauh; ketuk ranting untuk mengalihkan katak. Jangkrik yang dibiarkan akan berbunyi.</li><li><b>Poin:</b> Poin bertambah selama bertahan dan tetap tersimpan jika gagal.</li></ol><p>Level 2/3/4/5 terbuka pada 40/100/180/280 poin. Kesulitan meningkat selama permainan.</p><p class="muted">Keyboard: Tab memilih, Enter menangkap/mengusir, Esc menjeda. Pada layar sentuh, daun juga bisa diketuk lalu dibuang memakai tombol arah.</p>`,
   );
 }
 function book() {
@@ -520,7 +520,7 @@ function finish() {
     wakeTime = 0;
     document.body.classList.add("awake");
     scene?.setSleep(0);
-    $("#hint").textContent = "Gimmy bangun. Poin milestone tetap tersimpan.";
+    $("#hint").textContent = "Gimmy bangun. Poin tetap tersimpan.";
     tone(220);
   }
 }
@@ -532,7 +532,7 @@ function results() {
     unlocked = levelFor(progress.xp);
   dialog(
     success ? "Mimpi terjaga!" : "Gimmy sudah bangun",
-    `<p>${success ? `Level ${run.level} selesai. Terima kasih sudah menjaga mimpinya.` : "Coba lagi. Semua poin yang sudah didapat tetap tersimpan."}</p><div class="result-grid"><div><small>WAKTU BERTAHAN</small><strong>${format(run.seconds)}</strong></div><div><small>POIN SESI</small><strong>+${run.points}</strong></div></div><p>Total ${progress.xp} poin · Level ${unlocked}${unlocked === 5 ? " (maksimum)" : ""}. ${success ? "" : "Bangun tidak memberi bonus."}</p><button id="again" class="primary">Ulang Level ${run.level}</button>${unlocked > run.level ? `<button id="next-level" class="primary">Main Level ${unlocked} · Endless</button>` : ""}<button id="back-home" class="secondary">Kembali ke hutan</button>`,
+    `<p>${success ? `Level ${run.level} selesai. Terima kasih sudah menjaga mimpinya.` : "Coba lagi. Semua poin yang sudah didapat tetap tersimpan."}</p><div class="result-grid"><div><small>STATUS</small><strong>Awake</strong></div><div><small>POIN SESI</small><strong>+${run.points}</strong></div></div><p>Total ${progress.xp} poin · Level ${unlocked}${unlocked === 5 ? " (maksimum)" : ""}. ${success ? "" : "Bangun tidak memberi bonus."}</p><button id="again" class="primary">Ulang Level ${run.level}</button>${unlocked > run.level ? `<button id="next-level" class="primary">Main Level ${unlocked} · Endless</button>` : ""}<button id="back-home" class="secondary">Kembali ke hutan</button>`,
   );
   $("#again").onclick = () => {
     modal.close();
@@ -559,15 +559,9 @@ function updateHUD() {
     run.sleep < 25
       ? "Gimmy gelisah. Cari makanan!"
       : "Jaga mimpinya selama mungkin";
-  $("#timer").textContent = format(run.seconds);
-  $("#timer").classList.toggle("urgent", run.sleep < 15);
-  $("#next-reward").textContent =
-    `Wave ${1 + Math.floor(run.seconds / 45)} · ${format((run.paid + 1) * 30 - run.seconds)} → +5 poin`;
   $("#run-points strong").textContent = progress.xp.toString();
   $("#earned").textContent = `+${run.points} sesi ini`;
-  $("#milestones")
-    .querySelectorAll("i")
-    .forEach((e, i) => e.classList.toggle("paid", i < run.paid % 4));
+
 }
 function spawn(type: Kind, lifetime = 6, lane = Math.floor(Math.random() * 3)) {
   const w = $("#shell").clientWidth,
