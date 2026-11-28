@@ -10,8 +10,10 @@ export class CountdownRun {
   constructor(
     public readonly level: number,
     private bank: (points: number, milestone: number) => void,
+    public readonly endless = false,
   ) {
-    this.duration = configFor(level).duration;
+    this.duration = endless ? Infinity : configFor(level).duration;
+    if (endless) this.sleep = 48;
   }
   get remaining() {
     return Math.max(0, this.duration - this.seconds);
@@ -30,6 +32,15 @@ export class CountdownRun {
   // Damage at the end of the interval precedes rewards and completion at that time.
   step(dt: number, damage = 0) {
     if (this.outcome !== "playing" || !Number.isFinite(dt) || dt < 0) return;
+    if (this.endless) {
+      this.seconds += dt;
+      const pressure = Math.min(3, 1 + this.seconds / 300);
+      const drain = this.seconds < 60 ? 0.035 : 0.07 * pressure;
+      this.sleep = Math.max(0, Math.min(100, this.sleep - drain * dt - damage * (this.seconds < 60 ? 0.12 : 0.25)));
+      if (this.sleep <= 0) { this.outcome = "failed"; return; }
+      while (this.seconds + 1e-8 >= (this.paid + 1) * 30) this.pay();
+      return;
+    }
     const end = Math.min(this.duration, this.seconds + dt);
     const fatalAt = this.seconds + this.sleep / 0.6;
     const stop = Math.min(end, fatalAt);

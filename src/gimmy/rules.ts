@@ -105,7 +105,7 @@ export function restoreProgress(
         : [],
       receipt:
         typeof p.receipt?.id === "string"
-          ? { id: p.receipt.id, paid: Math.min(4, safe(p.receipt.paid)) }
+          ? { id: p.receipt.id, paid: safe(p.receipt.paid) }
           : undefined,
       legacyRainforestUnlocked:
         p.legacyRainforestUnlocked === true || safe(p.xp) >= 100,

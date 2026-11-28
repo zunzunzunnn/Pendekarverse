@@ -20,7 +20,7 @@ export function loadProgress(storage: Pick<Storage, "getItem">): Progress {
   return fallback;
 }
 export function credit(progress: Progress, runId: string, milestone: number) {
-  if (milestone < 1 || milestone > 4) return false;
+  if (!Number.isSafeInteger(milestone) || milestone < 1) return false;
   if (progress.receipt?.id === runId && progress.receipt.paid >= milestone)
     return false;
   progress.receipt = { id: runId, paid: milestone };

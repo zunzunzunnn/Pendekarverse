@@ -136,8 +136,8 @@ interface Entity {
 let state: State = "home",
   selected = levelFor(progress.xp),
   runId = "",
-  run = new CountdownRun(selected, bank),
-  director = new ObstacleDirector(selected),
+  run = new CountdownRun(selected, bank, true),
+  director = new ObstacleDirector(selected, Math.random, true),
   camera = new CameraDirector();
 let scene: GimmyScene | undefined,
   ready = false,
@@ -170,9 +170,9 @@ $("#app").innerHTML = `<main id="shell">
  <header><a href="#" class="wordmark" aria-label="Beranda Gimmy">GIMMY<span>THE LITTLE TARSIUS</span></a><button id="settings" class="art-button" aria-label="Pengaturan"><img src="${asset("settings")}" alt=""/></button></header>
  <button id="profile" aria-label="Pilih level"><img src="${asset("level")}" alt=""/><div><h2>Gimmy</h2><strong id="level"></strong><small id="xp"></small><div class="xp-track"><i id="xpbar"></i></div></div></button>
  <button id="map-select" class="map-badge" aria-label="Forest, peta aktif"><img src="${asset("forest-card")}" alt=""/><span>Forest <small>AKTIF</small></span></button>
- <section id="home"><img class="logo" src="${base}gimmy/logo.webp" alt="Gimmy : The Little Tarsius"/><div class="home-copy"><h1>Jaga mimpi kecilnya.</h1><p>Redakan riuh hutan. Bertahan sampai 00:00.</p><button id="play" class="art-button" aria-label="Play" disabled><img src="${asset("play")}" alt="Play"/></button><small id="load-note" role="status">Menyiapkan Gimmy…</small><button id="level-choice" class="text-button">Pilih tantangan</button></div></section>
- <section id="hud" hidden><div class="chain-stack"><div id="run-points"><span>✦ Poin tersimpan</span><strong>0</strong><small id="earned">+0 sesi ini</small></div><div class="chain"><img src="${asset("chain")}" alt="Sleep Chain"/><strong id="timer">02:00</strong></div><small id="next-reward"></small><div id="milestones" aria-label="Milestone sesi"><i></i><i></i><i></i><i></i></div></div>
- <button id="pause" class="round-button" aria-label="Jeda permainan">Ⅱ</button><div id="hint" role="status"></div><button id="branch" hidden>♧ Ketuk ranting <small>Alihkan katak</small></button><div class="sleep-panel"><div><span>☾ SLEEP METER</span><strong id="sleep-label">Cozy</strong></div><div class="sleep-track" role="progressbar" aria-label="Sleep Meter" aria-valuemin="0" aria-valuemax="100"><i id="sleep-fill"></i></div><small><span id="sleep-number">80</span> / 100 <span id="risk">Jaga mimpinya sampai waktu habis</span></small></div></section>
+ <section id="home"><img class="logo" src="${base}gimmy/logo.webp" alt="Gimmy : The Little Tarsius"/><div class="home-copy"><h1>Jaga mimpi kecilnya.</h1><p>Redakan riuh hutan. Bertahan selama mungkin.</p><button id="play" class="art-button" aria-label="Play" disabled><img src="${asset("play")}" alt="Play"/></button><small id="load-note" role="status">Menyiapkan Gimmy…</small><button id="level-choice" class="text-button">Pilih tantangan</button></div></section>
+ <section id="hud" hidden><div class="chain-stack"><div id="run-points"><span>✦ Poin tersimpan</span><strong>0</strong><small id="earned">+0 sesi ini</small></div><div class="chain"><img src="${asset("chain")}" alt="Sleep Chain"/><strong id="timer">00:00</strong></div><small id="next-reward"></small><div id="milestones" aria-label="Milestone sesi"><i></i><i></i><i></i><i></i></div></div>
+ <button id="pause" class="round-button" aria-label="Jeda permainan">Ⅱ</button><div id="hint" role="status"></div><button id="branch" hidden>♧ Ketuk ranting <small>Alihkan katak</small></button><div class="sleep-panel"><div><span>☾ SLEEP METER</span><strong id="sleep-label">Cozy</strong></div><div class="sleep-track" role="progressbar" aria-label="Sleep Meter" aria-valuemin="0" aria-valuemax="100"><i id="sleep-fill"></i></div><small><span id="sleep-number">80</span> / 100 <span id="risk">Jaga mimpinya selama mungkin</span></small></div></section>
  <nav id="home-nav"><button id="book" class="art-button collection-entry" aria-label="Bug Guide"><img src="${base}gimmy/collection-ui/Bug Guide2.webp" alt="Bug Guide"/></button><button id="my-bed" class="art-button collection-entry" aria-label="Bed Upgrade"><img src="${base}gimmy/collection-ui/Bed Upgrade.webp" alt="Bed Upgrade"/></button><button id="skins" class="art-button collection-entry" aria-label="Skins Collection"><img src="${base}gimmy/collection-ui/Collection.webp" alt="Skins Collection"/></button><button id="how" class="art-button" aria-label="Cara bermain"><img src="${asset("info")}" alt="Info"/></button></nav>
  <div id="ready-cue" hidden aria-live="polite"></div><footer><span>GIMMY · SLEEP CHALLENGE</span><span id="best"></span></footer>
  </main><div id="toast" role="status"></div><dialog id="dialog" aria-labelledby="dialog-title"></dialog>`;
@@ -208,7 +208,7 @@ function refreshProfile() {
     active = state === "home" ? selected : run.level,
     next = LEVELS[unlocked];
   $("#level").textContent =
-    `Level ${active} / 5 · ${format(configFor(active).duration)}`;
+    `Level ${active} / 5 · ${"Endless"}`;
   $("#xp").textContent = next
     ? `${progress.xp}/${next.threshold} poin → Lv.${unlocked + 1}`
     : `${progress.xp} poin · Level maksimum`;
@@ -217,9 +217,9 @@ function refreshProfile() {
     ? `${((progress.xp - min) / (next.threshold - min)) * 100}%`
     : "100%";
   $("#best").textContent =
-    `${progress.completed?.length ?? 0}/5 TANTANGAN SELESAI`;
+    `BEST SURVIVAL · ${format(progress.best)}`;
   $("#level-choice").textContent =
-    `Level ${selected} · ${format(configFor(selected).duration)} · Pilih tantangan ↗`;
+    `Level ${selected} · ${"Endless"} · Pilih tantangan ↗`;
 }
 function bank(_points: number, milestone: number) {
   const prev = levelFor(progress.xp);
@@ -249,7 +249,7 @@ function collectionDialog(kind: "beds" | "skins" | "bugs", body: string, total: 
 function chooseLevel() {
   dialog(
     "Pilih mimpi berikutnya",
-    `<p>Level terbuka dari total poin. Poin tidak habis saat naik level.</p><div class="levels">${LEVELS.map((c) => `<button data-level="${c.level}" ${c.level > levelFor(progress.xp) ? "disabled" : ""} class="${c.level === selected ? "selected" : ""}"><strong>Level ${c.level}</strong><b>${format(c.duration)}</b><small>${c.level > levelFor(progress.xp) ? `${progress.xp}/${c.threshold} poin` : progress.completed?.includes(c.level) ? "✓ Pernah berhasil" : "Terbuka"}${c.level === 5 ? " · Ekstra sulit" : ""}</small></button>`).join("")}</div>`,
+    `<p>Level terbuka dari total poin. Poin tidak habis saat naik level.</p><div class="levels">${LEVELS.map((c) => `<button data-level="${c.level}" ${c.level > levelFor(progress.xp) ? "disabled" : ""} class="${c.level === selected ? "selected" : ""}"><strong>Level ${c.level}</strong><b>${"Endless"}</b><small>${c.level > levelFor(progress.xp) ? `${progress.xp}/${c.threshold} poin` : progress.completed?.includes(c.level) ? "✓ Pernah berhasil" : "Terbuka"}${c.level === 5 ? " · Ekstra sulit" : ""}</small></button>`).join("")}</div>`,
   );
   modal.querySelectorAll<HTMLButtonElement>("[data-level]").forEach(
     (b) =>
@@ -264,7 +264,7 @@ function settings(preSleep = false) {
   if (state === "playing" || state === "ready") freeze();
   dialog(
     preSleep ? "Sebelum terlelap" : "Pengaturan",
-    `<p>${preSleep ? `Level ${selected} · jaga Sleep sampai ${format(configFor(selected).duration)} berakhir.` : "Sesuaikan kenyamanan dunia kecil Gimmy."}</p><label class="field">Kualitas visual<select id="quality"><option value="low">Ringan · ponsel / hemat daya</option><option value="medium">Seimbang</option><option value="high">Tinggi</option></select></label><label class="check"><input id="sound" type="checkbox" ${progress.sound ? "checked" : ""}/> Suara interaksi</label><label class="check"><input id="reduced" type="checkbox" ${progress.reduced ? "checked" : ""}/> Kurangi gerakan & zoom</label><div class="notice">Ketuk makanan. Geser daun menjauh, atau ketuk daun lalu pilih arah buang. Ketuk ranting saat katak datang.</div><button id="confirm" class="primary">${preSleep ? "Mulai bermimpi" : "Simpan & lanjutkan"}</button>`,
+    `<p>${preSleep ? `Level ${selected} · jaga Sleep selama mungkin.` : "Sesuaikan kenyamanan dunia kecil Gimmy."}</p><label class="field">Kualitas visual<select id="quality"><option value="low">Ringan · ponsel / hemat daya</option><option value="medium">Seimbang</option><option value="high">Tinggi</option></select></label><label class="check"><input id="sound" type="checkbox" ${progress.sound ? "checked" : ""}/> Suara interaksi</label><label class="check"><input id="reduced" type="checkbox" ${progress.reduced ? "checked" : ""}/> Kurangi gerakan & zoom</label><div class="notice">Ketuk makanan. Geser daun menjauh, atau ketuk daun lalu pilih arah buang. Ketuk ranting saat katak datang.</div><button id="confirm" class="primary">${preSleep ? "Mulai bermimpi" : "Simpan & lanjutkan"}</button>`,
   );
   $<HTMLSelectElement>("#quality").value = progress.quality;
   $("#confirm").onclick = () => {
@@ -287,8 +287,8 @@ function applyQuality() {
 }
 function help() {
   dialog(
-    "Sampai hitungan nol",
-    `<ol><li><b>Tujuan:</b> jaga Sleep di atas nol sampai countdown mencapai 00:00.</li><li><b>Makanan:</b> ketuk ngengat/kumbang/jangkrik atau seret ke sarang. Makanan menambah Sleep, bukan waktu.</li><li><b>Gangguan:</b> geser daun menjauh; ketuk ranting untuk mengalihkan katak. Jangkrik yang dibiarkan akan berbunyi.</li><li><b>Poin:</b> +5 pada 25%, 50%, 75%, dan penyelesaian sesi. Poin tetap tersimpan jika gagal.</li></ol><p>Level 2/3/4/5 terbuka pada 40/100/180/280 poin. Level sesi tidak berubah di tengah permainan.</p><p class="muted">Keyboard: Tab memilih, Enter menangkap/mengusir, Esc menjeda. Pada layar sentuh, daun juga bisa diketuk lalu dibuang memakai tombol arah.</p>`,
+    "Endless Dream",
+    `<ol><li><b>Tujuan:</b> jaga Sleep di atas nol selama mungkin. Gangguan makin cepat seiring waktu.</li><li><b>Makanan:</b> ketuk ngengat/kumbang/jangkrik atau seret ke sarang. Makanan menambah Sleep, bukan waktu.</li><li><b>Gangguan:</b> geser daun menjauh; ketuk ranting untuk mengalihkan katak. Jangkrik yang dibiarkan akan berbunyi.</li><li><b>Poin:</b> +5 setiap 30 detik bertahan. Poin tetap tersimpan jika gagal.</li></ol><p>Level 2/3/4/5 terbuka pada 40/100/180/280 poin. Kesulitan meningkat selama permainan.</p><p class="muted">Keyboard: Tab memilih, Enter menangkap/mengusir, Esc menjeda. Pada layar sentuh, daun juga bisa diketuk lalu dibuang memakai tombol arah.</p>`,
   );
 }
 function book() {
@@ -442,8 +442,8 @@ function start(level = selected) {
   selected = Math.min(levelFor(progress.xp), Math.max(1, level));
   clearEntities();
   runId = crypto.randomUUID();
-  run = new CountdownRun(selected, bank);
-  director = new ObstacleDirector(selected);
+  run = new CountdownRun(selected, bank, true);
+  director = new ObstacleDirector(selected, Math.random, true);
   camera = new CameraDirector();
   idle = 0;
   wakeTime = 0;
@@ -456,7 +456,7 @@ function start(level = selected) {
   $("#hud").hidden = false;
   $<HTMLButtonElement>("#profile").disabled = true;
   $<HTMLButtonElement>("#map-select").disabled = true;
-  $("#hint").textContent = "Bertahan sampai 00:00. Poin langsung tersimpan.";
+  $("#hint").textContent = "Bertahan selama mungkin. Poin langsung tersimpan.";
   void scene?.startGameplay();
   beginReady(3);
   refreshProfile();
@@ -526,11 +526,13 @@ function finish() {
 }
 function results() {
   state = "result";
+  progress.best = Math.max(progress.best, Math.floor(run.seconds));
+  save();
   const success = run.outcome === "success",
     unlocked = levelFor(progress.xp);
   dialog(
     success ? "Mimpi terjaga!" : "Gimmy sudah bangun",
-    `<p>${success ? `Level ${run.level} selesai. Terima kasih sudah menjaga mimpinya.` : "Coba lagi. Semua poin yang sudah didapat tetap tersimpan."}</p><div class="result-grid"><div><small>${success ? "COUNTDOWN SELESAI" : "WAKTU TERSISA"}</small><strong>${format(run.remaining)}</strong></div><div><small>POIN SESI</small><strong>+${run.points}</strong></div></div><p>Total ${progress.xp} poin · Level ${unlocked}${unlocked === 5 ? " (maksimum)" : ""}. ${success ? "" : "Bangun tidak memberi bonus."}</p><button id="again" class="primary">Ulang Level ${run.level}</button>${unlocked > run.level ? `<button id="next-level" class="primary">Main Level ${unlocked} · ${format(configFor(unlocked).duration)}</button>` : ""}<button id="back-home" class="secondary">Kembali ke hutan</button>`,
+    `<p>${success ? `Level ${run.level} selesai. Terima kasih sudah menjaga mimpinya.` : "Coba lagi. Semua poin yang sudah didapat tetap tersimpan."}</p><div class="result-grid"><div><small>WAKTU BERTAHAN</small><strong>${format(run.seconds)}</strong></div><div><small>POIN SESI</small><strong>+${run.points}</strong></div></div><p>Total ${progress.xp} poin · Level ${unlocked}${unlocked === 5 ? " (maksimum)" : ""}. ${success ? "" : "Bangun tidak memberi bonus."}</p><button id="again" class="primary">Ulang Level ${run.level}</button>${unlocked > run.level ? `<button id="next-level" class="primary">Main Level ${unlocked} · Endless</button>` : ""}<button id="back-home" class="secondary">Kembali ke hutan</button>`,
   );
   $("#again").onclick = () => {
     modal.close();
@@ -556,21 +558,16 @@ function updateHUD() {
   $("#risk").textContent = noise > 70 ? "Hutan berisik! Tenangkan Gimiy." :
     run.sleep < 25
       ? "Gimmy gelisah. Cari makanan!"
-      : "Jaga mimpinya sampai waktu habis";
-  $("#timer").textContent = format(run.remaining);
-  $("#timer").classList.toggle(
-    "urgent",
-    run.remaining <= configFor(run.level).duration * 0.2,
-  );
+      : "Jaga mimpinya selama mungkin";
+  $("#timer").textContent = format(run.seconds);
+  $("#timer").classList.toggle("urgent", run.sleep < 15);
   $("#next-reward").textContent =
-    run.paid >= 4
-      ? "Sleep Chain selesai!"
-      : `${format((run.duration * (run.paid + 1)) / 4 - run.seconds)} lagi → +5 poin`;
+    `Wave ${1 + Math.floor(run.seconds / 45)} · ${format((run.paid + 1) * 30 - run.seconds)} → +5 poin`;
   $("#run-points strong").textContent = progress.xp.toString();
   $("#earned").textContent = `+${run.points} sesi ini`;
   $("#milestones")
     .querySelectorAll("i")
-    .forEach((e, i) => e.classList.toggle("paid", i < run.paid));
+    .forEach((e, i) => e.classList.toggle("paid", i < run.paid % 4));
 }
 function spawn(type: Kind, lifetime = 6, lane = Math.floor(Math.random() * 3)) {
   const w = $("#shell").clientWidth,
@@ -771,13 +768,13 @@ function resolve(e: Entity, success: boolean) {
       combo = run.seconds - lastFeedAt <= 7 ? combo + 1 : 1;
       lastFeedAt = run.seconds;
       const bonus = combo >= 3 ? 3 : 0;
-      run.change(foodValue[e.type] + bonus);
+      run.change((foodValue[e.type] + bonus) * 0.5);
       noise = Math.max(0, noise - 5);
       if (bonus) { toast(`Sweet Dream Combo ×${combo} · +${bonus} bonus!`); tone(760); }
       scene?.feed();
       progress.bugs[e.type]++;
       save();
-      toast(`${bugNames[e.type]} · +${foodValue[e.type]} Sleep`);
+      toast(bonus ? `Sweet Dream Combo ×${combo}!` : `${bugNames[e.type]} · +${foodValue[e.type] * 0.5} Sleep`);
       tone(520);
     }
   }
@@ -815,7 +812,7 @@ function simulate(dt: number) {
       hitTimes.push(run.seconds);
       if (hitTimes.length >= 2)
         director.nextThreat = Math.max(director.nextThreat, run.seconds + 0.8);
-      toast(`Hutan berisik · −${damage} Sleep`);
+      toast(`Hutan berisik · −${(damage * (run.seconds < 60 ? 0.12 : 0.25)).toFixed(1)} Sleep`);
     }
     for (const e of entities) {
       if (drag?.entity !== e) {
@@ -827,7 +824,7 @@ function simulate(dt: number) {
           e.x = e.startX + (55 - e.startX) * t;
           e.y = e.startY + 12 * t;
         } else if (e.type !== "frog")
-          e.x = e.startX + Math.sin((run.seconds - e.born) * 1.5 + e.id) * 3;
+          e.x = e.startX + Math.sin((run.seconds - e.born) * Math.min(5, 1.5 + run.seconds / 180) + e.id) * 3;
       }
       position(e);
     }

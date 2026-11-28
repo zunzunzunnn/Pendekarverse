@@ -16,12 +16,18 @@ export class ObstacleDirector {
   constructor(
     public level: number,
     private random: () => number = Math.random,
+    private endless = false,
   ) {
-    this.nextThreat = configFor(level).grace;
+    this.nextThreat = endless ? 12 : configFor(level).grace;
   }
   update(time: number, active: Threat[]): SpawnRequest[] {
     const c = configFor(this.level),
-      d = difficulty(this.level, time),
+      d = this.endless ? {
+        interval: Math.max(1.5, 10 / (1 + time / 150)),
+        impact: Math.max(2.6, 7 / (1 + time / 420)),
+        cap: Math.min(5, 1 + Math.floor(time / 100)),
+        progress: Math.min(1, time / 240),
+      } : difficulty(this.level, time),
       out: SpawnRequest[] = [];
     if (time >= this.nextThreat) {
       this.nextThreat = time + d.interval * (0.9 + this.random() * 0.2);
@@ -55,7 +61,7 @@ export class ObstacleDirector {
         for (const e of [...threats].sort((a, b) => a.due - b.due)) {
           if (Math.abs(due - e.due) < 0.65) due = e.due + 0.65;
         }
-        if (due <= c.duration - 0.05) {
+        if (this.endless || due <= c.duration - 0.05) {
           let lane = Math.floor(this.random() * 3);
           if (lane === this.lastLane) lane = (lane + 1) % 3;
           this.lastLane = lane;
@@ -73,18 +79,18 @@ export class ObstacleDirector {
       }
     }
     if (time >= this.nextFood) {
-      this.nextFood = time + c.food;
+      this.nextFood = time + (this.endless ? Math.max(2.8, 7 / (1 + time / 360)) : c.food);
       if (
         active.filter((e) => ["moth", "beetle", "cockroach"].includes(e.type))
           .length < 2 &&
-        time < c.duration - 2
+        (this.endless || time < c.duration - 2)
       )
         out.push({
           type: (() => {
             const roll = this.random();
             return roll < 0.6 ? "moth" : roll < 0.85 ? "beetle" : "cockroach";
           })(),
-          lifetime: 6,
+          lifetime: this.endless ? Math.max(2.5, 6 / (1 + time / 450)) : 6,
           lane: Math.floor(this.random() * 3),
         });
     }
