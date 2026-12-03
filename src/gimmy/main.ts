@@ -154,6 +154,12 @@ let scene: GimmyScene | undefined,
 let hitTimes: number[] = [];
 let combo = 0, lastFeedAt = -100, calmCooldown = 0;
 let noise = 0;
+let caught = 0, cleared = 0, bestCombo = 0, score = 0;
+let storedAid: Aid | null = null;
+let nextLightning = Infinity;
+function multiplier(){ return Math.min(10, 1 + Math.floor(run.seconds / 60)); }
+function addScore(value:number){ score += value * multiplier(); }
+function renderAidSlot(){ const slot = $<HTMLButtonElement>("#aid-slot"); slot.disabled = !storedAid; slot.innerHTML = storedAid ? `<b>${aids[storedAid].icon} ${aids[storedAid].label}</b><small>USE · 1/1</small>` : '<b>POWER-UP</b><small>Empty · 0/1</small>'; }
 type Weather = "clear" | "rain" | "wind" | "thunder";
 type Aid = "nectar" | "fan" | "shield" | "slow";
 let weather: Weather = "clear", weatherUntil = 0, nextWeather = 22, nextAid = 12;
@@ -167,7 +173,9 @@ const aids: Record<Aid, { label: string; icon: string; description: string }> = 
 };
 function resetEvents() {
   weather = "clear"; weatherUntil = 0; nextWeather = 22; nextAid = 12;
-  shieldUntil = 0; slowUntil = 0; aidOffer = null;
+  shieldUntil = 0; slowUntil = 0; aidOffer = null; storedAid = null; nextLightning = Infinity;
+  renderAidSlot();
+  $("#weather-effects").classList.remove("lightning");
   $("#weather-effects").dataset.weather = "clear";
   $("#weather-effects").classList.remove("frozen");
   $("#weather-status").hidden = true;
@@ -184,9 +192,11 @@ function updateEvents() {
     const pool: Weather[] = t < 55 ? ["rain","wind"] : ["rain","wind","thunder"];
     weather = pool[Math.floor(Math.random()*pool.length)];
     weatherUntil = t + 8 + Math.random()*5;
+    nextLightning = weather === "thunder" ? t+1 : Infinity;
     $("#weather-effects").dataset.weather = weather;
     toast(weather === "rain" ? "Hujan! Sleep berkurang perlahan." : weather === "wind" ? "Angin kencang! Daun berdatangan." : "Badai! Jaga Gimiy tetap tenang.");
   }
+  if (weather === "thunder" && t >= nextLightning) { nextLightning = t + 5 + Math.random()*3; if (!progress.reduced && !matchMedia("(prefers-reduced-motion: reduce)").matches) { const fx = $("#weather-effects"); fx.classList.remove("lightning"); void fx.offsetWidth; fx.classList.add("lightning"); } }
   if (aidOffer && t >= aidOffer.expires) { aidOffer = null; $("#aid-offer").hidden = true; }
   if (!aidOffer && t >= nextAid) {
     const pool: Aid[] = ["nectar","fan","shield","slow"];
@@ -202,12 +212,19 @@ function updateEvents() {
   const status = [t < shieldUntil ? "🫧 Terlindungi" : "", t < slowUntil ? "⏳ Slow Time" : ""].filter(Boolean).join(" · ");
   $("#aid-status").hidden = !status; $("#aid-status").textContent = status;
 }
-function activateAid() {
+function collectAid() {
   syncInputTime();
   if (state !== "playing" || !aidOffer) return;
-  const kind = aidOffer.kind; aidOffer = null; $("#aid-offer").hidden = true;
+  if (storedAid) { toast("Power-up slot penuh!"); return; }
+  storedAid = aidOffer.kind; aidOffer = null; $("#aid-offer").hidden = true;
+  renderAidSlot(); toast("Power-up disimpan. Klik slot untuk memakai."); tone(520);
+}
+function activateAid() {
+  syncInputTime();
+  if (state !== "playing" || !storedAid) return;
+  const kind = storedAid; storedAid = null; renderAidSlot();
   if (kind === "nectar") run.change(18);
-  if (kind === "fan") { for(const e of [...entities]) if (isDisturbance(e.type) || e.type === "cricket") remove(e); noise = Math.max(0,noise-30); }
+  if (kind === "fan") { for(const e of [...entities]) if (isDisturbance(e.type) || e.type === "cricket") { remove(e); cleared++; addScore(50); } noise = Math.max(0,noise-30); }
   if (kind === "shield") shieldUntil = run.seconds+8;
   if (kind === "slow") slowUntil = run.seconds+8;
   toast(aids[kind].label+" · "+aids[kind].description); tone(660); updateEvents(); updateHUD();
@@ -235,7 +252,7 @@ $("#app").innerHTML = `<main id="shell">
  <button id="map-select" class="map-badge" aria-label="Forest, peta aktif"><img src="${asset("forest-card")}" alt=""/><span>Forest <small>AKTIF</small></span></button>
  <section id="home"><img class="logo" src="${base}gimmy/logo.webp" alt="Gimmy : The Little Tarsius"/><div class="home-copy"><h1>Jaga mimpi kecilnya.</h1><p>Redakan riuh hutan. Bertahan selama mungkin.</p><button id="play" class="art-button" aria-label="Play" disabled><img src="${asset("play")}" alt="Play"/></button><small id="load-note" role="status">Menyiapkan Gimmy…</small><button id="level-choice" class="text-button">Pilih tantangan</button></div></section>
  <section id="hud" hidden><div class="chain-stack"><div id="run-points"><span>✦ Poin tersimpan</span><strong>0</strong><small id="earned">+0 sesi ini</small></div></div>
- <div id="event-hud"><span id="weather-status" hidden></span><span id="aid-status" hidden></span><button id="aid-offer" hidden aria-label="Ambil bantuan"></button></div><button id="pause" class="round-button" aria-label="Jeda permainan">Ⅱ</button><div id="hint" role="status"></div><button id="branch" hidden>♧ Ketuk ranting <small>Alihkan katak</small></button><div class="sleep-panel"><div><span>☾ SLEEP METER</span><strong id="sleep-label">Cozy</strong></div><div class="sleep-track" role="progressbar" aria-label="Sleep Meter" aria-valuemin="0" aria-valuemax="100"><i id="sleep-fill"></i></div><small><span id="sleep-number">80</span> / 100 <span id="risk">Jaga mimpinya selama mungkin</span></small></div></section>
+ <div id="event-hud"><span id="weather-status" hidden></span><span id="aid-status" hidden></span><button id="aid-offer" hidden aria-label="Ambil bantuan"></button></div><button id="aid-slot" disabled aria-label="Gunakan power-up tersimpan"><b>POWER-UP</b><small>Empty · 0/1</small></button><button id="pause" class="round-button" aria-label="Jeda permainan">Ⅱ</button><div id="hint" role="status"></div><button id="branch" hidden>♧ Ketuk ranting <small>Alihkan katak</small></button><div class="sleep-panel"><div><span>☾ SLEEP METER</span><strong id="sleep-label">Cozy</strong></div><div class="sleep-track" role="progressbar" aria-label="Sleep Meter" aria-valuemin="0" aria-valuemax="100"><i id="sleep-fill"></i></div><small><span id="sleep-number">80</span> / 100 <span id="risk">Jaga mimpinya selama mungkin</span></small></div></section>
  <nav id="home-nav"><button id="book" class="art-button collection-entry" aria-label="Bug Guide"><img src="${base}gimmy/collection-ui/Bug Guide2.webp" alt="Bug Guide"/></button><button id="my-bed" class="art-button collection-entry" aria-label="Bed Upgrade"><img src="${base}gimmy/collection-ui/Bed Upgrade.webp" alt="Bed Upgrade"/></button><button id="skins" class="art-button collection-entry" aria-label="Skins Collection"><img src="${base}gimmy/collection-ui/Collection.webp" alt="Skins Collection"/></button><button id="how" class="art-button" aria-label="Cara bermain"><img src="${asset("info")}" alt="Info"/></button></nav>
  <div id="ready-cue" hidden aria-live="polite"></div><footer><span>GIMMY · SLEEP CHALLENGE</span><span id="best"></span></footer>
  </main><div id="toast" role="status"></div><dialog id="dialog" aria-labelledby="dialog-title"></dialog>`;
@@ -514,6 +531,7 @@ function start(level = selected) {
   wakeTime = 0;
   hitTimes = [];
   combo = 0; lastFeedAt = -100; calmCooldown = 0; noise = 0;
+  caught = 0; cleared = 0; bestCombo = 0; score = 0;
   resetEvents();
   document.body.classList.remove("awake");
   document.body.classList.add("in-game");
@@ -596,23 +614,17 @@ function finish() {
 }
 function results() {
   state = "result";
+  const finalScore = score + Math.floor(run.seconds)*10;
+  const record = finalScore > (progress.bestScore ?? 0);
   progress.best = Math.max(progress.best, Math.floor(run.seconds));
+  progress.bestScore = Math.max(progress.bestScore ?? 0, finalScore);
   save();
-  const success = run.outcome === "success",
-    unlocked = levelFor(progress.xp);
-  dialog(
-    success ? "Mimpi terjaga!" : "Gimmy sudah bangun",
-    `<p>${success ? `Level ${run.level} selesai. Terima kasih sudah menjaga mimpinya.` : "Coba lagi. Semua poin yang sudah didapat tetap tersimpan."}</p><div class="result-grid"><div><small>STATUS</small><strong>Awake</strong></div><div><small>POIN SESI</small><strong>+${run.points}</strong></div></div><p>Total ${progress.xp} poin · Level ${unlocked}${unlocked === 5 ? " (maksimum)" : ""}. ${success ? "" : "Bangun tidak memberi bonus."}</p><button id="again" class="primary">Ulang Level ${run.level}</button>${unlocked > run.level ? `<button id="next-level" class="primary">Main Level ${unlocked} · Endless</button>` : ""}<button id="back-home" class="secondary">Kembali ke hutan</button>`,
-  );
-  $("#again").onclick = () => {
-    modal.close();
-    start(run.level);
-  };
-  if (unlocked > run.level)
-    $("#next-level").onclick = () => {
-      modal.close();
-      start(unlocked);
-    };
+  const difficulty = run.seconds < 60 ? "Easy" : run.seconds < 120 ? "Normal" : run.seconds < 180 ? "Hard" : run.seconds < 300 ? "Expert" : "Nightmare";
+  const stats = [["Survival Time",format(run.seconds)],["Bugs Caught",caught],["Best Combo","×"+bestCombo],["Difficulty",difficulty],["Disturbances Cleared",cleared],["XP Earned","+"+run.points]];
+  dialog("LET ME SLEEP!", `<div class="end-summary"><p>You woke up Gimiy.</p><small>FINAL SCORE</small><strong class="final-score">${finalScore.toLocaleString("en-US")}</strong>${record?'<span class="new-record">NEW HIGH SCORE</span>':""}<div class="end-stats">${stats.map(([label,value])=>`<div><small>${label}</small><strong>${value}</strong></div>`).join("")}</div><button id="again" class="primary">PLAY AGAIN</button><button id="back-home" class="secondary">MAIN MENU</button></div>`);
+  modal.classList.add("end-dialog");
+  modal.addEventListener("close",()=>modal.classList.remove("end-dialog"),{once:true});
+  $("#again").onclick = () => { modal.classList.remove("end-dialog"); modal.close(); start(run.level); };
   $("#back-home").onclick = home;
   refreshProfile();
 }
@@ -817,6 +829,7 @@ function resolve(e: Entity, success: boolean) {
   remove(e);
   if (success) {
     if (isDisturbance(e.type)) {
+      cleared++; addScore(50);
       tone(330);
       $("#hint").textContent = "Mimpinya aman. Tetap perhatikan hutan.";
     } else {
@@ -836,6 +849,7 @@ function resolve(e: Entity, success: boolean) {
       window.setTimeout(() => fx.remove(), 450);
       combo = run.seconds - lastFeedAt <= 7 ? combo + 1 : 1;
       lastFeedAt = run.seconds;
+      caught++; bestCombo = Math.max(bestCombo, combo); addScore(100 + Math.min(combo,20)*10);
       const bonus = combo >= 3 ? 3 : 0;
       run.change((foodValue[e.type] + bonus) * 0.5);
       noise = Math.max(0, noise - 5);
@@ -955,7 +969,8 @@ $("#book").onclick = book;
 $("#skins").onclick = skinsCollection;
 $("#how").onclick = help;
 $("#pause").onclick = pause;
-$("#aid-offer").onclick = activateAid;
+$("#aid-offer").onclick = collectAid;
+$("#aid-slot").onclick = activateAid;
 $("#character-anchor").addEventListener("pointerdown", (ev) => {
   if (state !== "playing" || calmCooldown > 0 || (ev.target as HTMLElement).closest("button")) return;
   calmCooldown = 9;

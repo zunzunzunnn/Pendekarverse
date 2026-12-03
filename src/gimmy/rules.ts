@@ -9,6 +9,7 @@ export interface Progress {
   receipt?: { id: string; paid: number };
   legacyRainforestUnlocked?: boolean;
   best: number;
+  bestScore?: number;
   bugs: Record<Bug, number>;
   quality: Quality;
   sound: boolean;
@@ -110,6 +111,7 @@ export function restoreProgress(
       legacyRainforestUnlocked:
         p.legacyRainforestUnlocked === true || safe(p.xp) >= 100,
       best: safe(p.best),
+      bestScore: safe(p.bestScore),
       bugs: {
         moth: safe(p.bugs?.moth),
         cricket: safe(p.bugs?.cricket),

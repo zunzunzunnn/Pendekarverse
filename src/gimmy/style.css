@@ -1615,3 +1615,16 @@ dialog.collection-dialog{
 #aid-offer:not([hidden]){pointer-events:auto;display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:7px;text-align:left;padding:8px 12px;border:2px solid #e2c77b;border-radius:13px;background:#334e38f5;color:#fff3c8;box-shadow:0 3px 12px #13271b88;cursor:pointer;font:inherit;}
 #aid-offer span{grid-row:span 2;font-size:24px;background:none!important;border:0!important;padding:0!important;}
 #aid-offer small{font-size:10px;color:#f4e6ba;}
+
+/* Stored aid and results */
+#aid-slot{position:absolute;bottom:12%;right:4%;z-index:12;display:grid;gap:3px;text-align:center;padding:9px 13px;background:#304b3d;color:#ffe0a0;border:1px solid #e9c47e;border-radius:12px;pointer-events:auto;cursor:pointer;font:inherit}
+#aid-slot small{font-size:10px}#aid-slot:disabled{opacity:.6;cursor:default}
+#weather-effects[data-weather="thunder"].lightning::after{content:"";position:absolute;inset:0;background:white;opacity:0;animation:gimmy-lightning 1.2s ease-in-out 1;pointer-events:none}
+@keyframes gimmy-lightning{0%,100%{opacity:0}40%{opacity:.14}}
+#weather-effects.frozen::after,.reduced #weather-effects::after{animation:none!important}
+@media(prefers-reduced-motion:reduce){#weather-effects::after{animation:none!important}}
+#dialog.end-dialog{width:min(760px,94vw);max-height:94dvh;background:#233a30;color:#e5d6b8;border:1px solid #496052;border-radius:16px;text-align:center;padding:clamp(12px,3vw,30px)}
+.end-dialog .eyebrow,.end-dialog .close{display:none}
+.end-dialog h2{color:#ffcd83;font-family:inherit;font-size:clamp(20px,3vw,28px);margin:0 0 10px}
+.end-summary{display:grid;gap:10px}.end-summary p{margin:0 0 8px}.end-summary>small{color:#d2d7ce}.final-score{font-size:clamp(32px,6vw,54px);color:#ffdf91;line-height:1.15}.new-record{justify-self:center;border-radius:15px;padding:3px 10px;background:#245d42;color:#a5e2aa;font-size:11px}
+.end-stats{border-top:1px solid #496052;padding-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:10px}.end-stats>div{background:#304c3d;border-radius:9px;padding:12px 6px;display:grid;gap:8px}.end-stats small{color:#d6d8cc;font-size:12px}.end-stats strong{color:#ffdf91;font-size:18px}.end-summary .primary{background:#e9c47e;color:#25382a;width:100%}.end-summary .secondary{width:100%;border:1px solid #496052;color:#e7e7df;background:transparent}
