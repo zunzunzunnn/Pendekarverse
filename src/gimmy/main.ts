@@ -154,6 +154,64 @@ let scene: GimmyScene | undefined,
 let hitTimes: number[] = [];
 let combo = 0, lastFeedAt = -100, calmCooldown = 0;
 let noise = 0;
+type Weather = "clear" | "rain" | "wind" | "thunder";
+type Aid = "nectar" | "fan" | "shield" | "slow";
+let weather: Weather = "clear", weatherUntil = 0, nextWeather = 22, nextAid = 12;
+let shieldUntil = 0, slowUntil = 0;
+let aidOffer: { kind: Aid; expires: number } | null = null;
+const aids: Record<Aid, { label: string; icon: string; description: string }> = {
+  nectar: {label:"Dream Fruit",icon:"🍓",description:"+18 Sleep"},
+  fan: {label:"Leaf Fan",icon:"🍃",description:"Usir semua gangguan"},
+  shield: {label:"Silent Bubble",icon:"🫧",description:"Lindungi dari gangguan 8 detik"},
+  slow: {label:"Slow Time",icon:"⏳",description:"Perlambat gangguan 8 detik"},
+};
+function resetEvents() {
+  weather = "clear"; weatherUntil = 0; nextWeather = 22; nextAid = 12;
+  shieldUntil = 0; slowUntil = 0; aidOffer = null;
+  $("#weather-effects").dataset.weather = "clear";
+  $("#weather-effects").classList.remove("frozen");
+  $("#weather-status").hidden = true;
+  $("#aid-offer").hidden = true;
+  $("#aid-status").hidden = true;
+}
+function updateEvents() {
+  const t = run.seconds;
+  if (weather !== "clear" && t >= weatherUntil) {
+    weather = "clear"; $("#weather-effects").dataset.weather = weather;
+    nextWeather = t + 22 + Math.random()*20;
+  }
+  if (weather === "clear" && t >= nextWeather) {
+    const pool: Weather[] = t < 55 ? ["rain","wind"] : ["rain","wind","thunder"];
+    weather = pool[Math.floor(Math.random()*pool.length)];
+    weatherUntil = t + 8 + Math.random()*5;
+    $("#weather-effects").dataset.weather = weather;
+    toast(weather === "rain" ? "Hujan! Sleep berkurang perlahan." : weather === "wind" ? "Angin kencang! Daun berdatangan." : "Badai! Jaga Gimiy tetap tenang.");
+  }
+  if (aidOffer && t >= aidOffer.expires) { aidOffer = null; $("#aid-offer").hidden = true; }
+  if (!aidOffer && t >= nextAid) {
+    const pool: Aid[] = ["nectar","fan","shield","slow"];
+    const kind = pool[Math.floor(Math.random()*pool.length)];
+    aidOffer = {kind, expires:t+9};
+    nextAid = t+20+Math.random()*10;
+    const a = aids[kind];
+    $("#aid-offer").innerHTML = `<span aria-hidden="true">${a.icon}</span><b>${a.label}</b><small>${a.description}</small>`;
+    $("#aid-offer").hidden = false;
+  }
+  $("#weather-status").hidden = weather === "clear";
+  $("#weather-status").textContent = weather === "rain" ? "🌧 Hujan" : weather === "wind" ? "🍃 Angin kencang" : weather === "thunder" ? "☁ Badai" : "";
+  const status = [t < shieldUntil ? "🫧 Terlindungi" : "", t < slowUntil ? "⏳ Slow Time" : ""].filter(Boolean).join(" · ");
+  $("#aid-status").hidden = !status; $("#aid-status").textContent = status;
+}
+function activateAid() {
+  syncInputTime();
+  if (state !== "playing" || !aidOffer) return;
+  const kind = aidOffer.kind; aidOffer = null; $("#aid-offer").hidden = true;
+  if (kind === "nectar") run.change(18);
+  if (kind === "fan") { for(const e of [...entities]) if (isDisturbance(e.type) || e.type === "cricket") remove(e); noise = Math.max(0,noise-30); }
+  if (kind === "shield") shieldUntil = run.seconds+8;
+  if (kind === "slow") slowUntil = run.seconds+8;
+  toast(aids[kind].label+" · "+aids[kind].description); tone(660); updateEvents(); updateHUD();
+}
 
 let entities: Entity[] = [],
   drag: {
@@ -170,14 +228,14 @@ const format = (t: number) => {
     .padStart(2, "0")}:${(n % 60).toString().padStart(2, "0")}`;
 };
 $("#app").innerHTML = `<main id="shell">
- <div id="stage"><div class="forest-art"></div><img id="home-bed-layer" class="home-scene-layer" alt=""/><div class="mist"></div><div id="fireflies" aria-hidden="true">${Array.from({ length: 16 }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--y:${(i * 23) % 90}%;--delay:${i * 0.4}s"></i>`).join("")}</div><div id="character-anchor"><div class="gimmy-shadow"></div><canvas id="gimmy" aria-label="Gimmy si tarsius kecil"></canvas><div class="zzz" aria-hidden="true">z<span>z</span><small>z</small></div></div><img id="home-bed-foreground" class="home-scene-layer" alt=""/><div id="objects"></div><img id="home-global-foreground" class="home-scene-layer" src="${rootAsset("Asset2_0000s_0000_Foreground.webp")}" alt=""/></div>
+ <div id="stage"><div class="forest-art"></div><img id="home-bed-layer" class="home-scene-layer" alt=""/><div class="mist"></div><div id="fireflies" aria-hidden="true">${Array.from({ length: 16 }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--y:${(i * 23) % 90}%;--delay:${i * 0.4}s"></i>`).join("")}</div><div id="character-anchor"><div class="gimmy-shadow"></div><canvas id="gimmy" aria-label="Gimmy si tarsius kecil"></canvas><div class="zzz" aria-hidden="true">z<span>z</span><small>z</small></div></div><img id="home-bed-foreground" class="home-scene-layer" alt=""/><div id="objects"></div><div id="weather-effects" data-weather="clear" aria-hidden="true"><div class="rain-lines"></div><div class="wind-lines"></div></div><img id="home-global-foreground" class="home-scene-layer" src="${rootAsset("Asset2_0000s_0000_Foreground.webp")}" alt=""/></div>
  <div class="edge-shade"></div>
  <header><a href="#" class="wordmark" aria-label="Beranda Gimmy">GIMMY<span>THE LITTLE TARSIUS</span></a><button id="settings" class="art-button" aria-label="Pengaturan"><img src="${asset("settings")}" alt=""/></button></header>
  <button id="profile" aria-label="Pilih level"><img src="${asset("level")}" alt=""/><div><h2>Gimmy</h2><strong id="level"></strong><small id="xp"></small><div class="xp-track"><i id="xpbar"></i></div></div></button>
  <button id="map-select" class="map-badge" aria-label="Forest, peta aktif"><img src="${asset("forest-card")}" alt=""/><span>Forest <small>AKTIF</small></span></button>
  <section id="home"><img class="logo" src="${base}gimmy/logo.webp" alt="Gimmy : The Little Tarsius"/><div class="home-copy"><h1>Jaga mimpi kecilnya.</h1><p>Redakan riuh hutan. Bertahan selama mungkin.</p><button id="play" class="art-button" aria-label="Play" disabled><img src="${asset("play")}" alt="Play"/></button><small id="load-note" role="status">Menyiapkan Gimmy…</small><button id="level-choice" class="text-button">Pilih tantangan</button></div></section>
  <section id="hud" hidden><div class="chain-stack"><div id="run-points"><span>✦ Poin tersimpan</span><strong>0</strong><small id="earned">+0 sesi ini</small></div></div>
- <button id="pause" class="round-button" aria-label="Jeda permainan">Ⅱ</button><div id="hint" role="status"></div><button id="branch" hidden>♧ Ketuk ranting <small>Alihkan katak</small></button><div class="sleep-panel"><div><span>☾ SLEEP METER</span><strong id="sleep-label">Cozy</strong></div><div class="sleep-track" role="progressbar" aria-label="Sleep Meter" aria-valuemin="0" aria-valuemax="100"><i id="sleep-fill"></i></div><small><span id="sleep-number">80</span> / 100 <span id="risk">Jaga mimpinya selama mungkin</span></small></div></section>
+ <div id="event-hud"><span id="weather-status" hidden></span><span id="aid-status" hidden></span><button id="aid-offer" hidden aria-label="Ambil bantuan"></button></div><button id="pause" class="round-button" aria-label="Jeda permainan">Ⅱ</button><div id="hint" role="status"></div><button id="branch" hidden>♧ Ketuk ranting <small>Alihkan katak</small></button><div class="sleep-panel"><div><span>☾ SLEEP METER</span><strong id="sleep-label">Cozy</strong></div><div class="sleep-track" role="progressbar" aria-label="Sleep Meter" aria-valuemin="0" aria-valuemax="100"><i id="sleep-fill"></i></div><small><span id="sleep-number">80</span> / 100 <span id="risk">Jaga mimpinya selama mungkin</span></small></div></section>
  <nav id="home-nav"><button id="book" class="art-button collection-entry" aria-label="Bug Guide"><img src="${base}gimmy/collection-ui/Bug Guide2.webp" alt="Bug Guide"/></button><button id="my-bed" class="art-button collection-entry" aria-label="Bed Upgrade"><img src="${base}gimmy/collection-ui/Bed Upgrade.webp" alt="Bed Upgrade"/></button><button id="skins" class="art-button collection-entry" aria-label="Skins Collection"><img src="${base}gimmy/collection-ui/Collection.webp" alt="Skins Collection"/></button><button id="how" class="art-button" aria-label="Cara bermain"><img src="${asset("info")}" alt="Info"/></button></nav>
  <div id="ready-cue" hidden aria-live="polite"></div><footer><span>GIMMY · SLEEP CHALLENGE</span><span id="best"></span></footer>
  </main><div id="toast" role="status"></div><dialog id="dialog" aria-labelledby="dialog-title"></dialog>`;
@@ -293,7 +351,7 @@ function applyQuality() {
 function help() {
   dialog(
     "Endless Dream",
-    `<ol><li><b>Tujuan:</b> jaga Sleep di atas nol selama mungkin. Gangguan makin cepat seiring waktu.</li><li><b>Makanan:</b> ketuk ngengat/kumbang/jangkrik atau seret ke sarang. Makanan menambah Sleep, bukan waktu.</li><li><b>Gangguan:</b> geser daun menjauh; ketuk ranting untuk mengalihkan katak. Jangkrik yang dibiarkan akan berbunyi.</li><li><b>Poin:</b> Poin bertambah selama bertahan dan tetap tersimpan jika gagal.</li></ol><p>Level 2/3/4/5 terbuka pada 40/100/180/280 poin. Kesulitan meningkat selama permainan.</p><p class="muted">Klik atau geser objek. Esc menjeda. Pada layar sentuh, daun juga bisa diketuk lalu dibuang memakai tombol arah.</p>`,
+    `<ol><li><b>Tujuan:</b> jaga Sleep di atas nol selama mungkin. Gangguan makin cepat seiring waktu.</li><li><b>Makanan:</b> ketuk ngengat/kumbang/jangkrik atau seret ke sarang. Makanan menambah Sleep, bukan waktu.</li><li><b>Gangguan:</b> geser daun menjauh; ketuk ranting untuk mengalihkan katak. Jangkrik yang dibiarkan akan berbunyi.</li><li><b>Poin:</b> Poin bertambah selama bertahan dan tetap tersimpan jika gagal. Klik bantuan yang muncul: Dream Fruit, Leaf Fan, Silent Bubble, atau Slow Time. Waspadai hujan, angin, dan badai.</li></ol><p>Level 2/3/4/5 terbuka pada 40/100/180/280 poin. Kesulitan meningkat selama permainan.</p><p class="muted">Klik atau geser objek. Esc menjeda. Pada layar sentuh, daun juga bisa diketuk lalu dibuang memakai tombol arah.</p>`,
   );
 }
 function book() {
@@ -436,6 +494,7 @@ function clearEntities() {
 }
 function beginReady(seconds: number) {
   state = "ready";
+  $("#weather-effects").classList.add("frozen");
   readyTime = seconds;
   $("#ready-cue").hidden = false;
   $("#ready-cue").textContent = Math.ceil(seconds).toString();
@@ -455,6 +514,7 @@ function start(level = selected) {
   wakeTime = 0;
   hitTimes = [];
   combo = 0; lastFeedAt = -100; calmCooldown = 0; noise = 0;
+  resetEvents();
   document.body.classList.remove("awake");
   document.body.classList.add("in-game");
   $("#home").hidden = true;
@@ -473,6 +533,7 @@ function home() {
   clearTimeout(toastTimer);
   $("#toast").classList.remove("show");
   state = "home";
+  resetEvents();
   modal.close();
   clearEntities();
   selected = levelFor(progress.xp);
@@ -491,6 +552,7 @@ let pauseFrom: State = "playing";
 function freeze() {
   pauseFrom = state;
   state = "paused";
+  $("#weather-effects").classList.add("frozen");
 
   cancelDrag();
   $("#ready-cue").hidden = true;
@@ -515,6 +577,7 @@ modal.addEventListener("close", () => {
 function finish() {
   if (state !== "playing") return;
   clearEntities();
+  resetEvents();
   if (run.outcome === "success") {
     progress.completed = [
       ...new Set([...(progress.completed ?? []), run.level]),
@@ -790,13 +853,20 @@ function resolve(e: Entity, success: boolean) {
 function simulate(dt: number) {
   let remaining = dt;
   while (remaining > 1e-8 && state === "playing") {
-    for (const req of director.update(run.seconds, entities))
-      spawn(req.type, req.lifetime, req.lane);
+    updateEvents();
+    for (const req of director.update(run.seconds, entities)) {
+      const type = weather === "wind" && isDisturbance(req.type) && Math.random()<0.45 ? "leaf" : req.type;
+      spawn(type, req.lifetime * (weather === "wind" && type === "leaf" ? 0.8 : 1), req.lane);
+    }
     const due = Math.min(run.duration, ...entities.map((e) => e.due));
     const step = Math.max(
       0,
       Math.min(remaining, 1 / 60, due - run.seconds, run.remaining),
     );
+    if (run.seconds < slowUntil && step > 0) {
+      for (const e of entities) if (isDisturbance(e.type) || e.type === "cricket") { e.due += step*0.55; e.max += step*0.55; }
+      director.nextThreat += step*0.55;
+    }
     const end = run.seconds + step;
     const impacts = entities.filter((e) => e.due <= end + 1e-8);
     const damage = impacts.reduce(
@@ -806,12 +876,14 @@ function simulate(dt: number) {
       0,
     );
     for (const e of impacts) remove(e);
-    run.step(step, damage + (noise > 70 ? step * 0.9 : 0));
+    const protectedNow = run.seconds < shieldUntil;
+    const weatherDamage = weather === "rain" ? 1.2 : weather === "thunder" ? 2.6 : 0;
+    run.step(step, protectedNow ? 0 : damage + step*(weatherDamage + (noise > 70 ? 0.9 : 0)));
     remaining -= step;
     idle += step;
     noise = Math.max(0, noise - step * 1.7);
     calmCooldown = Math.max(0, calmCooldown - step);
-    if (damage) {
+    if (damage && !protectedNow) {
       combo = 0;
       noise = Math.min(100, noise + damage * 1.2);
       hitTimes = hitTimes.filter((t) => run.seconds - t <= 1);
@@ -883,6 +955,7 @@ $("#book").onclick = book;
 $("#skins").onclick = skinsCollection;
 $("#how").onclick = help;
 $("#pause").onclick = pause;
+$("#aid-offer").onclick = activateAid;
 $("#character-anchor").addEventListener("pointerdown", (ev) => {
   if (state !== "playing" || calmCooldown > 0 || (ev.target as HTMLElement).closest("button")) return;
   calmCooldown = 9;
@@ -941,6 +1014,7 @@ function tick(now: number) {
     if (readyTime <= 0) {
       $("#ready-cue").hidden = true;
       state = "playing";
+      $("#weather-effects").classList.remove("frozen");
       tone(500);
     }
   } else if (state === "playing") {

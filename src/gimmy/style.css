@@ -1600,3 +1600,18 @@ dialog.collection-dialog{
 @keyframes beetle-flip{0%{rotate:0deg}50%{rotate:85deg}100%{rotate:180deg}}
 
 .entity.spider::before{content:"";position:absolute;bottom:85%;left:50%;height:100vh;width:2px;background:rgba(235,240,221,.75);pointer-events:none;}
+
+/* Nature events and collectible assists, independent of original artwork */
+#weather-effects{position:absolute;inset:0;z-index:6;pointer-events:none;overflow:hidden;}
+#weather-effects .rain-lines,#weather-effects .wind-lines{position:absolute;inset:-35%;opacity:0;pointer-events:none;}
+#weather-effects[data-weather="rain"] .rain-lines,#weather-effects[data-weather="thunder"] .rain-lines{opacity:.45;background:repeating-linear-gradient(108deg,transparent 0 38px,rgba(210,231,255,.85) 39px 41px,transparent 42px 75px);mask-image:repeating-linear-gradient(0deg,#000 0 18px,transparent 19px 100px);animation:gimmy-rain .75s linear infinite;}
+#weather-effects[data-weather="thunder"]{background:rgba(30,48,78,.17);}
+#weather-effects[data-weather="wind"] .wind-lines{opacity:.45;background:repeating-linear-gradient(170deg,transparent 0 85px,rgba(240,255,224,.6) 86px 88px,transparent 89px 150px);mask-image:repeating-linear-gradient(90deg,#000 0 90px,transparent 91px 240px);animation:gimmy-wind 1.5s linear infinite;}
+@keyframes gimmy-rain{to{transform:translate(-40px,100px)}}
+@keyframes gimmy-wind{to{transform:translate(240px,-40px)}}
+#weather-effects.frozen *,.reduced #weather-effects *{animation-play-state:paused!important;}
+#event-hud{position:absolute;left:50%;top:13%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;z-index:12;pointer-events:none;max-width:40%;}
+#event-hud span:not([hidden]){background:#233c32e8;color:#fff1c6;border:1px solid #d9db9c;border-radius:14px;padding:4px 10px;font-size:12px;white-space:nowrap;}
+#aid-offer:not([hidden]){pointer-events:auto;display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:7px;text-align:left;padding:8px 12px;border:2px solid #e2c77b;border-radius:13px;background:#334e38f5;color:#fff3c8;box-shadow:0 3px 12px #13271b88;cursor:pointer;font:inherit;}
+#aid-offer span{grid-row:span 2;font-size:24px;background:none!important;border:0!important;padding:0!important;}
+#aid-offer small{font-size:10px;color:#f4e6ba;}
