@@ -76,5 +76,5 @@ export function difficulty(level: number, seconds: number) {
     progress: p,
   };
 }
-export type ObstacleKind = "leaf" | "cricket" | "frog";
-export const damageFor = { leaf: 12, cricket: 8, frog: 18 };
+export type ObstacleKind = "leaf" | "cricket" | "frog" | "spider" | "ant" | "grasshopper";
+export const damageFor = { leaf: 12, cricket: 8, frog: 18, spider: 16, ant: 10, grasshopper: 14 };
