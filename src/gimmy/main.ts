@@ -1,4 +1,5 @@
 import "./style.css";
+import { gestureFor, gestureMatches, gestureLabels } from "./gestures";
 import { GimmyScene } from "./scene";
 import {
   CameraDirector,
@@ -237,6 +238,7 @@ let entities: Entity[] = [],
     x: number;
     y: number;
     moved: boolean;
+    began: number;
   } | null = null;
 const format = (t: number) => {
   const n = Math.ceil(Math.max(0, t) - 1e-8);
@@ -344,7 +346,7 @@ function settings(preSleep = false) {
   if (state === "playing" || state === "ready") freeze();
   dialog(
     preSleep ? "Sebelum terlelap" : "Pengaturan",
-    `<p>${preSleep ? `Level ${selected} · jaga Sleep selama mungkin.` : "Sesuaikan kenyamanan dunia kecil Gimmy."}</p><label class="field">Kualitas visual<select id="quality"><option value="low">Ringan · ponsel / hemat daya</option><option value="medium">Seimbang</option><option value="high">Tinggi</option></select></label><label class="check"><input id="sound" type="checkbox" ${progress.sound ? "checked" : ""}/> Suara interaksi</label><label class="check"><input id="reduced" type="checkbox" ${progress.reduced ? "checked" : ""}/> Kurangi gerakan & zoom</label><div class="notice">Ketuk makanan. Geser daun menjauh, atau ketuk daun lalu pilih arah buang. Ketuk ranting saat katak datang.</div><button id="confirm" class="primary">${preSleep ? "Mulai bermimpi" : "Simpan & lanjutkan"}</button>`,
+    `<p>${preSleep ? `Level ${selected} · jaga Sleep selama mungkin.` : "Sesuaikan kenyamanan dunia kecil Gimmy."}</p><label class="field">Kualitas visual<select id="quality"><option value="low">Ringan · ponsel / hemat daya</option><option value="medium">Seimbang</option><option value="high">Tinggi</option></select></label><label class="check"><input id="sound" type="checkbox" ${progress.sound ? "checked" : ""}/> Suara interaksi</label><label class="check"><input id="reduced" type="checkbox" ${progress.reduced ? "checked" : ""}/> Kurangi gerakan & zoom</label><div class="notice">Ketuk makanan. Ikuti petunjuk gesture pada setiap gangguan.</div><button id="confirm" class="primary">${preSleep ? "Mulai bermimpi" : "Simpan & lanjutkan"}</button>`,
   );
   $<HTMLSelectElement>("#quality").value = progress.quality;
   $("#confirm").onclick = () => {
@@ -368,7 +370,7 @@ function applyQuality() {
 function help() {
   dialog(
     "Endless Dream",
-    `<ol><li><b>Tujuan:</b> jaga Sleep di atas nol selama mungkin. Gangguan makin cepat seiring waktu.</li><li><b>Makanan:</b> ketuk ngengat/kumbang/jangkrik atau seret ke sarang. Makanan menambah Sleep, bukan waktu.</li><li><b>Gangguan:</b> geser daun menjauh; ketuk ranting untuk mengalihkan katak. Jangkrik yang dibiarkan akan berbunyi.</li><li><b>Poin:</b> Poin bertambah selama bertahan dan tetap tersimpan jika gagal. Klik bantuan yang muncul: Dream Fruit, Leaf Fan, Silent Bubble, atau Slow Time. Waspadai hujan, angin, dan badai.</li></ol><p>Level 2/3/4/5 terbuka pada 40/100/180/280 poin. Kesulitan meningkat selama permainan.</p><p class="muted">Klik atau geser objek. Esc menjeda. Pada layar sentuh, daun juga bisa diketuk lalu dibuang memakai tombol arah.</p>`,
+    `<ol><li><b>Tujuan:</b> jaga Sleep di atas nol selama mungkin. Gangguan makin cepat seiring waktu.</li><li><b>Makanan:</b> ketuk ngengat/kumbang/jangkrik atau seret ke sarang. Makanan menambah Sleep, bukan waktu.</li><li><b>Gangguan:</b> geser daun menjauh; ketuk ranting untuk mengalihkan katak. Jangkrik yang dibiarkan akan berbunyi.</li><li><b>Poin:</b> Poin bertambah selama bertahan dan tetap tersimpan jika gagal. Klik bantuan yang muncul: Dream Fruit, Leaf Fan, Silent Bubble, atau Slow Time. Waspadai hujan, angin, dan badai.</li></ol><p>Level 2/3/4/5 terbuka pada 40/100/180/280 poin. Kesulitan meningkat selama permainan.</p><p class="muted">Klik atau geser objek. Esc menjeda. Gesture berlaku untuk mouse dan layar sentuh.</p>`,
   );
 }
 function book() {
@@ -663,7 +665,7 @@ function spawn(type: Kind, lifetime = 6, lane = Math.floor(Math.random() * 3)) {
             : 40;
   const el = document.createElement("button");
   el.className = `entity ${type}`;
-  el.innerHTML = `${bugArt(type, true)}<span class="entity-time"></span>`;
+  el.innerHTML = `${bugArt(type, true)}<span class="entity-time"></span><span class="gesture-cue">${gestureLabels[gestureFor(type)]}</span>`;
   const e: Entity = {
     id: ++serial,
     type,
@@ -676,7 +678,7 @@ function spawn(type: Kind, lifetime = 6, lane = Math.floor(Math.random() * 3)) {
     max: lifetime,
     el,
     used: false,
-    armor: type === "caterpillar" ? 2 : type === "beetle" || type === "ant" || type === "termite" ? 1 : 0,
+    armor: type === "beetle" || type === "ant" ? 1 : 0,
   };
   el.setAttribute(
     "aria-label",
@@ -688,17 +690,8 @@ function spawn(type: Kind, lifetime = 6, lane = Math.floor(Math.random() * 3)) {
   );
   $("#objects").append(el);
   entities.push(e);
-  if (type === "frog") {
-    $("#branch").hidden = false;
-    $("#hint").textContent = "Katak mau bernyanyi. Ketuk ranting!";
-  } else if (type === "spider") $("#hint").textContent = "Laba-laba turun! Klik untuk mengusir.";
-  else if (type === "ant") $("#hint").textContent = "Semut mendekat! Usir dua kali.";
-  else if (type === "termite") $("#hint").textContent = "Rayap mendekat dari bawah! Klik dua kali.";
-  else if (type === "caterpillar") $("#hint").textContent = "Ulat merayap dari atas! Klik tiga kali.";
-  else if (type === "grasshopper") $("#hint").textContent = "Belalang melompat! Usir sebelum sampai sarang.";
-  else if (type === "leaf")
-    $("#hint").textContent =
-      "Geser daun menjauh, atau ketuk lalu pilih arah buang.";
+  if (type === "frog") $("#branch").hidden = true;
+  $("#hint").textContent = `${EXTRA_BUG_NAMES[type] ?? (type === "frog" ? "Katak" : type === "leaf" ? "Daun" : bugNames[type as Bug])} · ${gestureLabels[gestureFor(type)]}`;
   el.onpointerdown = (ev) => {
     if (state !== "playing" || drag) return;
     ev.preventDefault();
@@ -709,6 +702,7 @@ function spawn(type: Kind, lifetime = 6, lane = Math.floor(Math.random() * 3)) {
       x: ev.clientX,
       y: ev.clientY,
       moved: false,
+      began: performance.now(),
     };
     el.setPointerCapture(ev.pointerId);
     el.classList.add("held");
@@ -731,20 +725,12 @@ function spawn(type: Kind, lifetime = 6, lane = Math.floor(Math.random() * 3)) {
     drag = null;
     el.classList.remove("held");
     idle = 0;
-    if (type === "leaf") {
-      if (
-        d.moved &&
-        Math.hypot(ev.clientX - d.x, ev.clientY - d.y) > 40 &&
-        Math.hypot(e.x - 47, e.y - 58) >
-          Math.hypot(e.startX - 47, e.startY - 58)
-      ) {
-        resolve(e, true);
-      } else if (!d.moved) {
-        leafActions(e);
-      } else toast("Geser menjauh dari sarang.");
-    } else if (type === "frog") toast("Ketuk ranting untuk mengalihkan katak.");
-    else if (isDisturbance(type) || !d.moved || (e.x > 15 && e.x < 80 && e.y > 45 && e.y < 76))
-      resolve(e, true);
+    const gesture = gestureFor(type);
+    const dx = ev.clientX - d.x, dy = ev.clientY - d.y;
+    const threshold = Math.max(28, Math.min(48, $("#shell").clientWidth * 0.045));
+    if (gestureMatches(gesture, dx, dy, performance.now()-d.began, threshold)) resolve(e, true);
+    else { toast(gestureLabels[gesture]); position(e); }
+
   };
   el.onpointercancel = cancelDrag;
   el.onlostpointercapture = () => {
@@ -753,29 +739,12 @@ function spawn(type: Kind, lifetime = 6, lane = Math.floor(Math.random() * 3)) {
   el.onclick = (ev) => {
     syncInputTime();
     if (ev.detail === 0 && state === "playing") {
-      if (type === "frog") toast("Pilih tombol ranting.");
-      else resolve(e, true);
+      if (gestureFor(type) === "tap" || gestureFor(type) === "double") resolve(e, true);
+      else toast(gestureLabels[gestureFor(type)]);
     }
   };
   position(e);
   return e;
-}
-function leafActions(e: Entity) {
-  document.querySelector(".leaf-actions")?.remove();
-  const panel = document.createElement("div");
-  panel.className = "leaf-actions";
-  panel.dataset.leafActions = e.id.toString();
-  panel.style.left = `${e.x}%`;
-  panel.style.top = `${e.y}%`;
-  panel.innerHTML =
-    '<button aria-label="Buang daun ke kiri">← Buang</button><button aria-label="Buang daun ke kanan">Buang →</button>';
-  $("#objects").append(panel);
-  panel.querySelectorAll("button").forEach((b) => {
-    b.onclick = () => {
-      syncInputTime();
-      resolve(e, true);
-    };
-  });
 }
 function syncInputTime() {
   if (state === "playing") {
@@ -982,8 +951,7 @@ $("#character-anchor").addEventListener("pointerdown", (ev) => {
 });
 $("#branch").onclick = () => {
   syncInputTime();
-  const e = entities.find((e) => e.type === "frog");
-  if (e) resolve(e, true);
+  toast("Tahan katak sebentar untuk mengusirnya.");
 };
 $(".wordmark").onclick = (ev) => {
   ev.preventDefault();
