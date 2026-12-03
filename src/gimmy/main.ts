@@ -156,31 +156,34 @@ let hitTimes: number[] = [];
 let combo = 0, lastFeedAt = -100, calmCooldown = 0;
 let noise = 0;
 let caught = 0, cleared = 0, bestCombo = 0, score = 0;
-let storedAid: Aid | null = null;
+let aidStock: Record<Aid, number> = {nectar:1,fan:1,shield:1};
 let nextLightning = Infinity;
 function multiplier(){ return Math.min(10, 1 + Math.floor(run.seconds / 60)); }
 function addScore(value:number){ score += value * multiplier(); }
-function renderAidSlot(){ const slot = $<HTMLButtonElement>("#aid-slot"); slot.disabled = !storedAid; slot.innerHTML = storedAid ? `<b>${aids[storedAid].icon} ${aids[storedAid].label}</b><small>USE · 1/1</small>` : '<b>POWER-UP</b><small>Empty · 0/1</small>'; }
+function renderAidSlot(){
+  document.querySelectorAll<HTMLButtonElement>("[data-use-aid]").forEach(button=>{
+    const kind=button.dataset.useAid as Aid;
+    button.disabled=aidStock[kind]===0;
+    button.innerHTML=`<span aria-hidden="true">${aids[kind].icon}</span><b>${aids[kind].label}</b><small>×${aidStock[kind]}</small>`;
+  });
+}
 type Weather = "clear" | "rain" | "wind" | "thunder";
-type Aid = "nectar" | "fan" | "shield" | "slow";
-let weather: Weather = "clear", weatherUntil = 0, nextWeather = 22, nextAid = 12;
-let shieldUntil = 0, slowUntil = 0;
-let aidOffer: { kind: Aid; expires: number } | null = null;
+type Aid = "nectar" | "fan" | "shield";
+let weather: Weather = "clear", weatherUntil = 0, nextWeather = 22;
+let shieldUntil = 0;
 const aids: Record<Aid, { label: string; icon: string; description: string }> = {
   nectar: {label:"Dream Fruit",icon:"🍓",description:"+18 Sleep"},
   fan: {label:"Leaf Fan",icon:"🍃",description:"Usir semua gangguan"},
   shield: {label:"Silent Bubble",icon:"🫧",description:"Lindungi dari gangguan 8 detik"},
-  slow: {label:"Slow Time",icon:"⏳",description:"Perlambat gangguan 8 detik"},
 };
 function resetEvents() {
-  weather = "clear"; weatherUntil = 0; nextWeather = 22; nextAid = 12;
-  shieldUntil = 0; slowUntil = 0; aidOffer = null; storedAid = null; nextLightning = Infinity;
+  weather = "clear"; weatherUntil = 0; nextWeather = 22;
+  shieldUntil = 0; aidStock = {nectar:1,fan:1,shield:1}; nextLightning = Infinity;
   renderAidSlot();
   $("#weather-effects").classList.remove("lightning");
   $("#weather-effects").dataset.weather = "clear";
   $("#weather-effects").classList.remove("frozen");
   $("#weather-status").hidden = true;
-  $("#aid-offer").hidden = true;
   $("#aid-status").hidden = true;
 }
 function updateEvents() {
@@ -198,36 +201,19 @@ function updateEvents() {
     toast(weather === "rain" ? "Hujan! Sleep berkurang perlahan." : weather === "wind" ? "Angin kencang! Daun berdatangan." : "Badai! Jaga Gimiy tetap tenang.");
   }
   if (weather === "thunder" && t >= nextLightning) { nextLightning = t + 5 + Math.random()*3; if (!progress.reduced && !matchMedia("(prefers-reduced-motion: reduce)").matches) { const fx = $("#weather-effects"); fx.classList.remove("lightning"); void fx.offsetWidth; fx.classList.add("lightning"); } }
-  if (aidOffer && t >= aidOffer.expires) { aidOffer = null; $("#aid-offer").hidden = true; }
-  if (!aidOffer && t >= nextAid) {
-    const pool: Aid[] = ["nectar","fan","shield","slow"];
-    const kind = pool[Math.floor(Math.random()*pool.length)];
-    aidOffer = {kind, expires:t+9};
-    nextAid = t+20+Math.random()*10;
-    const a = aids[kind];
-    $("#aid-offer").innerHTML = `<span aria-hidden="true">${a.icon}</span><b>${a.label}</b><small>${a.description}</small>`;
-    $("#aid-offer").hidden = false;
-  }
   $("#weather-status").hidden = weather === "clear";
   $("#weather-status").textContent = weather === "rain" ? "🌧 Hujan" : weather === "wind" ? "🍃 Angin kencang" : weather === "thunder" ? "☁ Badai" : "";
-  const status = [t < shieldUntil ? "🫧 Terlindungi" : "", t < slowUntil ? "⏳ Slow Time" : ""].filter(Boolean).join(" · ");
+  const status = t < shieldUntil ? "🫧 Terlindungi" : "";
   $("#aid-status").hidden = !status; $("#aid-status").textContent = status;
 }
-function collectAid() {
+function activateAid(kind: Aid) {
   syncInputTime();
-  if (state !== "playing" || !aidOffer) return;
-  if (storedAid) { toast("Power-up slot penuh!"); return; }
-  storedAid = aidOffer.kind; aidOffer = null; $("#aid-offer").hidden = true;
-  renderAidSlot(); toast("Power-up disimpan. Klik slot untuk memakai."); tone(520);
-}
-function activateAid() {
-  syncInputTime();
-  if (state !== "playing" || !storedAid) return;
-  const kind = storedAid; storedAid = null; renderAidSlot();
+  if (state !== "playing" || aidStock[kind] <= 0) return;
+  if (kind === "nectar" && run.sleep >= 100) { toast("Sleep Meter sudah penuh."); return; }
+  aidStock[kind]--; renderAidSlot();
   if (kind === "nectar") run.change(18);
   if (kind === "fan") { for(const e of [...entities]) if (isDisturbance(e.type) || e.type === "cricket") { remove(e); cleared++; addScore(50); } noise = Math.max(0,noise-30); }
   if (kind === "shield") shieldUntil = run.seconds+8;
-  if (kind === "slow") slowUntil = run.seconds+8;
   toast(aids[kind].label+" · "+aids[kind].description); tone(660); updateEvents(); updateHUD();
 }
 
@@ -254,7 +240,7 @@ $("#app").innerHTML = `<main id="shell">
  <button id="map-select" class="map-badge" aria-label="Forest, peta aktif"><img src="${asset("forest-card")}" alt=""/><span>Forest <small>AKTIF</small></span></button>
  <section id="home"><img class="logo" src="${base}gimmy/logo.webp" alt="Gimmy : The Little Tarsius"/><div class="home-copy"><h1>Jaga mimpi kecilnya.</h1><p>Redakan riuh hutan. Bertahan selama mungkin.</p><button id="play" class="art-button" aria-label="Play" disabled><img src="${asset("play")}" alt="Play"/></button><small id="load-note" role="status">Menyiapkan Gimmy…</small><button id="level-choice" class="text-button">Pilih tantangan</button></div></section>
  <section id="hud" hidden><div class="chain-stack"><div id="run-points"><span>✦ Poin tersimpan</span><strong>0</strong><small id="earned">+0 sesi ini</small></div></div>
- <div id="event-hud"><span id="weather-status" hidden></span><span id="aid-status" hidden></span><button id="aid-offer" hidden aria-label="Ambil bantuan"></button></div><button id="aid-slot" disabled aria-label="Gunakan power-up tersimpan"><b>POWER-UP</b><small>Empty · 0/1</small></button><button id="pause" class="round-button" aria-label="Jeda permainan">Ⅱ</button><div id="hint" role="status"></div><button id="branch" hidden>♧ Ketuk ranting <small>Alihkan katak</small></button><div class="sleep-panel"><div><span>☾ SLEEP METER</span><strong id="sleep-label">Cozy</strong></div><div class="sleep-track" role="progressbar" aria-label="Sleep Meter" aria-valuemin="0" aria-valuemax="100"><i id="sleep-fill"></i></div><small><span id="sleep-number">80</span> / 100 <span id="risk">Jaga mimpinya selama mungkin</span></small></div></section>
+ <div id="event-hud"><span id="weather-status" hidden></span><span id="aid-status" hidden></span></div><div id="aid-toolbar" aria-label="Power-up bawaan"><button data-use-aid="nectar" aria-label="Gunakan Dream Fruit"></button><button data-use-aid="fan" aria-label="Gunakan Leaf Fan"></button><button data-use-aid="shield" aria-label="Gunakan Silent Bubble"></button></div><button id="pause" class="round-button" aria-label="Jeda permainan">Ⅱ</button><div id="hint" role="status"></div><button id="branch" hidden>♧ Ketuk ranting <small>Alihkan katak</small></button><div class="sleep-panel"><div><span>☾ SLEEP METER</span><strong id="sleep-label">Cozy</strong></div><div class="sleep-track" role="progressbar" aria-label="Sleep Meter" aria-valuemin="0" aria-valuemax="100"><i id="sleep-fill"></i></div><small><span id="sleep-number">80</span> / 100 <span id="risk">Jaga mimpinya selama mungkin</span></small></div></section>
  <nav id="home-nav"><button id="book" class="art-button collection-entry" aria-label="Bug Guide"><img src="${base}gimmy/collection-ui/Bug Guide2.webp" alt="Bug Guide"/></button><button id="my-bed" class="art-button collection-entry" aria-label="Bed Upgrade"><img src="${base}gimmy/collection-ui/Bed Upgrade.webp" alt="Bed Upgrade"/></button><button id="skins" class="art-button collection-entry" aria-label="Skins Collection"><img src="${base}gimmy/collection-ui/Collection.webp" alt="Skins Collection"/></button><button id="how" class="art-button" aria-label="Cara bermain"><img src="${asset("info")}" alt="Info"/></button></nav>
  <div id="ready-cue" hidden aria-live="polite"></div><footer><span>GIMMY · SLEEP CHALLENGE</span><span id="best"></span></footer>
  </main><div id="toast" role="status"></div><dialog id="dialog" aria-labelledby="dialog-title"></dialog>`;
@@ -370,7 +356,7 @@ function applyQuality() {
 function help() {
   dialog(
     "Endless Dream",
-    `<ol><li><b>Tujuan:</b> jaga Sleep di atas nol selama mungkin. Gangguan makin cepat seiring waktu.</li><li><b>Makanan:</b> ketuk ngengat/kumbang/jangkrik atau seret ke sarang. Makanan menambah Sleep, bukan waktu.</li><li><b>Gangguan:</b> geser daun menjauh; ketuk ranting untuk mengalihkan katak. Jangkrik yang dibiarkan akan berbunyi.</li><li><b>Poin:</b> Poin bertambah selama bertahan dan tetap tersimpan jika gagal. Klik bantuan yang muncul: Dream Fruit, Leaf Fan, Silent Bubble, atau Slow Time. Waspadai hujan, angin, dan badai.</li></ol><p>Level 2/3/4/5 terbuka pada 40/100/180/280 poin. Kesulitan meningkat selama permainan.</p><p class="muted">Klik atau geser objek. Esc menjeda. Gesture berlaku untuk mouse dan layar sentuh.</p>`,
+    `<ol><li><b>Tujuan:</b> jaga Sleep di atas nol selama mungkin. Gangguan makin cepat seiring waktu.</li><li><b>Makanan:</b> ketuk ngengat/kumbang/jangkrik atau seret ke sarang. Makanan menambah Sleep, bukan waktu.</li><li><b>Gangguan:</b> geser daun menjauh; ketuk ranting untuk mengalihkan katak. Jangkrik yang dibiarkan akan berbunyi.</li><li><b>Poin:</b> Poin bertambah selama bertahan dan tetap tersimpan jika gagal. Gunakan tiga bantuan bawaan di bawah layar: Dream Fruit, Leaf Fan, Silent Bubble. Masing-masing satu kali per sesi. Waspadai hujan, angin, dan badai.</li></ol><p>Level 2/3/4/5 terbuka pada 40/100/180/280 poin. Kesulitan meningkat selama permainan.</p><p class="muted">Klik atau geser objek. Esc menjeda. Gesture berlaku untuk mouse dan layar sentuh.</p>`,
   );
 }
 function book() {
@@ -846,10 +832,6 @@ function simulate(dt: number) {
       0,
       Math.min(remaining, 1 / 60, due - run.seconds, run.remaining),
     );
-    if (run.seconds < slowUntil && step > 0) {
-      for (const e of entities) if (isDisturbance(e.type) || e.type === "cricket") { e.due += step*0.55; e.max += step*0.55; }
-      director.nextThreat += step*0.55;
-    }
     const end = run.seconds + step;
     const impacts = entities.filter((e) => e.due <= end + 1e-8);
     const damage = impacts.reduce(
@@ -938,8 +920,8 @@ $("#book").onclick = book;
 $("#skins").onclick = skinsCollection;
 $("#how").onclick = help;
 $("#pause").onclick = pause;
-$("#aid-offer").onclick = collectAid;
-$("#aid-slot").onclick = activateAid;
+document.querySelectorAll<HTMLButtonElement>("[data-use-aid]").forEach(button=>{button.onclick=()=>activateAid(button.dataset.useAid as Aid);});
+renderAidSlot();
 $("#character-anchor").addEventListener("pointerdown", (ev) => {
   if (state !== "playing" || calmCooldown > 0 || (ev.target as HTMLElement).closest("button")) return;
   calmCooldown = 9;
