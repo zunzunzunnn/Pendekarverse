@@ -76,6 +76,13 @@ export class GimmyScene {
     this.wakeComplete = false;
     await this.change("sleep1", "idle");
   }
+  startWake() {
+    if (this.targetLevel === 5 && this.spriteName === "trans45") return;
+    this.targetLevel = 5;
+    this.sleepLevel = 4;
+    this.wakeComplete = false;
+    void this.change("trans45", "transition");
+  }
   resetSleep() {
     void this.setHome();
   }
@@ -89,6 +96,7 @@ export class GimmyScene {
     return 4;
   }
   setSleep(value: number) {
+    if (value <= 0) { this.startWake(); return; }
     const next = this.levelForSleep(value);
     this.targetLevel = next;
 

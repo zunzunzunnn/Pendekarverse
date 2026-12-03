@@ -609,7 +609,7 @@ function finish() {
     state = "waking";
     wakeTime = 0;
     document.body.classList.add("awake");
-    scene?.setSleep(0);
+    scene?.startWake();
     $("#hint").textContent = "Gimmy bangun. Poin tetap tersimpan.";
     tone(220);
   }
@@ -1004,9 +1004,8 @@ function tick(now: number) {
     simulate(dt);
     if (state === "playing") scene?.setSleep(run.sleep);
   } else if (state === "waking") {
-    wakeTime += dt;
-    scene?.setSleep(0);
-    if (scene?.wakeComplete || wakeTime > 180) results();
+    wakeTime += Math.min(dt, 0.15);
+    if (scene?.wakeComplete || !scene || wakeTime > 16) results();
   }
   if (state === "playing" || state === "waking")
     $("#stage").style.transform =
