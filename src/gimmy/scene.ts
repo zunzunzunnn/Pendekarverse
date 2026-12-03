@@ -71,10 +71,10 @@ export class GimmyScene {
     await this.change("sleep1", "idle", required);
   }
   async startGameplay() {
-    this.sleepLevel = 3;
-    this.targetLevel = 3;
+    this.sleepLevel = 1;
+    this.targetLevel = 1;
     this.wakeComplete = false;
-    await this.change("sleep3", "idle");
+    await this.change("sleep1", "idle");
   }
   resetSleep() {
     void this.setHome();
@@ -83,16 +83,15 @@ export class GimmyScene {
   private levelForSleep(value: number): SleepLevel {
     // Broad bands keep each anxiety stage on screen longer.
     if (value <= 0) return 5;
-    if (value >= 96) return 1;
-    if (value >= 85) return 2;
-    if (value >= 35) return 3;
+    if (value >= 80) return 1;
+    if (value >= 55) return 2;
+    if (value >= 25) return 3;
     return 4;
   }
   setSleep(value: number) {
     const next = this.levelForSleep(value);
     this.targetLevel = next;
-    if (next === 5 && this.sleepLevel === 4 && this.mode === "idle")
-      void this.beginWorsening();
+
     // Recovery is intentionally responsive: calmer states may replace the idle immediately.
     if (next < this.sleepLevel && this.mode === "idle") {
       this.sleepLevel = next;
@@ -100,7 +99,7 @@ export class GimmyScene {
     }
   }
   feed() {
-    if (this.mode !== "idle" || this.sleepLevel === 5) return;
+    if (this.mode !== "idle" || this.sleepLevel === 5 || this.targetLevel > this.sleepLevel) return;
     void this.change(eatName(this.sleepLevel as Exclude<SleepLevel, 5>), "eat");
   }
   private async beginWorsening() {
@@ -117,7 +116,7 @@ export class GimmyScene {
         idleName(this.sleepLevel as Exclude<SleepLevel, 5>),
         "idle",
       );
-      if (this.targetLevel > this.sleepLevel) await this.beginWorsening();
+
       return;
     }
     if (this.mode === "transition") {
@@ -131,7 +130,7 @@ export class GimmyScene {
         idleName(this.sleepLevel as Exclude<SleepLevel, 5>),
         "idle",
       );
-      if (this.targetLevel > this.sleepLevel) await this.beginWorsening();
+
     }
   }
   render(dt: number, playing: boolean) {
@@ -146,7 +145,7 @@ export class GimmyScene {
         this.reduced && this.mode === "idle" ? 0 : this.spriteTime,
         once,
       );
-    if (playing && once && this.spriteTime >= animDuration(this.decodedName))
+    if (playing && (this.mode === "eat" || this.mode === "transition") && this.spriteTime >= animDuration(this.decodedName))
       void this.finishOnce();
     if (playing && this.mode === "idle" && this.targetLevel > this.sleepLevel) {
       const duration = animDuration(this.decodedName);

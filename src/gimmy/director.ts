@@ -32,7 +32,7 @@ export class ObstacleDirector {
     if (time >= this.nextThreat) {
       this.nextThreat = time + d.interval * (0.9 + this.random() * 0.2);
       const threats = active.filter((e) =>
-        ["leaf", "frog", "cricket", "spider", "ant", "grasshopper"].includes(e.type),
+        ["leaf", "frog", "cricket", "spider", "ant", "grasshopper", "termite", "caterpillar"].includes(e.type),
       );
       if (threats.length < d.cap) {
         let r = this.random(),
@@ -52,7 +52,7 @@ export class ObstacleDirector {
                     : "frog";
         }
         if (this.endless && time >= 8 && !this.pendingPair) {
-          const pool: ObstacleKind[] = time < 25 ? ["leaf", "spider", "cricket"] : ["leaf", "spider", "cricket", "frog", "ant", "grasshopper"];
+          const pool: ObstacleKind[] = time < 25 ? ["leaf", "spider", "cricket"] : time < 45 ? ["leaf", "spider", "cricket", "frog", "ant", "grasshopper", "termite"] : ["leaf", "spider", "cricket", "frog", "ant", "grasshopper", "termite", "caterpillar"];
           type = pool[Math.floor(this.random() * pool.length)];
         }
         if (type === "frog" && threats.some((e) => e.type === "frog"))

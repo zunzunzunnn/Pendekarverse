@@ -13,7 +13,7 @@ export class CountdownRun {
     public readonly endless = false,
   ) {
     this.duration = endless ? Infinity : configFor(level).duration;
-    if (endless) this.sleep = 48;
+    if (endless) this.sleep = 100;
   }
   get remaining() {
     return Math.max(0, this.duration - this.seconds);

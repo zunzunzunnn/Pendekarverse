@@ -118,10 +118,10 @@ function save() {
   }
 }
 type State = "home" | "ready" | "playing" | "paused" | "waking" | "result";
-type Disturbance = "leaf" | "frog" | "spider" | "ant" | "grasshopper";
+type Disturbance = "leaf" | "frog" | "spider" | "ant" | "grasshopper" | "termite" | "caterpillar";
 type Kind = Bug | Disturbance;
 function isDisturbance(type: Kind): type is Disturbance {
-  return ["leaf", "frog", "spider", "ant", "grasshopper"].includes(type);
+  return ["leaf", "frog", "spider", "ant", "grasshopper", "termite", "caterpillar"].includes(type);
 }
 interface Entity {
   id: number;
@@ -154,8 +154,7 @@ let scene: GimmyScene | undefined,
 let hitTimes: number[] = [];
 let combo = 0, lastFeedAt = -100, calmCooldown = 0;
 let noise = 0;
-const keys = new Set<string>();
-let keyboardMode = false, cursorX = 50, cursorY = 45;
+
 let entities: Entity[] = [],
   drag: {
     entity: Entity;
@@ -171,7 +170,7 @@ const format = (t: number) => {
     .padStart(2, "0")}:${(n % 60).toString().padStart(2, "0")}`;
 };
 $("#app").innerHTML = `<main id="shell">
- <div id="stage"><div class="forest-art"></div><img id="home-bed-layer" class="home-scene-layer" alt=""/><div class="mist"></div><div id="fireflies" aria-hidden="true">${Array.from({ length: 16 }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--y:${(i * 23) % 90}%;--delay:${i * 0.4}s"></i>`).join("")}</div><div id="character-anchor"><div class="gimmy-shadow"></div><canvas id="gimmy" aria-label="Gimmy si tarsius kecil"></canvas><div class="zzz" aria-hidden="true">z<span>z</span><small>z</small></div></div><img id="home-bed-foreground" class="home-scene-layer" alt=""/><div id="objects"><div id="keyboard-cursor" hidden aria-hidden="true"></div></div><img id="home-global-foreground" class="home-scene-layer" src="${rootAsset("Asset2_0000s_0000_Foreground.webp")}" alt=""/></div>
+ <div id="stage"><div class="forest-art"></div><img id="home-bed-layer" class="home-scene-layer" alt=""/><div class="mist"></div><div id="fireflies" aria-hidden="true">${Array.from({ length: 16 }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--y:${(i * 23) % 90}%;--delay:${i * 0.4}s"></i>`).join("")}</div><div id="character-anchor"><div class="gimmy-shadow"></div><canvas id="gimmy" aria-label="Gimmy si tarsius kecil"></canvas><div class="zzz" aria-hidden="true">z<span>z</span><small>z</small></div></div><img id="home-bed-foreground" class="home-scene-layer" alt=""/><div id="objects"></div><img id="home-global-foreground" class="home-scene-layer" src="${rootAsset("Asset2_0000s_0000_Foreground.webp")}" alt=""/></div>
  <div class="edge-shade"></div>
  <header><a href="#" class="wordmark" aria-label="Beranda Gimmy">GIMMY<span>THE LITTLE TARSIUS</span></a><button id="settings" class="art-button" aria-label="Pengaturan"><img src="${asset("settings")}" alt=""/></button></header>
  <button id="profile" aria-label="Pilih level"><img src="${asset("level")}" alt=""/><div><h2>Gimmy</h2><strong id="level"></strong><small id="xp"></small><div class="xp-track"><i id="xpbar"></i></div></div></button>
@@ -294,7 +293,7 @@ function applyQuality() {
 function help() {
   dialog(
     "Endless Dream",
-    `<ol><li><b>Tujuan:</b> jaga Sleep di atas nol selama mungkin. Gangguan makin cepat seiring waktu.</li><li><b>Makanan:</b> ketuk ngengat/kumbang/jangkrik atau seret ke sarang. Makanan menambah Sleep, bukan waktu.</li><li><b>Gangguan:</b> geser daun menjauh; ketuk ranting untuk mengalihkan katak. Jangkrik yang dibiarkan akan berbunyi.</li><li><b>Poin:</b> Poin bertambah selama bertahan dan tetap tersimpan jika gagal.</li></ol><p>Level 2/3/4/5 terbuka pada 40/100/180/280 poin. Kesulitan meningkat selama permainan.</p><p class="muted">Keyboard: WASD menggerakkan kursor, Space berinteraksi, Esc menjeda. Klik tetap tersedia. Pada layar sentuh, daun juga bisa diketuk lalu dibuang memakai tombol arah.</p>`,
+    `<ol><li><b>Tujuan:</b> jaga Sleep di atas nol selama mungkin. Gangguan makin cepat seiring waktu.</li><li><b>Makanan:</b> ketuk ngengat/kumbang/jangkrik atau seret ke sarang. Makanan menambah Sleep, bukan waktu.</li><li><b>Gangguan:</b> geser daun menjauh; ketuk ranting untuk mengalihkan katak. Jangkrik yang dibiarkan akan berbunyi.</li><li><b>Poin:</b> Poin bertambah selama bertahan dan tetap tersimpan jika gagal.</li></ol><p>Level 2/3/4/5 terbuka pada 40/100/180/280 poin. Kesulitan meningkat selama permainan.</p><p class="muted">Klik atau geser objek. Esc menjeda. Pada layar sentuh, daun juga bisa diketuk lalu dibuang memakai tombol arah.</p>`,
   );
 }
 function book() {
@@ -433,8 +432,7 @@ function remove(e: Entity) {
 function clearEntities() {
   for (const e of [...entities]) remove(e);
   drag = null;
-  keys.clear(); keyboardMode = false; cursorX = 50; cursorY = 45;
-  $("#keyboard-cursor").hidden = true;
+
 }
 function beginReady(seconds: number) {
   state = "ready";
@@ -464,7 +462,7 @@ function start(level = selected) {
   $("#hud").hidden = false;
   $<HTMLButtonElement>("#profile").disabled = true;
   $<HTMLButtonElement>("#map-select").disabled = true;
-  $("#hint").textContent = "Klik atau WASD + Space. Jaga Gimiy tetap tidur.";
+  $("#hint").textContent = "Klik atau geser gangguan. Jaga Gimiy tetap tidur.";
   void scene?.startGameplay();
   beginReady(3);
   refreshProfile();
@@ -493,7 +491,7 @@ let pauseFrom: State = "playing";
 function freeze() {
   pauseFrom = state;
   state = "paused";
-  keys.clear();
+
   cancelDrag();
   $("#ready-cue").hidden = true;
 }
@@ -577,9 +575,9 @@ function spawn(type: Kind, lifetime = 6, lane = Math.floor(Math.random() * 3)) {
     mobile = w < 600,
     wide = w > 1100;
   const xs = mobile ? [18, 50, 82] : wide ? [40, 57, 74] : [35, 58, 80];
-  const x = type === "frog" ? (mobile ? 80 : 76) : type === "ant" ? (lane === 0 ? 8 : 92) : type === "grasshopper" ? (lane === 0 ? 12 : 88) : xs[lane],
+  const x = type === "frog" ? (mobile ? 80 : 76) : (type === "ant" || type === "termite" || type === "caterpillar") ? (lane === 0 ? 8 : 92) : type === "grasshopper" ? (lane === 0 ? 12 : 88) : xs[lane],
     y =
-      type === "spider" ? 8 : type === "ant" ? 83 : type === "grasshopper" ? 64 : type === "frog"
+      type === "spider" ? 8 : (type === "ant" || type === "termite") ? 83 : type === "caterpillar" ? 22 : type === "grasshopper" ? 64 : type === "frog"
         ? 66
         : type === "leaf"
           ? mobile
@@ -603,7 +601,7 @@ function spawn(type: Kind, lifetime = 6, lane = Math.floor(Math.random() * 3)) {
     max: lifetime,
     el,
     used: false,
-    armor: type === "beetle" || type === "ant" ? 1 : 0,
+    armor: type === "caterpillar" ? 2 : type === "beetle" || type === "ant" || type === "termite" ? 1 : 0,
   };
   el.setAttribute(
     "aria-label",
@@ -618,8 +616,10 @@ function spawn(type: Kind, lifetime = 6, lane = Math.floor(Math.random() * 3)) {
   if (type === "frog") {
     $("#branch").hidden = false;
     $("#hint").textContent = "Katak mau bernyanyi. Ketuk ranting!";
-  } else if (type === "spider") $("#hint").textContent = "Laba-laba turun! Klik atau arahkan kursor dan tekan Space.";
+  } else if (type === "spider") $("#hint").textContent = "Laba-laba turun! Klik untuk mengusir.";
   else if (type === "ant") $("#hint").textContent = "Semut mendekat! Usir dua kali.";
+  else if (type === "termite") $("#hint").textContent = "Rayap mendekat dari bawah! Klik dua kali.";
+  else if (type === "caterpillar") $("#hint").textContent = "Ulat merayap dari atas! Klik tiga kali.";
   else if (type === "grasshopper") $("#hint").textContent = "Belalang melompat! Usir sebelum sampai sarang.";
   else if (type === "leaf")
     $("#hint").textContent =
@@ -745,9 +745,9 @@ function cancelDrag() {
 function resolve(e: Entity, success: boolean) {
   if (e.used || state !== "playing") return;
   if (success && e.armor) {
-    e.armor = 0;
+    e.armor--;
     e.el.classList.add("cracked");
-    toast(e.type === "ant" ? "Usir semut sekali lagi!" : "Kumbang terbalik! Tangkap sekali lagi.");
+    toast(isDisturbance(e.type) ? `Klik lagi ${e.armor + 1} kali untuk mengusir!` : "Kumbang terbalik! Tangkap sekali lagi.");
     tone(310);
     return;
   }
@@ -830,6 +830,10 @@ function simulate(dt: number) {
           e.y = 8 + 49 * t;
         } else if (e.type === "ant") {
           e.x = e.startX + (48 - e.startX) * t; e.y = 83 - 19 * t;
+        } else if (e.type === "termite") {
+          e.x = e.startX + (48 - e.startX) * t; e.y = 83 - 20 * t + Math.sin(t * 25) * 3;
+        } else if (e.type === "caterpillar") {
+          e.x = e.startX + (48 - e.startX) * t; e.y = 22 + 37 * t + Math.sin(t * 22) * 2;
         } else if (e.type === "grasshopper") {
           e.x = e.startX + (48 - e.startX) * t; e.y = 64 - Math.abs(Math.sin(t * Math.PI * 4)) * 15;
         } else if (e.type === "cricket") {
@@ -907,19 +911,7 @@ modal.addEventListener("cancel", (e) => {
 document.addEventListener("pointerdown", () => (idle = 0));
 document.addEventListener("keydown", (ev) => {
   idle = 0;
-  if (state === "playing" && !modal.open && ["KeyW","KeyA","KeyS","KeyD","Space"].includes(ev.code)) {
-    ev.preventDefault();
-    keyboardMode = true;
-    $("#keyboard-cursor").hidden = false;
-    if (ev.code === "Space" && !ev.repeat) {
-      syncInputTime();
-      if (state !== "playing") return;
-      const r = $("#stage").getBoundingClientRect();
-      const cx = r.left + cursorX * r.width / 100, cy = r.top + cursorY * r.height / 100;
-      const target = entities.map(entity => { const b = entity.el.getBoundingClientRect(); return {entity, distance: Math.hypot(cx-b.left-b.width/2,cy-b.top-b.height/2), radius: Math.max(b.width,b.height)*0.65+18}; }).filter(t=>t.distance<=t.radius).sort((a,b)=>a.distance-b.distance)[0];
-      if(target) resolve(target.entity,true);
-    } else if(ev.code !== "Space") keys.add(ev.code);
-  }
+
   if (
     ev.code === "Escape" &&
     !modal.open &&
@@ -932,8 +924,7 @@ document.addEventListener("keydown", (ev) => {
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) pause();
 });
-document.addEventListener("keyup", ev => keys.delete(ev.code));
-window.addEventListener("blur", () => { keys.clear(); pause(); });
+window.addEventListener("blur", pause);
 window.addEventListener("resize", layoutScene);
 function tick(now: number) {
   let dt = Math.max(0, (now - last) / 1000);
@@ -953,18 +944,12 @@ function tick(now: number) {
       tone(500);
     }
   } else if (state === "playing") {
-    if (keyboardMode) {
-      const dx = Number(keys.has("KeyD")) - Number(keys.has("KeyA")), dy = Number(keys.has("KeyS")) - Number(keys.has("KeyW"));
-      const norm = Math.max(1, Math.hypot(dx,dy));
-      cursorX = Math.max(3,Math.min(97,cursorX+dx*dt*48/norm)); cursorY = Math.max(4,Math.min(96,cursorY+dy*dt*65/norm));
-      const cursor = $("#keyboard-cursor"); cursor.style.left = `${cursorX}%`; cursor.style.top = `${cursorY}%`;
-    }
     simulate(dt);
     if (state === "playing") scene?.setSleep(run.sleep);
   } else if (state === "waking") {
     wakeTime += dt;
     scene?.setSleep(0);
-    if (scene?.wakeComplete || wakeTime > 90) results();
+    if (scene?.wakeComplete || wakeTime > 180) results();
   }
   if (state === "playing" || state === "waking")
     $("#stage").style.transform =
