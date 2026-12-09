@@ -157,14 +157,26 @@ let combo = 0, lastFeedAt = -100, calmCooldown = 0;
 let noise = 0;
 let caught = 0, cleared = 0, bestCombo = 0, score = 0;
 let aidStock: Record<Aid, number> = {nectar:1,fan:1,shield:1};
+let sessionCoins=0;
+const aidPrices: Record<Aid,number> = {nectar:50,fan:75,shield:100};
+function ownedAids(){return progress.powerUps ??= {nectar:0,fan:0,shield:0};}
+function refreshWallet(){const balance = $("#coin-balance");balance.textContent=(progress.coins??0).toLocaleString("en-US"); const earned = $("#session-coins");earned.textContent="+"+sessionCoins+" Coin";}
+function earnCoins(amount:number){progress.coins=(progress.coins??0)+amount;sessionCoins+=amount;save();refreshWallet();}
+function openShop(){
+  if(state!=="home")return;
+  dialog("GIMIY SHOP", `<div class="shop-wallet">🪙 <strong>${progress.coins??0}</strong> COINS</div><p>Power-up tambahan disimpan di inventory dan digunakan setelah stok gratis sesi habis.</p><div class="shop-items">${(Object.keys(aids) as Aid[]).map(kind=>`<div class="shop-item"><span class="shop-icon">${aids[kind].icon}</span><div><b>${aids[kind].label}</b><small>${aids[kind].description}</small><small>Owned: ${ownedAids()[kind]}</small></div><button data-buy-aid="${kind}" ${(progress.coins??0)<aidPrices[kind]?"disabled":""}>🪙 ${aidPrices[kind]}</button></div>`).join("")}</div><button id="shop-back" class="secondary">MAIN MENU</button>`);
+  modal.querySelectorAll<HTMLButtonElement>("[data-buy-aid]").forEach(b=>{b.onclick=()=>{const kind=b.dataset.buyAid as Aid;const price=aidPrices[kind];if((progress.coins??0)<price)return;progress.coins=(progress.coins??0)-price;ownedAids()[kind]++;save();refreshWallet();openShop();};});
+  $("#shop-back").onclick=()=>modal.close();
+}
 let nextLightning = Infinity;
 function multiplier(){ return Math.min(10, 1 + Math.floor(run.seconds / 60)); }
 function addScore(value:number){ score += value * multiplier(); }
 function renderAidSlot(){
   document.querySelectorAll<HTMLButtonElement>("[data-use-aid]").forEach(button=>{
     const kind=button.dataset.useAid as Aid;
-    button.disabled=aidStock[kind]===0;
-    button.innerHTML=`<span aria-hidden="true">${aids[kind].icon}</span><b>${aids[kind].label}</b><small>×${aidStock[kind]}</small>`;
+    const count=aidStock[kind]+ownedAids()[kind];
+    button.disabled=count===0;
+    button.innerHTML=`<span aria-hidden="true">${aids[kind].icon}</span><b>${aids[kind].label}</b><small>×${count}</small>`;
   });
 }
 type Weather = "clear" | "rain" | "wind" | "thunder";
@@ -208,9 +220,9 @@ function updateEvents() {
 }
 function activateAid(kind: Aid) {
   syncInputTime();
-  if (state !== "playing" || aidStock[kind] <= 0) return;
+  if (state !== "playing" || aidStock[kind]+ownedAids()[kind] <= 0) return;
   if (kind === "nectar" && run.sleep >= 100) { toast("Sleep Meter sudah penuh."); return; }
-  aidStock[kind]--; renderAidSlot();
+  if(aidStock[kind]>0) aidStock[kind]--; else {ownedAids()[kind]--;save();} renderAidSlot();
   if (kind === "nectar") run.change(18);
   if (kind === "fan") { for(const e of [...entities]) if (isDisturbance(e.type) || e.type === "cricket") { remove(e); cleared++; addScore(50); } noise = Math.max(0,noise-30); }
   if (kind === "shield") shieldUntil = run.seconds+8;
@@ -235,13 +247,13 @@ const format = (t: number) => {
 $("#app").innerHTML = `<main id="shell">
  <div id="stage"><div class="forest-art"></div><img id="home-bed-layer" class="home-scene-layer" alt=""/><div class="mist"></div><div id="fireflies" aria-hidden="true">${Array.from({ length: 16 }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--y:${(i * 23) % 90}%;--delay:${i * 0.4}s"></i>`).join("")}</div><div id="character-anchor"><div class="gimmy-shadow"></div><canvas id="gimmy" aria-label="Gimmy si tarsius kecil"></canvas><div class="zzz" aria-hidden="true">z<span>z</span><small>z</small></div></div><img id="home-bed-foreground" class="home-scene-layer" alt=""/><div id="objects"></div><div id="weather-effects" data-weather="clear" aria-hidden="true"><div class="rain-lines"></div><div class="wind-lines"></div></div><img id="home-global-foreground" class="home-scene-layer" src="${rootAsset("Asset2_0000s_0000_Foreground.webp")}" alt=""/></div>
  <div class="edge-shade"></div>
- <header><a href="#" class="wordmark" aria-label="Beranda Gimmy">GIMMY<span>THE LITTLE TARSIUS</span></a><button id="settings" class="art-button" aria-label="Pengaturan"><img src="${asset("settings")}" alt=""/></button></header>
+ <header><a href="#" class="wordmark" aria-label="Beranda Gimmy">GIMMY<span>THE LITTLE TARSIUS</span></a><div id="coin-wallet" aria-label="Gold Coins">🪙 <strong id="coin-balance">0</strong></div><button id="settings" class="art-button" aria-label="Pengaturan"><img src="${asset("settings")}" alt=""/></button></header>
  <button id="profile" aria-label="Pilih level"><img src="${asset("level")}" alt=""/><div><h2>Gimmy</h2><strong id="level"></strong><small id="xp"></small><div class="xp-track"><i id="xpbar"></i></div></div></button>
  <button id="map-select" class="map-badge" aria-label="Forest, peta aktif"><img src="${asset("forest-card")}" alt=""/><span>Forest <small>AKTIF</small></span></button>
  <section id="home"><img class="logo" src="${base}gimmy/logo.webp" alt="Gimmy : The Little Tarsius"/><div class="home-copy"><h1>Jaga mimpi kecilnya.</h1><p>Redakan riuh hutan. Bertahan selama mungkin.</p><button id="play" class="art-button" aria-label="Play" disabled><img src="${asset("play")}" alt="Play"/></button><small id="load-note" role="status">Menyiapkan Gimmy…</small><button id="level-choice" class="text-button">Pilih tantangan</button></div></section>
- <section id="hud" hidden><div class="chain-stack"><div id="run-points"><span>✦ Poin tersimpan</span><strong>0</strong><small id="earned">+0 sesi ini</small></div></div>
+ <section id="hud" hidden><div class="chain-stack"><div id="run-points"><span>✦ Poin tersimpan</span><strong>0</strong><small id="earned">+0 sesi ini</small><small id="session-coins">+0 Coin</small></div></div>
  <div id="event-hud"><span id="weather-status" hidden></span><span id="aid-status" hidden></span></div><div id="aid-toolbar" aria-label="Power-up bawaan"><button data-use-aid="nectar" aria-label="Gunakan Dream Fruit"></button><button data-use-aid="fan" aria-label="Gunakan Leaf Fan"></button><button data-use-aid="shield" aria-label="Gunakan Silent Bubble"></button></div><button id="pause" class="round-button" aria-label="Jeda permainan">Ⅱ</button><div id="hint" role="status"></div><button id="branch" hidden>♧ Ketuk ranting <small>Alihkan katak</small></button><div class="sleep-panel"><div><span>☾ SLEEP METER</span><strong id="sleep-label">Cozy</strong></div><div class="sleep-track" role="progressbar" aria-label="Sleep Meter" aria-valuemin="0" aria-valuemax="100"><i id="sleep-fill"></i></div><small><span id="sleep-number">80</span> / 100 <span id="risk">Jaga mimpinya selama mungkin</span></small></div></section>
- <nav id="home-nav"><button id="book" class="art-button collection-entry" aria-label="Bug Guide"><img src="${base}gimmy/collection-ui/Bug Guide2.webp" alt="Bug Guide"/></button><button id="my-bed" class="art-button collection-entry" aria-label="Bed Upgrade"><img src="${base}gimmy/collection-ui/Bed Upgrade.webp" alt="Bed Upgrade"/></button><button id="skins" class="art-button collection-entry" aria-label="Skins Collection"><img src="${base}gimmy/collection-ui/Collection.webp" alt="Skins Collection"/></button><button id="how" class="art-button" aria-label="Cara bermain"><img src="${asset("info")}" alt="Info"/></button></nav>
+ <button id="shop-open" class="shop-entry">🛒 SHOP</button><nav id="home-nav"><button id="book" class="art-button collection-entry" aria-label="Bug Guide"><img src="${base}gimmy/collection-ui/Bug Guide2.webp" alt="Bug Guide"/></button><button id="my-bed" class="art-button collection-entry" aria-label="Bed Upgrade"><img src="${base}gimmy/collection-ui/Bed Upgrade.webp" alt="Bed Upgrade"/></button><button id="skins" class="art-button collection-entry" aria-label="Skins Collection"><img src="${base}gimmy/collection-ui/Collection.webp" alt="Skins Collection"/></button><button id="how" class="art-button" aria-label="Cara bermain"><img src="${asset("info")}" alt="Info"/></button></nav>
  <div id="ready-cue" hidden aria-live="polite"></div><footer><span>GIMMY · SLEEP CHALLENGE</span><span id="best"></span></footer>
  </main><div id="toast" role="status"></div><dialog id="dialog" aria-labelledby="dialog-title"></dialog>`;
 const modal = $<HTMLDialogElement>("#dialog");
@@ -272,6 +284,7 @@ function tone(freq = 440) {
   } catch {}
 }
 function refreshProfile() {
+  refreshWallet();
   const unlocked = levelFor(progress.xp),
     active = state === "home" ? selected : run.level,
     next = LEVELS[unlocked];
@@ -292,6 +305,7 @@ function refreshProfile() {
 function bank(_points: number, milestone: number) {
   const prev = levelFor(progress.xp);
   if (!credit(progress, runId, milestone)) return;
+  if(milestone%2===0) earnCoins(20);
   save();
   refreshProfile();
   toast(
@@ -519,12 +533,13 @@ function start(level = selected) {
   wakeTime = 0;
   hitTimes = [];
   combo = 0; lastFeedAt = -100; calmCooldown = 0; noise = 0;
-  caught = 0; cleared = 0; bestCombo = 0; score = 0;
+  caught = 0; cleared = 0; bestCombo = 0; score = 0; sessionCoins=0;
   resetEvents();
   document.body.classList.remove("awake");
   document.body.classList.add("in-game");
   $("#home").hidden = true;
   $("#home-nav").hidden = true;
+  $("#shop-open").hidden = true;
   $("#hud").hidden = false;
   $<HTMLButtonElement>("#profile").disabled = true;
   $<HTMLButtonElement>("#map-select").disabled = true;
@@ -546,6 +561,7 @@ function home() {
   $("#ready-cue").hidden = true;
   $("#home").hidden = false;
   $("#home-nav").hidden = false;
+  $("#shop-open").hidden = false;
   $("#hud").hidden = true;
   $<HTMLButtonElement>("#profile").disabled = false;
   $<HTMLButtonElement>("#map-select").disabled = !ready;
@@ -608,7 +624,7 @@ function results() {
   progress.bestScore = Math.max(progress.bestScore ?? 0, finalScore);
   save();
   const difficulty = run.seconds < 60 ? "Easy" : run.seconds < 120 ? "Normal" : run.seconds < 180 ? "Hard" : run.seconds < 300 ? "Expert" : "Nightmare";
-  const stats = [["Survival Time",format(run.seconds)],["Bugs Caught",caught],["Best Combo","×"+bestCombo],["Difficulty",difficulty],["Disturbances Cleared",cleared],["XP Earned","+"+run.points]];
+  const stats = [["Survival Time",format(run.seconds)],["Bugs Caught",caught],["Best Combo","×"+bestCombo],["Difficulty",difficulty],["Disturbances Cleared",cleared],["XP Earned","+"+run.points],["Coins Earned","+"+sessionCoins]];
   dialog("LET ME SLEEP!", `<div class="end-summary"><p>You woke up Gimiy.</p><small>FINAL SCORE</small><strong class="final-score">${finalScore.toLocaleString("en-US")}</strong>${record?'<span class="new-record">NEW HIGH SCORE</span>':""}<div class="end-stats">${stats.map(([label,value])=>`<div><small>${label}</small><strong>${value}</strong></div>`).join("")}</div><button id="again" class="primary">PLAY AGAIN</button><button id="back-home" class="secondary">MAIN MENU</button></div>`);
   modal.classList.add("end-dialog");
   modal.addEventListener("close",()=>modal.classList.remove("end-dialog"),{once:true});
@@ -784,7 +800,7 @@ function resolve(e: Entity, success: boolean) {
   remove(e);
   if (success) {
     if (isDisturbance(e.type)) {
-      cleared++; addScore(50);
+      cleared++; addScore(50); earnCoins(3);
       tone(330);
       $("#hint").textContent = "Mimpinya aman. Tetap perhatikan hutan.";
     } else {
@@ -804,7 +820,7 @@ function resolve(e: Entity, success: boolean) {
       window.setTimeout(() => fx.remove(), 450);
       combo = run.seconds - lastFeedAt <= 7 ? combo + 1 : 1;
       lastFeedAt = run.seconds;
-      caught++; bestCombo = Math.max(bestCombo, combo); addScore(100 + Math.min(combo,20)*10);
+      caught++; earnCoins(2+(combo%5===0?10:0)); bestCombo = Math.max(bestCombo, combo); addScore(100 + Math.min(combo,20)*10);
       const bonus = combo >= 3 ? 3 : 0;
       run.change((foodValue[e.type] + bonus) * 0.5);
       noise = Math.max(0, noise - 5);
@@ -920,6 +936,7 @@ $("#book").onclick = book;
 $("#skins").onclick = skinsCollection;
 $("#how").onclick = help;
 $("#pause").onclick = pause;
+$("#shop-open").onclick=openShop;
 document.querySelectorAll<HTMLButtonElement>("[data-use-aid]").forEach(button=>{button.onclick=()=>activateAid(button.dataset.useAid as Aid);});
 renderAidSlot();
 $("#character-anchor").addEventListener("pointerdown", (ev) => {

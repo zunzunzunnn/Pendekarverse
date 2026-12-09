@@ -10,6 +10,8 @@ export interface Progress {
   legacyRainforestUnlocked?: boolean;
   best: number;
   bestScore?: number;
+  coins?: number;
+  powerUps?: {nectar:number;fan:number;shield:number};
   bugs: Record<Bug, number>;
   quality: Quality;
   sound: boolean;
@@ -20,6 +22,8 @@ export interface Progress {
 export const freshProgress = (): Progress => ({
   xp: 0,
   best: 0,
+  coins: 0,
+  powerUps: {nectar:0,fan:0,shield:0},
   bugs: { moth: 0, cricket: 0, beetle: 0, cockroach: 0 },
   selectedBed: "daun",
   selectedMap: "forest",
@@ -112,6 +116,8 @@ export function restoreProgress(
         p.legacyRainforestUnlocked === true || safe(p.xp) >= 100,
       best: safe(p.best),
       bestScore: safe(p.bestScore),
+      coins: safe(p.coins),
+      powerUps: {nectar:safe(p.powerUps?.nectar),fan:safe(p.powerUps?.fan),shield:safe(p.powerUps?.shield)},
       bugs: {
         moth: safe(p.bugs?.moth),
         cricket: safe(p.bugs?.cricket),
