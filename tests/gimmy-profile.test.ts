@@ -1,0 +1,3 @@
+import {describe,it,expect} from "vitest";
+import {playerName,avatarIndex} from "../src/gimmy/profile";
+describe("player profile",()=>{it("normalizes empty and long nicknames",()=>{expect(playerName("  ")).toBe("Gimiy");expect(playerName("  Forest  ")).toBe("Forest");expect(playerName("x".repeat(25))).toHaveLength(20);});it("rejects invalid avatar ids",()=>{expect(avatarIndex(0)).toBe(0);expect(avatarIndex(10)).toBe(10);expect(avatarIndex(11)).toBe(0);expect(avatarIndex(-1)).toBe(0);expect(avatarIndex("1")).toBe(0);});});

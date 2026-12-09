@@ -2,6 +2,7 @@ import "./style.css";
 import { gestureFor, gestureMatches, gestureLabels } from "./gestures";
 import { bugMastery, masteryCoins, purchaseBugUpgrade } from "./mastery";
 import { activeMissions, type Mission } from "./missions";
+import { playerName, avatarIndex } from "./profile";
 import { GimmyScene } from "./scene";
 import {
   CameraDirector,
@@ -228,7 +229,7 @@ function spendGems(n:number){if((progress.gems??0)<n)return false;progress.gems=
 function grantGems(id:string,n:number){const claims=progress.gemClaims??=[];if(claims.includes(id))return;claims.push(id);progress.gems=(progress.gems??0)+n;save();refreshWallet();}
 
 function ownedAids(){return progress.powerUps ??= {nectar:0,fan:0,shield:0};}
-function refreshWallet(){const balance = $("#coin-balance");balance.textContent=(progress.coins??0).toLocaleString("en-US"); $("#gem-balance").textContent=(progress.gems??0).toLocaleString("en-US"); const earned = $("#session-coins");earned.textContent="+"+sessionCoins+" Coin";}
+function refreshWallet(){updateProfileSummary();const balance = $("#coin-balance");balance.textContent=(progress.coins??0).toLocaleString("en-US"); $("#gem-balance").textContent=(progress.gems??0).toLocaleString("en-US"); const earned = $("#session-coins");earned.textContent="+"+sessionCoins+" Coin";}
 function earnCoins(amount:number){progress.lifetimeCoins=(progress.lifetimeCoins??0)+amount;progress.coins=(progress.coins??0)+amount;sessionCoins+=amount;save();refreshWallet();}
 type ShopTab="items"|"chests"|"coins"|"gems";
 function openShop(tab:ShopTab="items"){
@@ -328,7 +329,7 @@ $("#app").innerHTML = `<main id="shell">
  <div id="stage"><div class="forest-art"></div><img id="home-bed-layer" class="home-scene-layer" alt=""/><div class="mist"></div><div id="fireflies" aria-hidden="true">${Array.from({ length: 16 }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--y:${(i * 23) % 90}%;--delay:${i * 0.4}s"></i>`).join("")}</div><div id="character-anchor"><div class="gimmy-shadow"></div><canvas id="gimmy" aria-label="Gimmy si tarsius kecil"></canvas><div class="zzz" aria-hidden="true">z<span>z</span><small>z</small></div></div><img id="home-bed-foreground" class="home-scene-layer" alt=""/><div id="objects"></div><div id="power-effects" aria-hidden="true"><div id="shield-fx" hidden></div><div id="fan-fx"></div><div id="fruit-fx"></div></div><div id="weather-effects" data-weather="clear" aria-hidden="true"><div class="rain-lines"></div><div class="wind-lines"></div></div><img id="home-global-foreground" class="home-scene-layer" src="${rootAsset("Asset2_0000s_0000_Foreground.webp")}" alt=""/></div>
  <div class="edge-shade"></div>
  <header><a href="#" class="wordmark" aria-label="Beranda Gimmy">GIMMY<span>THE LITTLE TARSIUS</span></a><div id="coin-wallet" aria-label="Gold Coins">🪙 <strong id="coin-balance">0</strong>　💎 <strong id="gem-balance">0</strong></div><button id="settings" class="art-button" aria-label="Pengaturan"><img src="${asset("settings")}" alt=""/></button></header>
- <button id="profile" aria-label="Pilih level"><img src="${asset("level")}" alt=""/><div><h2>Gimmy</h2><strong id="level"></strong><small id="xp"></small><div class="xp-track"><i id="xpbar"></i></div></div></button>
+ <button id="profile" aria-label="Buka profil pemain"><img class="profile-frame" src="${asset("level")}" alt=""/><img id="profile-avatar" class="profile-avatar" src="${base}gimmy/character/Sleep%2001-Eat000.png" alt=""/><div><h2 id="profile-name">Gimiy</h2><strong id="level"></strong><small id="xp"></small><small id="profile-collections"></small><div class="xp-track"><i id="xpbar"></i></div></div></button>
  <button id="map-select" class="map-badge" aria-label="Forest, peta aktif"><img src="${asset("forest-card")}" alt=""/><span>Forest <small>AKTIF</small></span></button>
  <section id="home"><img class="logo" src="${base}gimmy/logo.webp" alt="Gimmy : The Little Tarsius"/><div class="home-copy"><h1>Jaga mimpi kecilnya.</h1><p>Redakan riuh hutan. Bertahan selama mungkin.</p><button id="play" class="art-button" aria-label="Play" disabled><img src="${asset("play")}" alt="Play"/></button><small id="load-note" role="status">Menyiapkan Gimmy…</small><button id="level-choice" class="text-button">Pilih tantangan</button></div></section>
  <section id="hud" hidden><div class="chain-stack"><div id="run-points"><span>✦ Poin tersimpan</span><strong>0</strong><small id="earned">+0 sesi ini</small><small id="session-coins">+0 Coin</small></div></div>
@@ -363,6 +364,31 @@ function tone(freq = 440) {
     o.stop(audio.currentTime + 0.35);
   } catch {}
 }
+function profileAvatarSrc(index:number){
+  return index===0?base+"gimmy/character/Sleep%2001-Eat000.png":base+"gimmy/skins/"+SKIN_CARDS[index-1][1];
+}
+function profileStats(){return {skins:SKIN_CARDS.filter(([,file])=>skinsOwned().includes(file)).length,bugs:bugKeys.filter(k=>bugCount(k)>0).length};}
+function updateProfileSummary(){
+  const {skins,bugs}=profileStats();
+  $("#profile-name").textContent=playerName(progress.playerName);
+  $<HTMLImageElement>("#profile-avatar").src=profileAvatarSrc(avatarIndex(progress.playerAvatar));
+  $("#profile-collections").textContent="Skins "+skins+"/"+SKIN_CARDS.length+" · Bugs "+bugs+"/"+bugKeys.length;
+}
+function openPlayerProfile(){
+  if(state!=="home")return;
+  const {skins,bugs}=profileStats(),level=levelFor(progress.xp),next=LEVELS[level],min=configFor(level).threshold;
+  let avatar=avatarIndex(progress.playerAvatar);
+  dialog("PLAYER PROFILE",`<section class="player-profile"><div class="player-profile-top"><img id="player-avatar-preview" src="${profileAvatarSrc(avatar)}" alt="Avatar Gimiy"/><div><label for="player-nickname">NICKNAME</label><input id="player-nickname" maxlength="20" autocomplete="off" placeholder="Gimiy"/><small>Gunakan nama panggilan, bukan nama lengkap.</small><b>LEVEL ${level} / 5 · ${progress.xp} XP</b><div class="mastery-track"><i style="width:${next?Math.max(0,Math.min(100,(progress.xp-min)/(next.threshold-min)*100)):100}%"></i></div><small>${next?next.threshold-progress.xp+" XP menuju level berikutnya":"MAX LEVEL"}</small></div></div><div class="player-stat-grid"><div><small>SKINS OWNED</small><strong>${skins}/${SKIN_CARDS.length}</strong></div><div><small>BUGS UNLOCKED</small><strong>${bugs}/${bugKeys.length}</strong></div><div><small>TOTAL XP</small><strong>${progress.xp.toLocaleString("en-US")}</strong></div></div><h3>CHOOSE AVATAR</h3><p class="avatar-note">Avatar profil gratis; tidak membuka skin gameplay.</p><div class="avatar-grid">${Array.from({length:SKIN_CARDS.length+1},(_,i)=>`<button class="avatar-choice ${i===avatar?"selected":""}" data-avatar="${i}" aria-label="${i===0?"Default Gimiy":SKIN_CARDS[i-1][0]}" aria-pressed="${i===avatar}"><img src="${profileAvatarSrc(i)}" alt=""/><small>${i===0?"Default":SKIN_CARDS[i-1][0]}</small></button>`).join("")}</div><button class="primary" id="profile-save">SAVE PROFILE</button><button class="secondary" id="profile-level">PILIH TANTANGAN</button></section>`);
+  const name=$<HTMLInputElement>("#player-nickname");name.value=playerName(progress.playerName);
+  modal.querySelectorAll<HTMLButtonElement>("[data-avatar]").forEach(b=>b.onclick=()=>{
+    avatar=avatarIndex(Number(b.dataset.avatar));
+    $<HTMLImageElement>("#player-avatar-preview").src=profileAvatarSrc(avatar);
+    modal.querySelectorAll<HTMLButtonElement>("[data-avatar]").forEach(x=>{const active=Number(x.dataset.avatar)===avatar;x.classList.toggle("selected",active);x.setAttribute("aria-pressed",String(active));});
+  });
+  function saveProfile(){progress.playerName=playerName(name.value);progress.playerAvatar=avatar;save();refreshProfile();}
+  $("#profile-save").onclick=()=>{saveProfile();modal.close();toast("Profile saved!");};
+  $("#profile-level").onclick=()=>{saveProfile();chooseLevel();};
+}
 function refreshProfile() {
   refreshWallet();
   if(state==="home")renderMissions();
@@ -370,10 +396,10 @@ function refreshProfile() {
     active = state === "home" ? selected : run.level,
     next = LEVELS[unlocked];
   $("#level").textContent =
-    `Level ${active} / 5 · ${"Endless"}`;
+    `Lv. ${unlocked}/5 · ${state==="home"?"Player":"Stage "+active}`;
   $("#xp").textContent = next
-    ? `${progress.xp}/${next.threshold} poin → Lv.${unlocked + 1}`
-    : `${progress.xp} poin · Level maksimum`;
+    ? `${progress.xp}/${next.threshold} XP`
+    : `${progress.xp} XP · MAX`;
   const min = configFor(unlocked).threshold;
   $("#xpbar").style.width = next
     ? `${((progress.xp - min) / (next.threshold - min)) * 100}%`
@@ -1035,7 +1061,7 @@ portraitScreen.addEventListener("change",syncLandscape);
 mobileScreen.addEventListener("change",syncLandscape);
 document.addEventListener("fullscreenchange",syncLandscape);
 $("#play").onclick = () => {if(landscapeBlocked()){void requestLandscape(true);return;}void requestLandscape(true);start();};
-$("#profile").onclick = chooseLevel;
+$("#profile").onclick = openPlayerProfile;
 $("#level-choice").onclick = chooseLevel;
 $("#settings").onclick = () => {
   if (state !== "waking" && state !== "result") settings();

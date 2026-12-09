@@ -1,10 +1,13 @@
 export { levelFor } from "./levels";
 import { BEDS, MAPS, type BedId, type WorldId } from "./collections";
+import { playerName, avatarIndex } from "./profile";
 export type Quality = "low" | "medium" | "high";
 export type MapId = "forest" | "rainforest";
 export type Bug = "moth" | "cricket" | "beetle" | "cockroach";
 export interface Progress {
   xp: number;
+  playerName?: string;
+  playerAvatar?: number;
   completed?: number[];
   receipt?: { id: string; paid: number };
   legacyRainforestUnlocked?: boolean;
@@ -34,6 +37,8 @@ export interface Progress {
 }
 export const freshProgress = (): Progress => ({
   xp: 0,
+  playerName: "Gimiy",
+  playerAvatar: 0,
   best: 0,
   coins: 0,
   lifetimeCoins:0,
@@ -121,6 +126,8 @@ export function restoreProgress(
         : 0;
     return {
       xp: safe(p.xp),
+      playerName:playerName(p.playerName),
+      playerAvatar:avatarIndex(p.playerAvatar),
       completed: Array.isArray(p.completed)
         ? [
             ...new Set<number>(
