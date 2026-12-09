@@ -15,6 +15,8 @@ export interface Progress {
   totalCleared?: number;
   missionClaims?: string[];
   extraBugs?: Record<string,number>;
+  masteryCoinRemainder?: number;
+  masteryClaims?: number[];
   gems?: number;
   gemClaims?: string[];
   ownedBeds?: BedId[];
@@ -35,6 +37,8 @@ export const freshProgress = (): Progress => ({
   totalCleared:0,
   missionClaims:[],
   extraBugs:{},
+  masteryCoinRemainder:0,
+  masteryClaims:[],
   gems: 0,
   gemClaims: [],
   ownedBeds: ["daun"],
@@ -134,6 +138,8 @@ export function restoreProgress(
       bestScore: safe(p.bestScore),
       coins: safe(p.coins),
       lifetimeCoins: safe(p.lifetimeCoins),
+      masteryCoinRemainder:safe(p.masteryCoinRemainder)%10,
+      masteryClaims:Array.isArray(p.masteryClaims)?p.masteryClaims.filter((n:unknown)=>typeof n==='number'&&[20,40,60,80,90].includes(n)):[],
       totalCleared: safe(p.totalCleared),
       missionClaims: Array.isArray(p.missionClaims)?p.missionClaims.filter((v:unknown)=>typeof v==='string'):[],
       extraBugs: Object.fromEntries(['spider','ant','termite','caterpillar','grasshopper'].map(k=>[k,safe(p.extraBugs?.[k])])),

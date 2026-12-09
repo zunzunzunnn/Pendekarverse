@@ -1,5 +1,6 @@
 import "./style.css";
 import { gestureFor, gestureMatches, gestureLabels } from "./gestures";
+import { bugMastery, masteryCoins } from "./mastery";
 import { GimmyScene } from "./scene";
 import {
   CameraDirector,
@@ -161,6 +162,31 @@ let sessionCoins=0;
 const bugKeys=["grasshopper","caterpillar","ant","termite","spider","beetle","moth","cricket","cockroach"] as const;
 function bugCount(key:string){return key in progress.bugs ? progress.bugs[key as Bug] : (progress.extraBugs?.[key]??0);}
 function recordBug(key:Kind){if(key in progress.bugs){progress.bugs[key as Bug]++;}else if((bugKeys as readonly string[]).includes(key)){const extra=progress.extraBugs??={};extra[key]=(extra[key]??0)+1;}}
+function totalBugLevel(){return bugKeys.reduce((sum,key)=>sum+bugMastery(bugCount(key)).level,0);}
+function rewardBug(key:Kind,baseCoins:number,baseScore:number,extraCoins=0){
+  const isBug=(bugKeys as readonly string[]).includes(key);
+  if(!isBug){addScore(baseScore);earnCoins(baseCoins+extraCoins);return 0;}
+  const oldLevel=bugMastery(bugCount(key)).level;
+  recordBug(key);
+  const m=bugMastery(bugCount(key));
+  const pay=masteryCoins(baseCoins,m.level,progress.masteryCoinRemainder??0);
+  progress.masteryCoinRemainder=pay.remainder;
+  addScore(Math.round(baseScore*(1+m.scorePercent/100)));
+  if(m.sleep>0)run.change(m.sleep);
+  earnCoins(pay.coins+extraCoins);
+  if(m.level>oldLevel)toast("Bug Mastery · "+key+" Lv. "+m.level+"!");
+  return m.sleep;
+}
+const masteryMilestones=[{level:20,label:"Wooden Chest"},{level:40,label:"Golden Chest"},{level:60,label:"Hamok Bed"},{level:80,label:"Galaxy Skin"},{level:90,label:"Nusantara Skin"}];
+function claimMastery(level:number){
+  const claims=progress.masteryClaims??=[];
+  if(state!=="home"||claims.includes(level)||totalBugLevel()<level||!masteryMilestones.some(m=>m.level===level))return;
+  claims.push(level);
+  if(level===20||level===40){const chest=chestOffers[level===20?0:1];progress.coins=(progress.coins??0)+chest.coins;for(const k of Object.keys(aids) as Aid[])ownedAids()[k]+=chest.stock;}
+  if(level===60){if(!bedsOwned().includes("hamok"))bedsOwned().push("hamok");}
+  if(level===80||level===90){const file=SKIN_CARDS[level===80?8:9][1];if(!skinsOwned().includes(file))skinsOwned().push(file);}
+  save();refreshWallet();book();toast("Collection milestone claimed!");
+}
 const missions=[
 {id:"earn100",title:"Kumpulkan 100 Coin",goal:100,value:()=>progress.lifetimeCoins??0,coins:50,gems:0},
 {id:"catch10roach",title:"Tangkap 10 Kecoak",goal:10,value:()=>bugCount("cockroach"),coins:75,gems:0},
@@ -261,7 +287,7 @@ function activateAid(kind: Aid) {
   if (kind === "nectar" && run.sleep >= 100) { toast("Sleep Meter sudah penuh."); return; }
   if(aidStock[kind]>0) aidStock[kind]--; else {ownedAids()[kind]--;save();} renderAidSlot();
   if (kind === "nectar") {run.change(18);const fx=$("#fruit-fx");fx.innerHTML='<span class="fruit-pop">🍓</span>'+Array.from({length:10},(_,i)=>`<i style="--angle:${i*36}deg;--delay:${i*35}ms">✦</i>`).join("");const fill=$("#sleep-fill");fill.classList.remove("healing");void fill.offsetWidth;fill.classList.add("healing");}
-  if (kind === "fan") { const fx=$("#fan-fx");fx.innerHTML=Array.from({length:7},(_,i)=>`<i style="--row:${15+i*11}%;--delay:${i*42}ms"></i>`).join("");for(const e of [...entities]) if (isDisturbance(e.type) || e.type === "cricket") { const ghost=e.el.cloneNode(true) as HTMLElement;ghost.classList.add("fan-swept");fx.append(ghost);remove(e);cleared++;progress.totalCleared=(progress.totalCleared??0)+1;recordBug(e.type);addScore(50);earnCoins(3);ghost.addEventListener("animationend",()=>ghost.remove(),{once:true}); } noise = Math.max(0,noise-30); }
+  if (kind === "fan") { const fx=$("#fan-fx");fx.innerHTML=Array.from({length:7},(_,i)=>`<i style="--row:${15+i*11}%;--delay:${i*42}ms"></i>`).join("");for(const e of [...entities]) if (isDisturbance(e.type) || e.type === "cricket") { const ghost=e.el.cloneNode(true) as HTMLElement;ghost.classList.add("fan-swept");fx.append(ghost);remove(e);cleared++;progress.totalCleared=(progress.totalCleared??0)+1;rewardBug(e.type,3,50);ghost.addEventListener("animationend",()=>ghost.remove(),{once:true}); } noise = Math.max(0,noise-30); }
   if (kind === "shield") {shieldUntil = run.seconds+8;$("#shield-fx").hidden=false;}
   toast(aids[kind].label+" · "+aids[kind].description); tone(660); updateEvents(); updateHUD();
 }
@@ -415,9 +441,11 @@ function help() {
   );
 }
 function book() {
-  collectionDialog("bugs",`<div class="bug-card-grid">${BUG_CARDS.map(([name,file],i)=>{const key=bugKeys[i],n=bugCount(key);return `<button class="bug-card bug-count-card" data-bug-index="${i}" aria-label="${name}: ${n} tercatat"><img src="${base}gimmy/bug-cards/${file}" alt="${name}"/><span>×${n} · ${n>=100?"Master":n>=25?"Silver":n>=1?"Bronze":"Undiscovered"}</span></button>`;}).join("")}</div><p id="bug-count-status" role="status">Jumlah serangga tercatat dari semua sesi. Pilih kartu untuk detail.</p><div id="bug-preview" class="skin-preview bug-art-popup" hidden><img src="${base}gimmy/collection-ui/bugs%20pop%20up.webp" alt="Bug Guide lengkap"/></div>`,`${bugKeys.filter(k=>bugCount(k)>0).length}/${bugKeys.length}`);
-  modal.querySelectorAll<HTMLButtonElement>("[data-bug-index]").forEach(button=>button.onclick=()=>{const i=Number(button.dataset.bugIndex),key=bugKeys[i],n=bugCount(key);$("#bug-count-status").textContent=`${BUG_CARDS[i][0]} · ${n} tercatat · ${n>=100?"Master":n>=25?"Silver":n>=1?"Bronze":"Belum ditemukan"}`;});
-  $("#bug-preview").onclick=()=>$("#bug-preview").hidden=true;
+  const total=totalBugLevel(),claims=progress.masteryClaims??=[];
+  const milestones=masteryMilestones.map(m=>`<button class="mastery-reward" data-mastery-claim="${m.level}" ${total<m.level||claims.includes(m.level)?"disabled":""}><b>Lv. ${m.level}</b><small>${m.label}</small><small>${claims.includes(m.level)?"Claimed":total>=m.level?"Claim":"Locked"}</small></button>`).join("");
+  collectionDialog("bugs",`<section class="mastery-overview"><b>TOTAL BUG LEVEL · ${total}/90</b><div class="mastery-track"><i style="width:${total/90*100}%"></i></div><div class="mastery-rewards">${milestones}</div></section><div id="bug-count-status" class="mastery-detail" role="status">Pilih kartu serangga untuk melihat level dan bonus.</div><div class="bug-card-grid">${BUG_CARDS.map(([name,file],i)=>{const key=bugKeys[i],n=bugCount(key),m=bugMastery(n);return `<button class="bug-card bug-count-card" data-bug-index="${i}" aria-label="${name}: level ${m.level}, ${n} tercatat"><img src="${base}gimmy/bug-cards/${file}" alt="${name}"/><span>Lv. ${m.level} · ×${n}<i class="mastery-track"><i style="width:${m.progress*100}%"></i></i></span></button>`;}).join("")}</div>`,`${bugKeys.filter(k=>bugCount(k)>0).length}/${bugKeys.length}`);
+  modal.querySelectorAll<HTMLButtonElement>("[data-mastery-claim]").forEach(b=>b.onclick=()=>claimMastery(Number(b.dataset.masteryClaim)));
+  modal.querySelectorAll<HTMLButtonElement>("[data-bug-index]").forEach(button=>button.onclick=()=>{const i=Number(button.dataset.bugIndex),key=bugKeys[i],n=bugCount(key),m=bugMastery(n);$("#bug-count-status").innerHTML=`<b>${BUG_CARDS[i][0]} · Lv. ${m.level}/10</b><small>${m.next===null?n+" · MAX":n+" / "+m.next+" collected"}</small><div class="mastery-track"><i style="width:${m.progress*100}%"></i></div><div class="mastery-bonuses"><span>🪙 +${m.coinPercent}% Coin</span><span>⭐ +${m.scorePercent}% Score</span><span>☾ +${m.sleep.toFixed(1)} Sleep</span></div>`;});
 }
 function skinsCollection() {
   collectionDialog("skins",`<div class="skin-card-grid">${SKIN_CARDS.map(([name,file],i)=>`<button class="skin-card skin-priced" data-skin-index="${i}" aria-label="${name}"><img src="${base}gimmy/skins/${file}" alt="${name}"/><span>${skinsOwned().includes(file)?"✓ Owned":"💎 "+skinPrices[i]}</span></button>`).join("")}</div><p id="skin-status" role="status">Collect skins with Gems. Gameplay skin animation is not yet available.</p>`,`${SKIN_CARDS.filter(([,file])=>skinsOwned().includes(file)).length}/${SKIN_CARDS.length}`);
@@ -827,7 +855,7 @@ function resolve(e: Entity, success: boolean) {
   remove(e);
   if (success) {
     if (isDisturbance(e.type)) {
-      cleared++; progress.totalCleared=(progress.totalCleared??0)+1;recordBug(e.type);addScore(50); earnCoins(3);
+      cleared++; progress.totalCleared=(progress.totalCleared??0)+1;rewardBug(e.type,3,50);
       tone(330);
       $("#hint").textContent = "Mimpinya aman. Tetap perhatikan hutan.";
     } else {
@@ -847,15 +875,14 @@ function resolve(e: Entity, success: boolean) {
       window.setTimeout(() => fx.remove(), 450);
       combo = run.seconds - lastFeedAt <= 7 ? combo + 1 : 1;
       lastFeedAt = run.seconds;
-      caught++; earnCoins(2+(combo%5===0?10:0)); bestCombo = Math.max(bestCombo, combo); addScore(100 + Math.min(combo,20)*10);
+      caught++; const masterySleep=rewardBug(e.type,2,100+Math.min(combo,20)*10,combo%5===0?10:0); bestCombo = Math.max(bestCombo, combo);
       const bonus = combo >= 3 ? 3 : 0;
       run.change((foodValue[e.type] + bonus) * 0.5);
       noise = Math.max(0, noise - 5);
       if (bonus) { toast(`Sweet Dream Combo ×${combo} · +${bonus} bonus!`); tone(760); }
       scene?.feed();
-      recordBug(e.type);
       save();
-      toast(bonus ? `Sweet Dream Combo ×${combo}!` : `${bugNames[e.type]} · +${foodValue[e.type] * 0.5} Sleep`);
+      toast(bonus ? `Sweet Dream Combo ×${combo}!` : `${bugNames[e.type]} · +${(foodValue[e.type] * 0.5+masterySleep).toFixed(1)} Sleep`);
       tone(520);
     }
   }
