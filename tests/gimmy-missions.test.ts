@@ -1,0 +1,3 @@
+import {describe,it,expect} from "vitest";
+import {MISSION_LANES,activeMissions} from "../src/gimmy/missions";
+describe("mission rotation",()=>{it("has 360 unique missions and three slots",()=>{const ids=MISSION_LANES.flat().map(m=>m.id);expect(ids.length).toBe(360);expect(new Set(ids).size).toBe(360);expect(activeMissions([]).map(m=>m?.id)).toEqual(["earn100","catch10roach","clear30"]);});it("replaces only the claimed slot",()=>{expect(activeMissions(["earn100"]).map(m=>m?.id)).toEqual(["mission-0-1","catch10roach","clear30"]);});it("stops at the end of a lane",()=>{expect(activeMissions(MISSION_LANES[0].map(m=>m.id))[0]).toBeNull();});});

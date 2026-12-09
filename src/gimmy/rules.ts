@@ -14,6 +14,8 @@ export interface Progress {
   lifetimeCoins?: number;
   totalCleared?: number;
   missionClaims?: string[];
+  missionStarts?: Record<string,number>;
+  missionBugCounts?: Record<string,number>;
   extraBugs?: Record<string,number>;
   masteryCoinRemainder?: number;
   masteryClaims?: number[];
@@ -37,6 +39,8 @@ export const freshProgress = (): Progress => ({
   lifetimeCoins:0,
   totalCleared:0,
   missionClaims:[],
+  missionStarts:{},
+  missionBugCounts:{},
   extraBugs:{},
   masteryCoinRemainder:0,
   masteryClaims:[],
@@ -145,6 +149,8 @@ export function restoreProgress(
       masteryClaims:Array.isArray(p.masteryClaims)?p.masteryClaims.filter((n:unknown)=>typeof n==='number'&&[20,40,60,80,90].includes(n)):[],
       totalCleared: safe(p.totalCleared),
       missionClaims: Array.isArray(p.missionClaims)?p.missionClaims.filter((v:unknown)=>typeof v==='string'):[],
+      missionStarts:Object.fromEntries(Object.entries(p.missionStarts&&typeof p.missionStarts==='object'?p.missionStarts:{}).filter(([k])=>/^mission-[0-2]-\d+$/.test(k)).map(([k,v])=>[k,safe(v)])),
+      missionBugCounts:Object.fromEntries(['moth','cricket','beetle','cockroach','spider','ant','termite','caterpillar','grasshopper'].map(k=>[k,safe(p.missionBugCounts?.[k]??p.bugs?.[k]??p.extraBugs?.[k])])),
       extraBugs: Object.fromEntries(['spider','ant','termite','caterpillar','grasshopper'].map(k=>[k,safe(p.extraBugs?.[k])])),
       gems: safe(p.gems),
       gemClaims: Array.isArray(p.gemClaims) ? p.gemClaims.filter((v:unknown)=>typeof v==='string') : [],

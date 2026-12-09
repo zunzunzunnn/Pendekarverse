@@ -1,6 +1,7 @@
 import "./style.css";
 import { gestureFor, gestureMatches, gestureLabels } from "./gestures";
 import { bugMastery, masteryCoins, purchaseBugUpgrade } from "./mastery";
+import { activeMissions, type Mission } from "./missions";
 import { GimmyScene } from "./scene";
 import {
   CameraDirector,
@@ -161,7 +162,7 @@ let aidStock: Record<Aid, number> = {nectar:1,fan:1,shield:1};
 let sessionCoins=0;
 const bugKeys=["grasshopper","caterpillar","ant","termite","spider","beetle","moth","cricket","cockroach"] as const;
 function bugCount(key:string){return key in progress.bugs ? progress.bugs[key as Bug] : (progress.extraBugs?.[key]??0);}
-function recordBug(key:Kind){if(key in progress.bugs){progress.bugs[key as Bug]++;}else if((bugKeys as readonly string[]).includes(key)){const extra=progress.extraBugs??={};extra[key]=(extra[key]??0)+1;}}
+function recordBug(key:Kind,amount=1,gameplay=true){if(!(bugKeys as readonly string[]).includes(key))return;if(key in progress.bugs){progress.bugs[key as Bug]+=amount;}else{const extra=progress.extraBugs??={};extra[key]=(extra[key]??0)+amount;}if(gameplay){const counts=progress.missionBugCounts??={};counts[key]=(counts[key]??0)+amount;}}
 function masteryFor(key:string){return bugMastery(bugCount(key),progress.bugLevels?.[key]??1);}
 function totalBugLevel(){return bugKeys.reduce((sum,key)=>sum+masteryFor(key).level,0);}
 function rewardBug(key:Kind,baseCoins:number,baseScore:number,extraCoins=0){
@@ -181,27 +182,44 @@ function claimMastery(level:number){
   const claims=progress.masteryClaims??=[];
   if(state!=="home"||claims.includes(level)||totalBugLevel()<level||!masteryMilestones.some(m=>m.level===level))return;
   claims.push(level);
-  if(level===20||level===40){const chest=chestOffers[level===20?0:1];progress.coins=(progress.coins??0)+chest.coins;for(const k of Object.keys(aids) as Aid[])ownedAids()[k]+=chest.stock;}
+  if(level===20||level===40){const index=level===20?0:1;grantChest(index);save();refreshWallet();revealChest(index,()=>book());return;}
   if(level===60){if(!bedsOwned().includes("hamok"))bedsOwned().push("hamok");}
   if(level===80||level===90){const file=SKIN_CARDS[level===80?8:9][1];if(!skinsOwned().includes(file))skinsOwned().push(file);}
   save();refreshWallet();book();toast("Collection milestone claimed!");
 }
-const missions=[
-{id:"earn100",title:"Kumpulkan 100 Coin",goal:100,value:()=>progress.lifetimeCoins??0,coins:50,gems:0},
-{id:"catch10roach",title:"Tangkap 10 Kecoak",goal:10,value:()=>bugCount("cockroach"),coins:75,gems:0},
-{id:"clear30",title:"Usir 30 gangguan",goal:30,value:()=>progress.totalCleared??0,coins:0,gems:3}
-];
+function missionValue(m:Mission){return m.metric==="coins"?progress.lifetimeCoins??0:m.metric==="cleared"?progress.totalCleared??0:progress.missionBugCounts?.[m.metric]??0;}
 function renderMissions(){
-  const panel=$("#mission-list");
-  const claimed=progress.missionClaims??=[];
-  panel.innerHTML=missions.map(m=>{const n=Math.min(m.goal,m.value()),done=claimed.includes(m.id);return `<div class="mission-row"><div class="mission-copy"><b>${m.title}</b><small>${n}/${m.goal}</small><i><span style="width:${n/m.goal*100}%"></span></i></div><button data-mission="${m.id}" ${done||n<m.goal?"disabled":""}>${done?"✓":(m.coins?"🪙 "+m.coins:"💎 "+m.gems)}${!done&&n>=m.goal?" · Claim":""}</button></div>`;}).join("");
-  panel.querySelectorAll<HTMLButtonElement>("[data-mission]").forEach(b=>b.onclick=()=>{if(state!=="home")return;const m=missions.find(x=>x.id===b.dataset.mission);if(!m||claimed.includes(m.id)||m.value()<m.goal)return;claimed.push(m.id);progress.coins=(progress.coins??0)+m.coins;progress.gems=(progress.gems??0)+m.gems;save();refreshWallet();renderMissions();toast("Mission complete! Hadiah diterima.");});
+  const panel=$("#mission-list"),claimed=progress.missionClaims??=[],starts=progress.missionStarts??={};
+  const active=activeMissions(claimed);let changed=false;
+  for(const m of active)if(m&&!m.legacy&&starts[m.id]===undefined){starts[m.id]=missionValue(m);changed=true;}
+  if(changed)save();
+  const value=(m:Mission)=>Math.max(0,missionValue(m)-(m.legacy?0:starts[m.id]??0));
+  panel.innerHTML=active.map(m=>{if(!m)return '<div class="mission-row"><b>✓ All missions complete</b></div>';const n=Math.min(m.goal,value(m));return `<div class="mission-row"><div class="mission-copy"><b>${m.title}</b><small>${n}/${m.goal}</small><i><span style="width:${n/m.goal*100}%"></span></i></div><button data-mission="${m.id}" ${n<m.goal?"disabled":""}>${m.coins?"🪙 "+m.coins:"💎 "+m.gems}${n>=m.goal?" · Claim":""}</button></div>`;}).join("");
+  panel.querySelectorAll<HTMLButtonElement>("[data-mission]").forEach(b=>b.onclick=()=>{if(state!=="home")return;const m=active.find(x=>x?.id===b.dataset.mission);if(!m||claimed.includes(m.id)||value(m)<m.goal)return;claimed.push(m.id);delete starts[m.id];progress.coins=(progress.coins??0)+m.coins;progress.gems=(progress.gems??0)+m.gems;save();refreshWallet();renderMissions();toast("Mission complete! Misi baru tersedia.");});
 }
 
 const aidPrices: Record<Aid,number> = {nectar:50,fan:75,shield:100};
 const bedPrices: Record<BedId,number>={daun:0,ranting:300,goa:750,kasur:1500,hamok:2500};
 const skinPrices=[10,15,15,20,25,25,15,15,40,50];
-const chestOffers=[{name:"Wooden Chest",icon:"🧰",price:5,coins:150,stock:1},{name:"Golden Chest",icon:"🎁",price:15,coins:600,stock:3},{name:"Diamond Chest",icon:"💎",price:30,coins:1500,stock:6}];
+type ChestBug={key:Kind;name:string;icon:string;count:number};
+const chestOffers:{name:string;icon:string;price:number;coins:number;stock:number;bugs:ChestBug[]}[]=[
+{name:"Wooden Chest",icon:"🧰",price:5,coins:150,stock:1,bugs:[{key:"cockroach",name:"Kecoak",icon:"🪳",count:10}]},
+{name:"Golden Chest",icon:"🎁",price:15,coins:600,stock:3,bugs:[{key:"moth",name:"Ngengat",icon:"🦋",count:15},{key:"beetle",name:"Kumbang",icon:"🪲",count:15}]},
+{name:"Diamond Chest",icon:"💎",price:30,coins:1500,stock:6,bugs:[{key:"spider",name:"Laba-laba",icon:"🕷️",count:25},{key:"ant",name:"Semut",icon:"🐜",count:25},{key:"cricket",name:"Jangkrik",icon:"🦗",count:25}]}
+];
+function grantChest(index:number){
+ const c=chestOffers[index];progress.coins=(progress.coins??0)+c.coins;
+ for(const k of Object.keys(aids) as Aid[])ownedAids()[k]+=c.stock;
+ for(const b of c.bugs)recordBug(b.key,b.count,false);
+}
+function revealChest(index:number,back:()=>void){
+ const c=chestOffers[index],items=[{icon:"🪙",name:"Coin",count:c.coins},...(Object.keys(aids) as Aid[]).map(k=>({icon:aids[k].icon,name:aids[k].label,count:c.stock})),...c.bugs];
+ modal.classList.remove("collection-dialog");
+ dialog(c.name,`<div class="chest-reveal tier-${index}${progress.reduced?" no-motion":""}"><div class="chest-drawing" aria-hidden="true"><div class="chest-light"></div><div class="chest-lid"></div><div class="chest-base"><i></i></div></div><p>Rewards added to your collection</p><div class="chest-reward-grid">${items.map((r,i)=>`<div class="chest-reward" style="--reveal-delay:${850+i*420}ms"><span>${r.icon}</span><b>${r.name}</b><strong>×${r.count.toLocaleString("en-US")}</strong></div>`).join("")}</div><button id="chest-skip" class="secondary">Show all</button><button class="primary" id="chest-back">CONTINUE</button></div>`);
+ $("#chest-skip").onclick=()=>{$(".chest-reveal").classList.add("no-motion");$("#chest-skip").hidden=true;};
+ $("#chest-back").onclick=back;
+}
+
 const coinOffers=[{gems:5,coins:250},{gems:15,coins:800},{gems:30,coins:1800}];
 const gemPacks=[{gems:20,price:"Rp15.000"},{gems:50,price:"Rp35.000"},{gems:110,price:"Rp70.000"},{gems:240,price:"Rp140.000"},{gems:500,price:"Rp280.000"},{gems:1100,price:"Rp550.000"}];
 function bedsOwned(){return progress.ownedBeds??=["daun",progress.selectedBed??"daun"];}
@@ -218,14 +236,14 @@ function openShop(tab:ShopTab="items"){
   const tabs=(["items","chests","coins","gems"] as ShopTab[]).map(t=>`<button data-store-tab="${t}" class="${tab===t?"selected":""}">${t.toUpperCase()}</button>`).join("");
   let body="";
   if(tab==="items")body=(Object.keys(aids) as Aid[]).map(kind=>`<div class="shop-item"><span class="shop-icon">${aids[kind].icon}</span><div><b>${aids[kind].label}</b><small>${aids[kind].description}</small><small>Owned: ${ownedAids()[kind]}</small></div><button data-buy-aid="${kind}" ${(progress.coins??0)<aidPrices[kind]?"disabled":""}>🪙 ${aidPrices[kind]}</button></div>`).join("");
-  if(tab==="chests")body=chestOffers.map((c,i)=>`<div class="shop-item"><span class="shop-icon chest-icon">${c.icon}</span><div><b>${c.name}</b><small>Guaranteed: ${c.coins} Coin + ${c.stock} of each power-up</small></div><button data-chest="${i}" ${(progress.gems??0)<c.price?"disabled":""}>💎 ${c.price}</button></div>`).join("");
+  if(tab==="chests")body=chestOffers.map((c,i)=>`<div class="shop-item"><span class="shop-icon chest-icon">${c.icon}</span><div><b>${c.name}</b><small>Guaranteed: ${c.coins} Coin + ${c.stock} of each power-up · ${c.bugs.map(b=>b.count+" "+b.name).join(" + ")}</small></div><button data-chest="${i}" ${(progress.gems??0)<c.price?"disabled":""}>💎 ${c.price}</button></div>`).join("");
   if(tab==="coins")body=coinOffers.map((c,i)=>`<div class="shop-item"><span class="shop-icon">🪙</span><div><b>${c.coins} Coins</b><small>Fixed exchange</small></div><button data-exchange="${i}" ${(progress.gems??0)<c.gems?"disabled":""}>💎 ${c.gems}</button></div>`).join("");
   if(tab==="gems")body='<p class="store-note">Prototype price display only. No payments or real-money purchases enabled. Earn gems through achievements.</p>'+gemPacks.map(c=>`<div class="shop-item"><span class="shop-icon">💎</span><div><b>${c.gems} Gems</b><small>Concept pack · not for sale</small></div><button disabled>${c.price}</button></div>`).join("");
   dialog("GIMIY STORE", `<div class="shop-wallet">🪙 <strong>${progress.coins??0}</strong>　💎 <strong>${progress.gems??0}</strong></div><div class="store-tabs">${tabs}</div><div class="shop-items">${body}</div><button id="shop-back" class="secondary">MAIN MENU</button>`);
   modal.querySelectorAll<HTMLButtonElement>("[data-store-tab]").forEach(b=>b.onclick=()=>openShop(b.dataset.storeTab as ShopTab));
   modal.querySelectorAll<HTMLButtonElement>("[data-buy-aid]").forEach(b=>b.onclick=()=>{const kind=b.dataset.buyAid as Aid;const price=aidPrices[kind];if((progress.coins??0)<price)return;progress.coins=(progress.coins??0)-price;ownedAids()[kind]++;save();refreshWallet();openShop(tab);});
   modal.querySelectorAll<HTMLButtonElement>("[data-exchange]").forEach(b=>b.onclick=()=>{const c=coinOffers[Number(b.dataset.exchange)];if(!c||!spendGems(c.gems))return;progress.coins=(progress.coins??0)+c.coins;save();refreshWallet();openShop(tab);});
-  modal.querySelectorAll<HTMLButtonElement>("[data-chest]").forEach(b=>b.onclick=()=>{const c=chestOffers[Number(b.dataset.chest)];if(!c||!spendGems(c.price))return;progress.coins=(progress.coins??0)+c.coins;for(const k of Object.keys(aids) as Aid[])ownedAids()[k]+=c.stock;save();refreshWallet();dialog(c.name,`<div class="chest-open-visual">${c.icon}</div><p>Treasure opened!</p><div class="shop-wallet">🪙 +${c.coins} · 🍓 🍃 🫧 ×${c.stock} each</div><button class="primary" id="chest-back">BACK TO STORE</button>`);$("#chest-back").onclick=()=>openShop("chests");});
+  modal.querySelectorAll<HTMLButtonElement>("[data-chest]").forEach(b=>b.onclick=()=>{const i=Number(b.dataset.chest),c=chestOffers[i];if(!c||!spendGems(c.price))return;grantChest(i);save();refreshWallet();revealChest(i,()=>openShop("chests"));});
   $("#shop-back").onclick=()=>modal.close();
 }
 let nextLightning = Infinity;
@@ -439,28 +457,26 @@ function help() {
     `<ol><li><b>Tujuan:</b> jaga Sleep di atas nol selama mungkin. Gangguan makin cepat seiring waktu.</li><li><b>Makanan:</b> ketuk ngengat/kumbang/jangkrik atau seret ke sarang. Makanan menambah Sleep, bukan waktu.</li><li><b>Gangguan:</b> geser daun menjauh; ketuk ranting untuk mengalihkan katak. Jangkrik yang dibiarkan akan berbunyi.</li><li><b>Poin:</b> Poin bertambah selama bertahan dan tetap tersimpan jika gagal. Gunakan tiga bantuan bawaan di bawah layar: Dream Fruit, Leaf Fan, Silent Bubble. Masing-masing satu kali per sesi. Waspadai hujan, angin, dan badai.</li></ol><p>Level 2/3/4/5 terbuka pada 40/100/180/280 poin. Kesulitan meningkat selama permainan.</p><p class="muted">Klik atau geser objek. Esc menjeda. Gesture berlaku untuk mouse dan layar sentuh.</p>`,
   );
 }
-function book(selectedBug=-1) {
+function book() {
   const total=totalBugLevel(),claims=progress.masteryClaims??=[];
   const milestones=masteryMilestones.map(m=>`<button class="mastery-reward" data-mastery-claim="${m.level}" ${total<m.level||claims.includes(m.level)?"disabled":""}><b>Lv. ${m.level}</b><small>${m.label}</small><small>${claims.includes(m.level)?"Claimed":total>=m.level?"Claim":"Locked"}</small></button>`).join("");
-  collectionDialog("bugs",`<section class="mastery-overview"><b>TOTAL BUG LEVEL · ${total}/90</b><small>🪙 ${(progress.coins??0).toLocaleString("en-US")}</small><div class="mastery-track"><i style="width:${total/90*100}%"></i></div><div class="mastery-rewards">${milestones}</div></section><div id="bug-count-status" class="mastery-detail" role="status">Pilih kartu serangga untuk melihat bonus dan upgrade.</div><div class="bug-card-grid">${BUG_CARDS.map(([name,file],i)=>{const key=bugKeys[i],n=bugCount(key),m=masteryFor(key);return `<button class="bug-card bug-count-card" data-bug-index="${i}" aria-label="${name}: level ${m.level}, ${n} tercatat"><img src="${base}gimmy/bug-cards/${file}" alt="${name}"/><span>Lv. ${m.level} · ×${n}${m.canUpgrade?" · ↑":""}<i class="mastery-track"><i style="width:${m.progress*100}%"></i></i></span></button>`;}).join("")}</div>`,`${bugKeys.filter(k=>bugCount(k)>0).length}/${bugKeys.length}`);
+  collectionDialog("bugs",`<section class="mastery-overview"><b>TOTAL BUG LEVEL · ${total}/90</b><small>🪙 ${(progress.coins??0).toLocaleString("en-US")}</small><div class="mastery-track"><i style="width:${total/90*100}%"></i></div><div class="mastery-rewards">${milestones}</div></section><p class="mastery-detail">Pilih kartu serangga untuk membuka popup upgrade.</p><div class="bug-card-grid">${BUG_CARDS.map(([name,file],i)=>{const key=bugKeys[i],n=bugCount(key),m=masteryFor(key);return `<button class="bug-card bug-count-card" data-bug-index="${i}" aria-label="${name}: level ${m.level}, ${n} tercatat"><img src="${base}gimmy/bug-cards/${file}" alt="${name}"/><span>Lv. ${m.level} · ×${n}${m.canUpgrade?" · ↑":""}<i class="mastery-track"><i style="width:${m.progress*100}%"></i></i></span></button>`;}).join("")}</div>`,`${bugKeys.filter(k=>bugCount(k)>0).length}/${bugKeys.length}`);
   modal.querySelectorAll<HTMLButtonElement>("[data-mastery-claim]").forEach(b=>b.onclick=()=>claimMastery(Number(b.dataset.masteryClaim)));
-  function showBug(i:number){
-    const key=bugKeys[i];if(!key)return;
-    const n=bugCount(key),m=masteryFor(key),wallet=progress.coins??0;
-    const available=m.canUpgrade&&m.cost!==null&&wallet>=m.cost;
-    $("#bug-count-status").innerHTML=`<b>${BUG_CARDS[i][0]} · Lv. ${m.level}/10</b><small>${m.next===null?n+" · MAX":n+" / "+m.next+" collected"}</small><div class="mastery-track"><i style="width:${m.progress*100}%"></i></div><div class="mastery-bonuses"><span>🪙 +${m.coinPercent}% Coin</span><span>⭐ +${m.scorePercent}% Score</span><span>☾ +${m.sleep.toFixed(1)} Sleep</span></div>${m.cost===null?'<strong>MAX LEVEL</strong>':`<div class="upgrade-info"><b>UPGRADE TO LEVEL ${m.level+1}</b><small>+10% Coin · +15% Score · +0.2 Sleep</small><small>${!m.canUpgrade?"Need "+Math.max(0,(m.next??0)-n)+" more bugs":wallet<m.cost?"Need "+(m.cost-wallet)+" more Coins":"Ready to upgrade"}</small><button id="bug-upgrade" class="primary" ${available?"":"disabled"}>UPGRADE · 🪙 ${m.cost.toLocaleString("en-US")}</button></div>`}`;
-    const button=modal.querySelector<HTMLButtonElement>("#bug-upgrade");
-    if(button)button.onclick=()=>{
-      if(state!=="home")return;
-      const purchase=purchaseBugUpgrade(bugCount(key),masteryFor(key).level,progress.coins??0);
-      if(!purchase)return;
-      progress.coins=purchase.coins;
-      (progress.bugLevels??={})[key]=purchase.level;
-      save();refreshWallet();book(i);toast(BUG_CARDS[i][0]+" upgraded to Lv. "+purchase.level+"!");
-    };
+  modal.querySelectorAll<HTMLButtonElement>("[data-bug-index]").forEach(button=>button.onclick=()=>showBugPopup(Number(button.dataset.bugIndex)));
+}
+function showBugPopup(i:number){
+  const key=bugKeys[i];if(!key)return;
+  const [name,file]=BUG_CARDS[i];
+  const popup=document.createElement("dialog");popup.className="bug-upgrade-popup";popup.setAttribute("aria-label",name+" upgrade");document.body.append(popup);
+  popup.addEventListener("close",()=>popup.remove(),{once:true});
+  function render(){
+    const n=bugCount(key),m=masteryFor(key),wallet=progress.coins??0,available=m.canUpgrade&&m.cost!==null&&wallet>=m.cost;
+    popup.innerHTML=`<button class="close round-button" data-popup-close aria-label="Tutup">×</button><div class="bug-popup-layout"><img class="bug-popup-art" src="${base}gimmy/bug-cards/${file}" alt="${name}"/><div class="bug-popup-info"><h2>${name} · Lv. ${m.level}/10</h2><small>🪙 ${wallet.toLocaleString("en-US")}</small><p>${m.next===null?n+" collected · MAX":n+" / "+m.next+" collected"}</p><div class="mastery-track"><i style="width:${m.progress*100}%"></i></div><div class="mastery-bonuses"><span>🪙 +${m.coinPercent}%</span><span>⭐ +${m.scorePercent}%</span><span>☾ +${m.sleep.toFixed(1)}</span></div>${m.cost===null?'<strong>MAX LEVEL</strong>':`<div class="upgrade-info"><b>UPGRADE TO LEVEL ${m.level+1}</b><small>+10% Coin · +15% Score · +0.2 Sleep</small><small>${!m.canUpgrade?"Need "+Math.max(0,(m.next??0)-n)+" more bugs":wallet<m.cost?"Need "+(m.cost-wallet)+" more Coins":"Ready to upgrade"}</small><button id="bug-upgrade" class="primary" ${available?"":"disabled"}>UPGRADE · 🪙 ${m.cost.toLocaleString("en-US")}</button></div>`}</div></div>`;
+    popup.querySelector<HTMLButtonElement>("[data-popup-close]")!.onclick=()=>popup.close();
+    const button=popup.querySelector<HTMLButtonElement>("#bug-upgrade");
+    if(button)button.onclick=()=>{if(state!=="home")return;const purchase=purchaseBugUpgrade(bugCount(key),masteryFor(key).level,progress.coins??0);if(!purchase)return;progress.coins=purchase.coins;(progress.bugLevels??={})[key]=purchase.level;save();refreshWallet();book();render();};
   }
-  modal.querySelectorAll<HTMLButtonElement>("[data-bug-index]").forEach(button=>button.onclick=()=>showBug(Number(button.dataset.bugIndex)));
-  if(selectedBug>=0)showBug(selectedBug);
+  render();popup.showModal();
 }
 function skinsCollection() {
   collectionDialog("skins",`<div class="skin-card-grid">${SKIN_CARDS.map(([name,file],i)=>`<button class="skin-card skin-priced" data-skin-index="${i}" aria-label="${name}"><img src="${base}gimmy/skins/${file}" alt="${name}"/><span>${skinsOwned().includes(file)?"✓ Owned":"💎 "+skinPrices[i]}</span></button>`).join("")}</div><p id="skin-status" role="status">Collect skins with Gems. Gameplay skin animation is not yet available.</p>`,`${SKIN_CARDS.filter(([,file])=>skinsOwned().includes(file)).length}/${SKIN_CARDS.length}`);
