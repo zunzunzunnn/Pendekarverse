@@ -11,6 +11,10 @@ export interface Progress {
   best: number;
   bestScore?: number;
   coins?: number;
+  gems?: number;
+  gemClaims?: string[];
+  ownedBeds?: BedId[];
+  ownedSkins?: string[];
   powerUps?: {nectar:number;fan:number;shield:number};
   bugs: Record<Bug, number>;
   quality: Quality;
@@ -23,6 +27,10 @@ export const freshProgress = (): Progress => ({
   xp: 0,
   best: 0,
   coins: 0,
+  gems: 0,
+  gemClaims: [],
+  ownedBeds: ["daun"],
+  ownedSkins: [],
   powerUps: {nectar:0,fan:0,shield:0},
   bugs: { moth: 0, cricket: 0, beetle: 0, cockroach: 0 },
   selectedBed: "daun",
@@ -117,6 +125,10 @@ export function restoreProgress(
       best: safe(p.best),
       bestScore: safe(p.bestScore),
       coins: safe(p.coins),
+      gems: safe(p.gems),
+      gemClaims: Array.isArray(p.gemClaims) ? p.gemClaims.filter((v:unknown)=>typeof v==='string') : [],
+      ownedBeds: BEDS.filter(b=>b.id==='daun'||b.id===p.selectedBed||(Array.isArray(p.ownedBeds)&&p.ownedBeds.includes(b.id))).map(b=>b.id),
+      ownedSkins: Array.isArray(p.ownedSkins)?p.ownedSkins.filter((v:unknown)=>typeof v==='string'):[],
       powerUps: {nectar:safe(p.powerUps?.nectar),fan:safe(p.powerUps?.fan),shield:safe(p.powerUps?.shield)},
       bugs: {
         moth: safe(p.bugs?.moth),
