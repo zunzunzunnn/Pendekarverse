@@ -11,6 +11,10 @@ export interface Progress {
   best: number;
   bestScore?: number;
   coins?: number;
+  lifetimeCoins?: number;
+  totalCleared?: number;
+  missionClaims?: string[];
+  extraBugs?: Record<string,number>;
   gems?: number;
   gemClaims?: string[];
   ownedBeds?: BedId[];
@@ -27,6 +31,10 @@ export const freshProgress = (): Progress => ({
   xp: 0,
   best: 0,
   coins: 0,
+  lifetimeCoins:0,
+  totalCleared:0,
+  missionClaims:[],
+  extraBugs:{},
   gems: 0,
   gemClaims: [],
   ownedBeds: ["daun"],
@@ -125,6 +133,10 @@ export function restoreProgress(
       best: safe(p.best),
       bestScore: safe(p.bestScore),
       coins: safe(p.coins),
+      lifetimeCoins: safe(p.lifetimeCoins),
+      totalCleared: safe(p.totalCleared),
+      missionClaims: Array.isArray(p.missionClaims)?p.missionClaims.filter((v:unknown)=>typeof v==='string'):[],
+      extraBugs: Object.fromEntries(['spider','ant','termite','caterpillar','grasshopper'].map(k=>[k,safe(p.extraBugs?.[k])])),
       gems: safe(p.gems),
       gemClaims: Array.isArray(p.gemClaims) ? p.gemClaims.filter((v:unknown)=>typeof v==='string') : [],
       ownedBeds: BEDS.filter(b=>b.id==='daun'||b.id===p.selectedBed||(Array.isArray(p.ownedBeds)&&p.ownedBeds.includes(b.id))).map(b=>b.id),

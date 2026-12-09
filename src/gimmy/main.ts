@@ -158,6 +158,21 @@ let noise = 0;
 let caught = 0, cleared = 0, bestCombo = 0, score = 0;
 let aidStock: Record<Aid, number> = {nectar:1,fan:1,shield:1};
 let sessionCoins=0;
+const bugKeys=["grasshopper","caterpillar","ant","termite","spider","beetle","moth","cricket","cockroach"] as const;
+function bugCount(key:string){return key in progress.bugs ? progress.bugs[key as Bug] : (progress.extraBugs?.[key]??0);}
+function recordBug(key:Kind){if(key in progress.bugs){progress.bugs[key as Bug]++;}else if((bugKeys as readonly string[]).includes(key)){const extra=progress.extraBugs??={};extra[key]=(extra[key]??0)+1;}}
+const missions=[
+{id:"earn100",title:"Kumpulkan 100 Coin",goal:100,value:()=>progress.lifetimeCoins??0,coins:50,gems:0},
+{id:"catch10roach",title:"Tangkap 10 Kecoak",goal:10,value:()=>bugCount("cockroach"),coins:75,gems:0},
+{id:"clear30",title:"Usir 30 gangguan",goal:30,value:()=>progress.totalCleared??0,coins:0,gems:3}
+];
+function renderMissions(){
+  const panel=$("#mission-list");
+  const claimed=progress.missionClaims??=[];
+  panel.innerHTML=missions.map(m=>{const n=Math.min(m.goal,m.value()),done=claimed.includes(m.id);return `<div class="mission-row"><div class="mission-copy"><b>${m.title}</b><small>${n}/${m.goal}</small><i><span style="width:${n/m.goal*100}%"></span></i></div><button data-mission="${m.id}" ${done||n<m.goal?"disabled":""}>${done?"✓":(m.coins?"🪙 "+m.coins:"💎 "+m.gems)}${!done&&n>=m.goal?" · Claim":""}</button></div>`;}).join("");
+  panel.querySelectorAll<HTMLButtonElement>("[data-mission]").forEach(b=>b.onclick=()=>{if(state!=="home")return;const m=missions.find(x=>x.id===b.dataset.mission);if(!m||claimed.includes(m.id)||m.value()<m.goal)return;claimed.push(m.id);progress.coins=(progress.coins??0)+m.coins;progress.gems=(progress.gems??0)+m.gems;save();refreshWallet();renderMissions();toast("Mission complete! Hadiah diterima.");});
+}
+
 const aidPrices: Record<Aid,number> = {nectar:50,fan:75,shield:100};
 const bedPrices: Record<BedId,number>={daun:0,ranting:300,goa:750,kasur:1500,hamok:2500};
 const skinPrices=[10,15,15,20,25,25,15,15,40,50];
@@ -171,7 +186,7 @@ function grantGems(id:string,n:number){const claims=progress.gemClaims??=[];if(c
 
 function ownedAids(){return progress.powerUps ??= {nectar:0,fan:0,shield:0};}
 function refreshWallet(){const balance = $("#coin-balance");balance.textContent=(progress.coins??0).toLocaleString("en-US"); $("#gem-balance").textContent=(progress.gems??0).toLocaleString("en-US"); const earned = $("#session-coins");earned.textContent="+"+sessionCoins+" Coin";}
-function earnCoins(amount:number){progress.coins=(progress.coins??0)+amount;sessionCoins+=amount;save();refreshWallet();}
+function earnCoins(amount:number){progress.lifetimeCoins=(progress.lifetimeCoins??0)+amount;progress.coins=(progress.coins??0)+amount;sessionCoins+=amount;save();refreshWallet();}
 type ShopTab="items"|"chests"|"coins"|"gems";
 function openShop(tab:ShopTab="items"){
   if(state!=="home")return;
@@ -246,7 +261,7 @@ function activateAid(kind: Aid) {
   if (kind === "nectar" && run.sleep >= 100) { toast("Sleep Meter sudah penuh."); return; }
   if(aidStock[kind]>0) aidStock[kind]--; else {ownedAids()[kind]--;save();} renderAidSlot();
   if (kind === "nectar") {run.change(18);const fx=$("#fruit-fx");fx.innerHTML='<span class="fruit-pop">🍓</span>'+Array.from({length:10},(_,i)=>`<i style="--angle:${i*36}deg;--delay:${i*35}ms">✦</i>`).join("");const fill=$("#sleep-fill");fill.classList.remove("healing");void fill.offsetWidth;fill.classList.add("healing");}
-  if (kind === "fan") { const fx=$("#fan-fx");fx.innerHTML=Array.from({length:7},(_,i)=>`<i style="--row:${15+i*11}%;--delay:${i*42}ms"></i>`).join("");for(const e of [...entities]) if (isDisturbance(e.type) || e.type === "cricket") { const ghost=e.el.cloneNode(true) as HTMLElement;ghost.classList.add("fan-swept");fx.append(ghost);remove(e);cleared++;addScore(50);earnCoins(3);ghost.addEventListener("animationend",()=>ghost.remove(),{once:true}); } noise = Math.max(0,noise-30); }
+  if (kind === "fan") { const fx=$("#fan-fx");fx.innerHTML=Array.from({length:7},(_,i)=>`<i style="--row:${15+i*11}%;--delay:${i*42}ms"></i>`).join("");for(const e of [...entities]) if (isDisturbance(e.type) || e.type === "cricket") { const ghost=e.el.cloneNode(true) as HTMLElement;ghost.classList.add("fan-swept");fx.append(ghost);remove(e);cleared++;progress.totalCleared=(progress.totalCleared??0)+1;recordBug(e.type);addScore(50);earnCoins(3);ghost.addEventListener("animationend",()=>ghost.remove(),{once:true}); } noise = Math.max(0,noise-30); }
   if (kind === "shield") {shieldUntil = run.seconds+8;$("#shield-fx").hidden=false;}
   toast(aids[kind].label+" · "+aids[kind].description); tone(660); updateEvents(); updateHUD();
 }
@@ -275,7 +290,7 @@ $("#app").innerHTML = `<main id="shell">
  <section id="home"><img class="logo" src="${base}gimmy/logo.webp" alt="Gimmy : The Little Tarsius"/><div class="home-copy"><h1>Jaga mimpi kecilnya.</h1><p>Redakan riuh hutan. Bertahan selama mungkin.</p><button id="play" class="art-button" aria-label="Play" disabled><img src="${asset("play")}" alt="Play"/></button><small id="load-note" role="status">Menyiapkan Gimmy…</small><button id="level-choice" class="text-button">Pilih tantangan</button></div></section>
  <section id="hud" hidden><div class="chain-stack"><div id="run-points"><span>✦ Poin tersimpan</span><strong>0</strong><small id="earned">+0 sesi ini</small><small id="session-coins">+0 Coin</small></div></div>
  <div id="event-hud"><span id="weather-status" hidden></span><span id="aid-status" hidden></span></div><div id="aid-toolbar" aria-label="Power-up bawaan"><button data-use-aid="nectar" aria-label="Gunakan Dream Fruit"></button><button data-use-aid="fan" aria-label="Gunakan Leaf Fan"></button><button data-use-aid="shield" aria-label="Gunakan Silent Bubble"></button></div><button id="pause" class="round-button" aria-label="Jeda permainan">Ⅱ</button><div id="hint" role="status"></div><button id="branch" hidden>♧ Ketuk ranting <small>Alihkan katak</small></button><div class="sleep-panel"><div><span>☾ SLEEP METER</span><strong id="sleep-label">Cozy</strong></div><div class="sleep-track" role="progressbar" aria-label="Sleep Meter" aria-valuemin="0" aria-valuemax="100"><i id="sleep-fill"></i></div><small><span id="sleep-number">80</span> / 100 <span id="risk">Jaga mimpinya selama mungkin</span></small></div></section>
- <button id="shop-open" class="shop-entry">🛒 SHOP</button><nav id="home-nav"><button id="book" class="art-button collection-entry" aria-label="Bug Guide"><img src="${base}gimmy/collection-ui/Bug Guide2.webp" alt="Bug Guide"/></button><button id="my-bed" class="art-button collection-entry" aria-label="Bed Upgrade"><img src="${base}gimmy/collection-ui/Bed Upgrade.webp" alt="Bed Upgrade"/></button><button id="skins" class="art-button collection-entry" aria-label="Skins Collection"><img src="${base}gimmy/collection-ui/Collection.webp" alt="Skins Collection"/></button><button id="how" class="art-button" aria-label="Cara bermain"><img src="${asset("info")}" alt="Info"/></button></nav>
+ <aside id="mission-panel" aria-label="Misi"><h3>MISSIONS</h3><div id="mission-list"></div></aside><button id="shop-open" class="shop-entry">🛒 SHOP</button><nav id="home-nav"><button id="book" class="art-button collection-entry" aria-label="Bug Guide"><img src="${base}gimmy/collection-ui/Bug Guide2.webp" alt="Bug Guide"/></button><button id="my-bed" class="art-button collection-entry" aria-label="Bed Upgrade"><img src="${base}gimmy/collection-ui/Bed Upgrade.webp" alt="Bed Upgrade"/></button><button id="skins" class="art-button collection-entry" aria-label="Skins Collection"><img src="${base}gimmy/collection-ui/Collection.webp" alt="Skins Collection"/></button><button id="how" class="art-button" aria-label="Cara bermain"><img src="${asset("info")}" alt="Info"/></button></nav>
  <div id="ready-cue" hidden aria-live="polite"></div><footer><span>GIMMY · SLEEP CHALLENGE</span><span id="best"></span></footer>
  </main><div id="toast" role="status"></div><dialog id="dialog" aria-labelledby="dialog-title"></dialog>`;
 const modal = $<HTMLDialogElement>("#dialog");
@@ -307,6 +322,7 @@ function tone(freq = 440) {
 }
 function refreshProfile() {
   refreshWallet();
+  if(state==="home")renderMissions();
   const unlocked = levelFor(progress.xp),
     active = state === "home" ? selected : run.level,
     next = LEVELS[unlocked];
@@ -399,20 +415,9 @@ function help() {
   );
 }
 function book() {
-  collectionDialog(
-    "bugs",
-    `<div class="bug-card-grid">${BUG_CARDS.map(([name, file]) => `<button class="bug-card" data-bug-card="${file}" aria-label="Preview ${name}"><img src="${base}gimmy/bug-cards/${file}" alt="${name}"/></button>`).join("")}</div><div id="bug-preview" class="skin-preview bug-art-popup" hidden><img src="${base}gimmy/collection-ui/bugs%20pop%20up.webp" alt="Bug Guide lengkap"/></div>`,
-    `${BUG_CARDS.length}/${BUG_CARDS.length}`,
-  );
-  const preview = $<HTMLDivElement>("#bug-preview");
-  modal.querySelectorAll<HTMLButtonElement>(".bug-card").forEach((button) => {
-    button.onclick = () => {
-      preview.hidden = false;
-    };
-  });
-  preview.onclick = (event) => {
-    preview.hidden = true;
-  };
+  collectionDialog("bugs",`<div class="bug-card-grid">${BUG_CARDS.map(([name,file],i)=>{const key=bugKeys[i],n=bugCount(key);return `<button class="bug-card bug-count-card" data-bug-index="${i}" aria-label="${name}: ${n} tercatat"><img src="${base}gimmy/bug-cards/${file}" alt="${name}"/><span>×${n} · ${n>=100?"Master":n>=25?"Silver":n>=1?"Bronze":"Undiscovered"}</span></button>`;}).join("")}</div><p id="bug-count-status" role="status">Jumlah serangga tercatat dari semua sesi. Pilih kartu untuk detail.</p><div id="bug-preview" class="skin-preview bug-art-popup" hidden><img src="${base}gimmy/collection-ui/bugs%20pop%20up.webp" alt="Bug Guide lengkap"/></div>`,`${bugKeys.filter(k=>bugCount(k)>0).length}/${bugKeys.length}`);
+  modal.querySelectorAll<HTMLButtonElement>("[data-bug-index]").forEach(button=>button.onclick=()=>{const i=Number(button.dataset.bugIndex),key=bugKeys[i],n=bugCount(key);$("#bug-count-status").textContent=`${BUG_CARDS[i][0]} · ${n} tercatat · ${n>=100?"Master":n>=25?"Silver":n>=1?"Bronze":"Belum ditemukan"}`;});
+  $("#bug-preview").onclick=()=>$("#bug-preview").hidden=true;
 }
 function skinsCollection() {
   collectionDialog("skins",`<div class="skin-card-grid">${SKIN_CARDS.map(([name,file],i)=>`<button class="skin-card skin-priced" data-skin-index="${i}" aria-label="${name}"><img src="${base}gimmy/skins/${file}" alt="${name}"/><span>${skinsOwned().includes(file)?"✓ Owned":"💎 "+skinPrices[i]}</span></button>`).join("")}</div><p id="skin-status" role="status">Collect skins with Gems. Gameplay skin animation is not yet available.</p>`,`${SKIN_CARDS.filter(([,file])=>skinsOwned().includes(file)).length}/${SKIN_CARDS.length}`);
@@ -558,6 +563,7 @@ function start(level = selected) {
   $("#home").hidden = true;
   $("#home-nav").hidden = true;
   $("#shop-open").hidden = true;
+  $("#mission-panel").hidden=true;
   $("#hud").hidden = false;
   $<HTMLButtonElement>("#profile").disabled = true;
   $<HTMLButtonElement>("#map-select").disabled = true;
@@ -580,6 +586,7 @@ function home() {
   $("#home").hidden = false;
   $("#home-nav").hidden = false;
   $("#shop-open").hidden = false;
+  $("#mission-panel").hidden=false;
   $("#hud").hidden = true;
   $<HTMLButtonElement>("#profile").disabled = false;
   $<HTMLButtonElement>("#map-select").disabled = !ready;
@@ -820,7 +827,7 @@ function resolve(e: Entity, success: boolean) {
   remove(e);
   if (success) {
     if (isDisturbance(e.type)) {
-      cleared++; addScore(50); earnCoins(3);
+      cleared++; progress.totalCleared=(progress.totalCleared??0)+1;recordBug(e.type);addScore(50); earnCoins(3);
       tone(330);
       $("#hint").textContent = "Mimpinya aman. Tetap perhatikan hutan.";
     } else {
@@ -846,7 +853,7 @@ function resolve(e: Entity, success: boolean) {
       noise = Math.max(0, noise - 5);
       if (bonus) { toast(`Sweet Dream Combo ×${combo} · +${bonus} bonus!`); tone(760); }
       scene?.feed();
-      progress.bugs[e.type]++;
+      recordBug(e.type);
       save();
       toast(bonus ? `Sweet Dream Combo ×${combo}!` : `${bugNames[e.type]} · +${foodValue[e.type] * 0.5} Sleep`);
       tone(520);
