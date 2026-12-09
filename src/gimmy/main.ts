@@ -819,6 +819,7 @@ function spawn(type: Kind, lifetime = 6, lane = Math.floor(Math.random() * 3)) {
   return e;
 }
 function syncInputTime() {
+  if (landscapeBlocked()) return;
   if (state === "playing") {
     const now = performance.now(),
       dt = (now - last) / 1000;
@@ -993,7 +994,31 @@ function layoutScene() {
   $("#stage").style.transformOrigin = `${x}px ${y}px`;
   scene?.resize();
 }
-$("#play").onclick = () => start();
+const mobileScreen=matchMedia("(pointer: coarse), (any-pointer: coarse)");
+const portraitScreen=matchMedia("(orientation: portrait)");
+function landscapeBlocked(){return mobileScreen.matches&&portraitScreen.matches;}
+async function requestLandscape(fullscreen:boolean){
+  if(!mobileScreen.matches)return;
+  const orientation=screen.orientation as (ScreenOrientation & {lock?:(mode:"landscape")=>Promise<void>})|undefined;
+  if(fullscreen&&!document.fullscreenElement&&document.documentElement.requestFullscreen){
+    try{await document.documentElement.requestFullscreen();}catch{}
+  }
+  try{await orientation?.lock?.("landscape");}catch{}
+  syncLandscape();
+}
+function syncLandscape(){
+  const blocked=landscapeBlocked();
+  $("#landscape-gate").hidden=!blocked;
+  document.body.classList.toggle("landscape-blocked",blocked);
+  if(blocked)cancelDrag();
+  last=performance.now();
+  layoutScene();
+}
+$("#landscape-enter").onclick=()=>{void requestLandscape(true);};
+portraitScreen.addEventListener("change",syncLandscape);
+mobileScreen.addEventListener("change",syncLandscape);
+document.addEventListener("fullscreenchange",syncLandscape);
+$("#play").onclick = () => {if(landscapeBlocked()){void requestLandscape(true);return;}void requestLandscape(true);start();};
 $("#profile").onclick = chooseLevel;
 $("#level-choice").onclick = chooseLevel;
 $("#settings").onclick = () => {
@@ -1050,11 +1075,13 @@ document.addEventListener("visibilitychange", () => {
 });
 window.addEventListener("blur", pause);
 window.addEventListener("resize", layoutScene);
+syncLandscape();
+void requestLandscape(false);
 function tick(now: number) {
   let dt = Math.max(0, (now - last) / 1000);
   last = now;
   requestAnimationFrame(tick);
-  if (document.hidden) return;
+  if (document.hidden || landscapeBlocked()) return;
   if (dt > 2 && (state === "playing" || state === "ready")) {
     pause();
     dt = 0;

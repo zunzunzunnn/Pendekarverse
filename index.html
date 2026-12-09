@@ -13,6 +13,8 @@
     />
     <title>Gimmy : The Little Tarsius</title>
     <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
   </head>
   <body>
     <div id="startup" class="startup">
@@ -82,6 +84,7 @@
       }
     </style>
     <div id="app" inert></div>
+    <div id="landscape-gate" hidden role="status"><div class="landscape-card"><img src="./gimmy/logo.webp" alt="Gimiy"/><span class="rotate-phone" aria-hidden="true">↻ ▯</span><h2>Putar HP ke landscape</h2><p>Gimiy dimainkan dengan layar horizontal.</p><button id="landscape-enter" type="button">Buka Landscape</button><small id="landscape-note">Jika tidak otomatis berputar, aktifkan auto-rotate dan putar HP.</small></div></div>
     <script type="module" src="/src/gimmy/main.ts"></script>
   </body>
 </html>
