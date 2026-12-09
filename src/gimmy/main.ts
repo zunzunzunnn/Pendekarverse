@@ -1,6 +1,6 @@
 import "./style.css";
 import { gestureFor, gestureMatches, gestureLabels } from "./gestures";
-import { bugMastery, masteryCoins } from "./mastery";
+import { bugMastery, masteryCoins, purchaseBugUpgrade } from "./mastery";
 import { GimmyScene } from "./scene";
 import {
   CameraDirector,
@@ -162,19 +162,18 @@ let sessionCoins=0;
 const bugKeys=["grasshopper","caterpillar","ant","termite","spider","beetle","moth","cricket","cockroach"] as const;
 function bugCount(key:string){return key in progress.bugs ? progress.bugs[key as Bug] : (progress.extraBugs?.[key]??0);}
 function recordBug(key:Kind){if(key in progress.bugs){progress.bugs[key as Bug]++;}else if((bugKeys as readonly string[]).includes(key)){const extra=progress.extraBugs??={};extra[key]=(extra[key]??0)+1;}}
-function totalBugLevel(){return bugKeys.reduce((sum,key)=>sum+bugMastery(bugCount(key)).level,0);}
+function masteryFor(key:string){return bugMastery(bugCount(key),progress.bugLevels?.[key]??1);}
+function totalBugLevel(){return bugKeys.reduce((sum,key)=>sum+masteryFor(key).level,0);}
 function rewardBug(key:Kind,baseCoins:number,baseScore:number,extraCoins=0){
   const isBug=(bugKeys as readonly string[]).includes(key);
   if(!isBug){addScore(baseScore);earnCoins(baseCoins+extraCoins);return 0;}
-  const oldLevel=bugMastery(bugCount(key)).level;
   recordBug(key);
-  const m=bugMastery(bugCount(key));
+  const m=masteryFor(key);
   const pay=masteryCoins(baseCoins,m.level,progress.masteryCoinRemainder??0);
   progress.masteryCoinRemainder=pay.remainder;
   addScore(Math.round(baseScore*(1+m.scorePercent/100)));
   if(m.sleep>0)run.change(m.sleep);
   earnCoins(pay.coins+extraCoins);
-  if(m.level>oldLevel)toast("Bug Mastery · "+key+" Lv. "+m.level+"!");
   return m.sleep;
 }
 const masteryMilestones=[{level:20,label:"Wooden Chest"},{level:40,label:"Golden Chest"},{level:60,label:"Hamok Bed"},{level:80,label:"Galaxy Skin"},{level:90,label:"Nusantara Skin"}];
@@ -440,12 +439,28 @@ function help() {
     `<ol><li><b>Tujuan:</b> jaga Sleep di atas nol selama mungkin. Gangguan makin cepat seiring waktu.</li><li><b>Makanan:</b> ketuk ngengat/kumbang/jangkrik atau seret ke sarang. Makanan menambah Sleep, bukan waktu.</li><li><b>Gangguan:</b> geser daun menjauh; ketuk ranting untuk mengalihkan katak. Jangkrik yang dibiarkan akan berbunyi.</li><li><b>Poin:</b> Poin bertambah selama bertahan dan tetap tersimpan jika gagal. Gunakan tiga bantuan bawaan di bawah layar: Dream Fruit, Leaf Fan, Silent Bubble. Masing-masing satu kali per sesi. Waspadai hujan, angin, dan badai.</li></ol><p>Level 2/3/4/5 terbuka pada 40/100/180/280 poin. Kesulitan meningkat selama permainan.</p><p class="muted">Klik atau geser objek. Esc menjeda. Gesture berlaku untuk mouse dan layar sentuh.</p>`,
   );
 }
-function book() {
+function book(selectedBug=-1) {
   const total=totalBugLevel(),claims=progress.masteryClaims??=[];
   const milestones=masteryMilestones.map(m=>`<button class="mastery-reward" data-mastery-claim="${m.level}" ${total<m.level||claims.includes(m.level)?"disabled":""}><b>Lv. ${m.level}</b><small>${m.label}</small><small>${claims.includes(m.level)?"Claimed":total>=m.level?"Claim":"Locked"}</small></button>`).join("");
-  collectionDialog("bugs",`<section class="mastery-overview"><b>TOTAL BUG LEVEL · ${total}/90</b><div class="mastery-track"><i style="width:${total/90*100}%"></i></div><div class="mastery-rewards">${milestones}</div></section><div id="bug-count-status" class="mastery-detail" role="status">Pilih kartu serangga untuk melihat level dan bonus.</div><div class="bug-card-grid">${BUG_CARDS.map(([name,file],i)=>{const key=bugKeys[i],n=bugCount(key),m=bugMastery(n);return `<button class="bug-card bug-count-card" data-bug-index="${i}" aria-label="${name}: level ${m.level}, ${n} tercatat"><img src="${base}gimmy/bug-cards/${file}" alt="${name}"/><span>Lv. ${m.level} · ×${n}<i class="mastery-track"><i style="width:${m.progress*100}%"></i></i></span></button>`;}).join("")}</div>`,`${bugKeys.filter(k=>bugCount(k)>0).length}/${bugKeys.length}`);
+  collectionDialog("bugs",`<section class="mastery-overview"><b>TOTAL BUG LEVEL · ${total}/90</b><small>🪙 ${(progress.coins??0).toLocaleString("en-US")}</small><div class="mastery-track"><i style="width:${total/90*100}%"></i></div><div class="mastery-rewards">${milestones}</div></section><div id="bug-count-status" class="mastery-detail" role="status">Pilih kartu serangga untuk melihat bonus dan upgrade.</div><div class="bug-card-grid">${BUG_CARDS.map(([name,file],i)=>{const key=bugKeys[i],n=bugCount(key),m=masteryFor(key);return `<button class="bug-card bug-count-card" data-bug-index="${i}" aria-label="${name}: level ${m.level}, ${n} tercatat"><img src="${base}gimmy/bug-cards/${file}" alt="${name}"/><span>Lv. ${m.level} · ×${n}${m.canUpgrade?" · ↑":""}<i class="mastery-track"><i style="width:${m.progress*100}%"></i></i></span></button>`;}).join("")}</div>`,`${bugKeys.filter(k=>bugCount(k)>0).length}/${bugKeys.length}`);
   modal.querySelectorAll<HTMLButtonElement>("[data-mastery-claim]").forEach(b=>b.onclick=()=>claimMastery(Number(b.dataset.masteryClaim)));
-  modal.querySelectorAll<HTMLButtonElement>("[data-bug-index]").forEach(button=>button.onclick=()=>{const i=Number(button.dataset.bugIndex),key=bugKeys[i],n=bugCount(key),m=bugMastery(n);$("#bug-count-status").innerHTML=`<b>${BUG_CARDS[i][0]} · Lv. ${m.level}/10</b><small>${m.next===null?n+" · MAX":n+" / "+m.next+" collected"}</small><div class="mastery-track"><i style="width:${m.progress*100}%"></i></div><div class="mastery-bonuses"><span>🪙 +${m.coinPercent}% Coin</span><span>⭐ +${m.scorePercent}% Score</span><span>☾ +${m.sleep.toFixed(1)} Sleep</span></div>`;});
+  function showBug(i:number){
+    const key=bugKeys[i];if(!key)return;
+    const n=bugCount(key),m=masteryFor(key),wallet=progress.coins??0;
+    const available=m.canUpgrade&&m.cost!==null&&wallet>=m.cost;
+    $("#bug-count-status").innerHTML=`<b>${BUG_CARDS[i][0]} · Lv. ${m.level}/10</b><small>${m.next===null?n+" · MAX":n+" / "+m.next+" collected"}</small><div class="mastery-track"><i style="width:${m.progress*100}%"></i></div><div class="mastery-bonuses"><span>🪙 +${m.coinPercent}% Coin</span><span>⭐ +${m.scorePercent}% Score</span><span>☾ +${m.sleep.toFixed(1)} Sleep</span></div>${m.cost===null?'<strong>MAX LEVEL</strong>':`<div class="upgrade-info"><b>UPGRADE TO LEVEL ${m.level+1}</b><small>+10% Coin · +15% Score · +0.2 Sleep</small><small>${!m.canUpgrade?"Need "+Math.max(0,(m.next??0)-n)+" more bugs":wallet<m.cost?"Need "+(m.cost-wallet)+" more Coins":"Ready to upgrade"}</small><button id="bug-upgrade" class="primary" ${available?"":"disabled"}>UPGRADE · 🪙 ${m.cost.toLocaleString("en-US")}</button></div>`}`;
+    const button=modal.querySelector<HTMLButtonElement>("#bug-upgrade");
+    if(button)button.onclick=()=>{
+      if(state!=="home")return;
+      const purchase=purchaseBugUpgrade(bugCount(key),masteryFor(key).level,progress.coins??0);
+      if(!purchase)return;
+      progress.coins=purchase.coins;
+      (progress.bugLevels??={})[key]=purchase.level;
+      save();refreshWallet();book(i);toast(BUG_CARDS[i][0]+" upgraded to Lv. "+purchase.level+"!");
+    };
+  }
+  modal.querySelectorAll<HTMLButtonElement>("[data-bug-index]").forEach(button=>button.onclick=()=>showBug(Number(button.dataset.bugIndex)));
+  if(selectedBug>=0)showBug(selectedBug);
 }
 function skinsCollection() {
   collectionDialog("skins",`<div class="skin-card-grid">${SKIN_CARDS.map(([name,file],i)=>`<button class="skin-card skin-priced" data-skin-index="${i}" aria-label="${name}"><img src="${base}gimmy/skins/${file}" alt="${name}"/><span>${skinsOwned().includes(file)?"✓ Owned":"💎 "+skinPrices[i]}</span></button>`).join("")}</div><p id="skin-status" role="status">Collect skins with Gems. Gameplay skin animation is not yet available.</p>`,`${SKIN_CARDS.filter(([,file])=>skinsOwned().includes(file)).length}/${SKIN_CARDS.length}`);
@@ -986,7 +1001,7 @@ $("#settings").onclick = () => {
 };
 $("#map-select").onclick = chooseMap;
 $("#my-bed").onclick = chooseBed;
-$("#book").onclick = book;
+$("#book").onclick = ()=>book();
 $("#skins").onclick = skinsCollection;
 $("#how").onclick = help;
 $("#pause").onclick = pause;
