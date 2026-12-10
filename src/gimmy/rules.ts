@@ -3,6 +3,7 @@ import { BEDS, MAPS, type BedId, type WorldId } from "./collections";
 import { playerName, avatarIndex } from "./profile";
 import { ACCESSORIES, SLOTS, bedLevel, type Slot } from "./equipment";
 import { NIGHT_LEVELS } from "./night";
+import { EXPRESSIONS, AWARDS } from "./awards";
 export type Quality = "low" | "medium" | "high";
 export type MapId = "forest" | "rainforest";
 export type Bug = "moth" | "cricket" | "beetle" | "cockroach";
@@ -11,6 +12,13 @@ export interface Progress {
   playerName?: string;
   playerAvatar?: number;
   hammers?: number;
+  expressions?: string[];
+  achievements?: string[];
+  achievementClaims?: string[];
+  runsFinished?: number;
+  recordCombo?: number;
+  bedCollectionLocked?: boolean;
+  bedTestGranted?: boolean;
   nightClaims?: string[];
   nightUnlocked?: number;
   ownedAccessories?: string[];
@@ -50,6 +58,7 @@ export const freshProgress = (): Progress => ({
   playerName: "Gimiy",
   playerAvatar: 0,
   hammers:0,nightClaims:[],nightUnlocked:1,
+  expressions:[],achievements:[],achievementClaims:[],runsFinished:0,recordCombo:0,bedCollectionLocked:true,bedTestGranted:false,
   ownedAccessories:[],equippedAccessories:{},bedLevels:{},aidLoadout:{nectar:1,fan:1,shield:1},
   best: 0,
   coins: 0,
@@ -64,7 +73,7 @@ export const freshProgress = (): Progress => ({
   bugLevels:{},
   gems: 0,
   gemClaims: [],
-  ownedBeds: ["daun"],
+  ownedBeds: [],
   ownedSkins: [],
   powerUps: {nectar:0,fan:0,shield:0},
   bugs: { moth: 0, cricket: 0, beetle: 0, cockroach: 0 },
@@ -141,6 +150,10 @@ export function restoreProgress(
       playerName:playerName(p.playerName),
       playerAvatar:avatarIndex(p.playerAvatar),
       hammers:safe(p.hammers),
+      expressions:EXPRESSIONS.filter(e=>Array.isArray(p.expressions)&&p.expressions.includes(e[0])).map(e=>e[0]),
+      achievements:AWARDS.filter(a=>Array.isArray(p.achievements)&&p.achievements.includes(a.id)).map(a=>a.id),
+      achievementClaims:AWARDS.filter(a=>Array.isArray(p.achievementClaims)&&p.achievementClaims.includes(a.id)).map(a=>a.id),
+      runsFinished:safe(p.runsFinished),recordCombo:safe(p.recordCombo),bedCollectionLocked:p.bedCollectionLocked===true,bedTestGranted:p.bedTestGranted===true,
       nightClaims:Array.isArray(p.nightClaims)?[...new Set<string>(p.nightClaims.filter((v:unknown)=>typeof v==='string'&&/^(finish|hammer)-\d+$/.test(v)&&Number(v.split('-')[1])>=1&&Number(v.split('-')[1])<=NIGHT_LEVELS))]:[],
       nightUnlocked:Math.max(1,Math.min(NIGHT_LEVELS,safe(p.nightUnlocked))),
       ownedAccessories:ACCESSORIES.filter(a=>Array.isArray(p.ownedAccessories)&&p.ownedAccessories.includes(a.id)).map(a=>a.id),
@@ -181,7 +194,7 @@ export function restoreProgress(
       extraBugs: Object.fromEntries(['spider','ant','termite','caterpillar','grasshopper'].map(k=>[k,safe(p.extraBugs?.[k])])),
       gems: safe(p.gems),
       gemClaims: Array.isArray(p.gemClaims) ? p.gemClaims.filter((v:unknown)=>typeof v==='string') : [],
-      ownedBeds: BEDS.filter(b=>b.id==='daun'||b.id===p.selectedBed||(Array.isArray(p.ownedBeds)&&p.ownedBeds.includes(b.id))).map(b=>b.id),
+      ownedBeds: BEDS.filter(b=>(!p.bedCollectionLocked&&(b.id==='daun'||b.id===p.selectedBed))||(Array.isArray(p.ownedBeds)&&p.ownedBeds.includes(b.id))).map(b=>b.id),
       ownedSkins: Array.isArray(p.ownedSkins)?p.ownedSkins.filter((v:unknown)=>typeof v==='string'):[],
       powerUps: {nectar:safe(p.powerUps?.nectar),fan:safe(p.powerUps?.fan),shield:safe(p.powerUps?.shield)},
       bugs: {

@@ -4,6 +4,8 @@ import { preferredSide, peripheralX, obscuresCharacter } from "./visibility";
 import { bugMastery, masteryCoins, purchaseBugUpgrade } from "./mastery";
 import { activeMissions, type Mission } from "./missions";
 import { playerName, avatarIndex } from "./profile";
+import { EXPRESSIONS,AWARDS,awardValue,syncAwards,grantBedTest } from "./awards";
+import {loadGimmyAnim,drawGimmyAnim,animDuration,type GimmyAnim} from "./gimmy-animations";
 import { ACCESSORIES, SLOTS, MAP_TRAITS, BED_COSTS, bedLevel, equipmentStats, type Slot } from "./equipment";
 import { NIGHT_LEVELS,NIGHT_WORLDS,HAMMER_COSTS,nightReward,hammerUpgrade,mountNight } from "./night";
 import { GimmyScene } from "./scene";
@@ -112,7 +114,9 @@ try {
 } catch {
   storageOK = false;
 }
+if(new URLSearchParams(location.search).get('bedtest')==='1')grantBedTest(progress);
 function save() {
+  syncAwards(progress);
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify(progress));
   } catch {
@@ -168,7 +172,7 @@ let loadoutRemaining:Record<Aid,number>={nectar:1,fan:1,shield:1};
 function accessoriesOwned(){return progress.ownedAccessories??=[];}
 function equipped(){return progress.equippedAccessories??={};}
 function currentBedLevel(id:BedId){return bedLevel(progress.bedLevels?.[id]);}
-function sleepStats(){const bed=progress.selectedBed??'daun';return equipmentStats(bed,currentBedLevel(bed),progress.selectedMap??'forest',accessoriesOwned(),equipped());}
+function sleepStats(){const selected=progress.selectedBed??"daun",owned=bedsOwned().includes(selected),bed=owned?selected:"daun";return equipmentStats(bed,owned?currentBedLevel(bed):1,progress.selectedMap??"forest",accessoriesOwned(),equipped());}
 function healSleep(amount:number){run.change(amount*sleepStats().heal);}
 function loadout(){return progress.aidLoadout??={nectar:1,fan:1,shield:1};}
 const bugKeys=["grasshopper","caterpillar","ant","termite","spider","beetle","moth","cricket","cockroach"] as const;
@@ -188,13 +192,13 @@ function rewardBug(key:Kind,baseCoins:number,baseScore:number,extraCoins=0){
   earnCoins(pay.coins+extraCoins);
   return m.sleep;
 }
-const masteryMilestones=[{level:20,label:"Wooden Chest"},{level:40,label:"Golden Chest"},{level:60,label:"Hamok Bed"},{level:80,label:"Galaxy Skin"},{level:90,label:"Nusantara Skin"}];
+const masteryMilestones=[{level:20,label:"Wooden Chest"},{level:40,label:"Golden Chest"},{level:60,label:"12 Hammer"},{level:80,label:"Galaxy Skin"},{level:90,label:"Nusantara Skin"}];
 function claimMastery(level:number){
   const claims=progress.masteryClaims??=[];
   if(state!=="home"||claims.includes(level)||totalBugLevel()<level||!masteryMilestones.some(m=>m.level===level))return;
   claims.push(level);
   if(level===20||level===40){const index=level===20?0:1;grantChest(index);save();refreshWallet();revealChest(index,()=>book());return;}
-  if(level===60){if(!bedsOwned().includes("hamok"))bedsOwned().push("hamok");}
+  if(level===60){progress.hammers=(progress.hammers??0)+12;}
   if(level===80||level===90){const file=SKIN_CARDS[level===80?8:9][1];if(!skinsOwned().includes(file))skinsOwned().push(file);}
   save();refreshWallet();book();toast("Collection milestone claimed!");
 }
@@ -210,7 +214,7 @@ function renderMissions(){
 }
 
 const aidPrices: Record<Aid,number> = {nectar:50,fan:75,shield:100};
-const bedPrices: Record<BedId,number>={daun:0,ranting:300,goa:750,kasur:1500,hamok:2500};
+const bedPrices: Record<BedId,number>={daun:1,ranting:3,goa:5,kasur:8,hamok:12};
 const skinPrices=[10,15,15,20,25,25,15,15,40,50];
 type ChestBug={key:Kind;name:string;icon:string;count:number};
 const chestOffers:{name:string;icon:string;price:number;coins:number;stock:number;bugs:ChestBug[]}[]=[
@@ -233,7 +237,7 @@ function revealChest(index:number,back:()=>void){
 
 const coinOffers=[{gems:5,coins:250},{gems:15,coins:800},{gems:30,coins:1800}];
 const gemPacks=[{gems:20,price:"Rp15.000"},{gems:50,price:"Rp35.000"},{gems:110,price:"Rp70.000"},{gems:240,price:"Rp140.000"},{gems:500,price:"Rp280.000"},{gems:1100,price:"Rp550.000"}];
-function bedsOwned(){return progress.ownedBeds??=["daun",progress.selectedBed??"daun"];}
+function bedsOwned(){return progress.ownedBeds??=[];}
 function skinsOwned(){return progress.ownedSkins??=[];}
 function spendGems(n:number){if((progress.gems??0)<n)return false;progress.gems=(progress.gems??0)-n;return true;}
 function grantGems(id:string,n:number){const claims=progress.gemClaims??=[];if(claims.includes(id))return;claims.push(id);progress.gems=(progress.gems??0)+n;save();refreshWallet();}
@@ -344,7 +348,7 @@ $("#app").innerHTML = `<main id="shell">
  <section id="home"><img class="logo" src="${base}gimmy/logo.webp" alt="Gimmy : The Little Tarsius"/><div class="home-copy"><h1>Jaga mimpi kecilnya.</h1><p>Redakan riuh hutan. Bertahan selama mungkin.</p><button id="play" class="art-button" aria-label="Play" disabled><img src="${asset("play")}" alt="Play"/></button><small id="load-note" role="status">Menyiapkan Gimmy…</small><button id="level-choice" class="text-button">Pilih tantangan</button></div></section>
  <section id="hud" hidden><div class="chain-stack"><div id="run-points"><span>✦ Poin tersimpan</span><strong>0</strong><small id="earned">+0 sesi ini</small><small id="session-coins">+0 Coin</small></div></div>
  <div id="event-hud"><span id="weather-status" hidden></span><span id="aid-status" hidden></span></div><div id="aid-toolbar" aria-label="Power-up bawaan"><button data-use-aid="nectar" aria-label="Gunakan Dream Fruit"></button><button data-use-aid="fan" aria-label="Gunakan Leaf Fan"></button><button data-use-aid="shield" aria-label="Gunakan Silent Bubble"></button></div><button id="pause" class="round-button" aria-label="Jeda permainan">Ⅱ</button><div id="hint" role="status"></div><button id="branch" hidden>♧ Ketuk ranting <small>Alihkan katak</small></button><div class="sleep-panel"><div><span>☾ SLEEP METER</span><strong id="sleep-label">Cozy</strong></div><div class="sleep-track" role="progressbar" aria-label="Sleep Meter" aria-valuemin="0" aria-valuemax="100"><i id="sleep-fill"></i></div><small><span id="sleep-number">80</span> / 100 <span id="risk">Jaga mimpinya selama mungkin</span></small></div></section>
- <aside id="mission-panel" aria-label="Misi"><h3>MISSIONS</h3><div id="mission-list"></div></aside><button id="shop-open" class="shop-entry">🛒 SHOP</button><button id="inventory-open" class="inventory-entry">🎒 INVENTORY</button><button id="night-open" class="night-entry">🌙 NIGHT ADVENTURE</button><nav id="home-nav"><button id="book" class="art-button collection-entry" aria-label="Bug Guide"><img src="${base}gimmy/collection-ui/Bug Guide2.webp" alt="Bug Guide"/></button><button id="my-bed" class="art-button collection-entry" aria-label="Bed Upgrade"><img src="${base}gimmy/collection-ui/Bed Upgrade.webp" alt="Bed Upgrade"/></button><button id="skins" class="art-button collection-entry" aria-label="Skins Collection"><img src="${base}gimmy/collection-ui/Collection.webp" alt="Skins Collection"/></button><button id="how" class="art-button" aria-label="Cara bermain"><img src="${asset("info")}" alt="Info"/></button></nav>
+ <aside id="mission-panel" aria-label="Misi"><h3>MISSIONS</h3><div id="mission-list"></div></aside><button id="shop-open" class="shop-entry">🛒 SHOP</button><button id="inventory-open" class="inventory-entry">🎒 INVENTORY</button><button id="night-open" class="night-entry">🌙 NIGHT ADVENTURE</button><button id="achievement-open" class="achievement-entry">🏆 ACHIEVEMENTS</button><nav id="home-nav"><button id="book" class="art-button collection-entry" aria-label="Bug Guide"><img src="${base}gimmy/collection-ui/Bug Guide2.webp" alt="Bug Guide"/></button><button id="my-bed" class="art-button collection-entry" aria-label="Bed Upgrade"><img src="${base}gimmy/collection-ui/Bed Upgrade.webp" alt="Bed Upgrade"/></button><button id="skins" class="art-button collection-entry" aria-label="Skins Collection"><img src="${base}gimmy/collection-ui/Collection.webp" alt="Skins Collection"/></button><button id="how" class="art-button" aria-label="Cara bermain"><img src="${asset("info")}" alt="Info"/></button></nav>
  <div id="ready-cue" hidden aria-live="polite"></div><footer><span>GIMMY · SLEEP CHALLENGE</span><span id="best"></span></footer>
  </main><div id="toast" role="status"></div><dialog id="dialog" aria-labelledby="dialog-title"></dialog>`;
 const modal = $<HTMLDialogElement>("#dialog");
@@ -536,13 +540,34 @@ function showBugPopup(i:number){
   }
   render();popup.showModal();
 }
-function skinsCollection(tab:"skins"|"accessories"="skins") {
- const tabs=`<div class="store-tabs"><button id="skin-tab" class="${tab==="skins"?"selected":""}">SKINS</button><button id="accessory-tab" class="${tab==="accessories"?"selected":""}">ACCESSORIES</button></div>`;
- const body=tab==="skins"?`<div class="skin-card-grid">${SKIN_CARDS.map(([name,file],i)=>`<button class="skin-card skin-priced" data-skin-index="${i}" aria-label="${name}"><img src="${base}gimmy/skins/${file}" alt="${name}"/><span>${progress.selectedSkin===file?"✓ Equipped":skinsOwned().includes(file)?"Owned · Equip":"💎 "+skinPrices[i]}</span></button>`).join("")}</div><p id="skin-status" role="status">Skin equip disimpan; animasi skin gameplay belum tersedia.</p>`:`<div class="equipment-grid">${ACCESSORIES.map(a=>`<button data-accessory="${a.id}" class="equipment-card"><span>${a.icon}</span><b>${a.name}</b><small>${a.effect}</small><small>${equipped()[a.slot]===a.id?"✓ Equipped":accessoriesOwned().includes(a.id)?"Owned · Equip":"🪙 "+a.price}</small></button>`).join("")}</div><p class="mastery-detail">Pilih item untuk beli atau equip. Satu item per slot.</p>`;
- collectionDialog("skins",tabs+body,tab==="skins"?`${SKIN_CARDS.filter(([,file])=>skinsOwned().includes(file)).length}/${SKIN_CARDS.length}`:`${accessoriesOwned().length}/${ACCESSORIES.length}`);
- $("#skin-tab").onclick=()=>skinsCollection("skins");$("#accessory-tab").onclick=()=>skinsCollection("accessories");
+function skinsCollection(tab:"skins"|"accessories"|"expressions"="skins") {
+ const tabs=`<div class="store-tabs"><button id="skin-tab" class="${tab==="skins"?"selected":""}">SKINS</button><button id="accessory-tab" class="${tab==="accessories"?"selected":""}">ACCESSORIES</button><button id="expression-tab" class="${tab==="expressions"?"selected":""}">EXPRESSIONS</button></div>`;
+ const body=tab==="expressions"?expressionCards():tab==="skins"?`<div class="skin-card-grid">${SKIN_CARDS.map(([name,file],i)=>`<button class="skin-card skin-priced" data-skin-index="${i}" aria-label="${name}"><img src="${base}gimmy/skins/${file}" alt="${name}"/><span>${progress.selectedSkin===file?"✓ Equipped":skinsOwned().includes(file)?"Owned · Equip":"💎 "+skinPrices[i]}</span></button>`).join("")}</div><p id="skin-status" role="status">Skin equip disimpan; animasi skin gameplay belum tersedia.</p>`:`<div class="equipment-grid">${ACCESSORIES.map(a=>`<button data-accessory="${a.id}" class="equipment-card"><span>${a.icon}</span><b>${a.name}</b><small>${a.effect}</small><small>${equipped()[a.slot]===a.id?"✓ Equipped":accessoriesOwned().includes(a.id)?"Owned · Equip":"🪙 "+a.price}</small></button>`).join("")}</div><p class="mastery-detail">Pilih item untuk beli atau equip. Satu item per slot.</p>`;
+ collectionDialog("skins",tabs+body,tab==="expressions"?`${(progress.expressions??[]).length}/${EXPRESSIONS.length}`:tab==="skins"?`${SKIN_CARDS.filter(([,file])=>skinsOwned().includes(file)).length}/${SKIN_CARDS.length}`:`${accessoriesOwned().length}/${ACCESSORIES.length}`);
+ $("#skin-tab").onclick=()=>skinsCollection("skins");$("#accessory-tab").onclick=()=>skinsCollection("accessories");$("#expression-tab").onclick=()=>skinsCollection("expressions");
+ modal.querySelectorAll<HTMLButtonElement>("[data-expression]").forEach(b=>b.onclick=()=>previewExpression(b.dataset.expression!));
  modal.querySelectorAll<HTMLButtonElement>("[data-accessory]").forEach(b=>b.onclick=()=>accessoryPopup(b.dataset.accessory!,()=>skinsCollection("accessories")));
  modal.querySelectorAll<HTMLButtonElement>("[data-skin-index]").forEach(button=>{button.onclick=()=>{const i=Number(button.dataset.skinIndex),[name,file]=SKIN_CARDS[i];if(!skinsOwned().includes(file)){const price=skinPrices[i];if((progress.gems??0)<price){$("#skin-status").textContent="Gem belum cukup.";return;}if(!confirm("Beli "+name+" seharga "+price+" Gem?")||!spendGems(price))return;skinsOwned().push(file);}progress.selectedSkin=progress.selectedSkin===file?undefined:file;save();refreshWallet();skinsCollection();};});
+}
+function expressionCards(){return `<div class="equipment-grid expression-grid">${EXPRESSIONS.map(([id,name,icon])=>{const owned=(progress.expressions??[]).includes(id);return `<button class="equipment-card ${owned?"":"expression-locked"}" data-expression="${id}" ${owned?"":"disabled"}><span>${owned?icon:"🔒"}</span><b>${owned?name:"???"}</b><small>${owned?"VIEW":"Discover during play"}</small></button>`;}).join("")}</div><p class="mastery-detail">Ekspresi terbuka saat animasi asli muncul.</p>`;}
+function previewExpression(id:string){
+ const e=EXPRESSIONS.find(x=>x[0]===id);if(!e||!(progress.expressions??[]).includes(id))return;
+ const popup=document.createElement("dialog");popup.className="bug-upgrade-popup expression-preview";document.body.append(popup);
+ popup.innerHTML=`<button class="close round-button" aria-label="Tutup">×</button><h2>${e[1]}</h2><canvas aria-label="${e[1]}"></canvas><p>Original Gimiy animation</p>`;
+ popup.querySelector<HTMLButtonElement>("button")!.onclick=()=>popup.close();let raf=0;popup.addEventListener("close",()=>{cancelAnimationFrame(raf);popup.remove();},{once:true});popup.showModal();
+ const name=e[0] as GimmyAnim;void loadGimmyAnim(name).then(img=>{if(!popup.open)return;const canvas=popup.querySelector("canvas")!,start=performance.now();function animate(now:number){if(!popup.open)return;const duration=animDuration(name);drawGimmyAnim(canvas,name,img,progress.reduced?duration*.5:((now-start)/1000)%duration,false);raf=requestAnimationFrame(animate);}raf=requestAnimationFrame(animate);}).catch(()=>{if(popup.open)popup.querySelector("p")!.textContent="Animasi gagal dimuat.";});
+}
+function discoverExpression(){
+ if(!scene?.spriteImage||scene.spriteName!==scene.decodedName)return;
+ const id=scene.decodedName;if(!EXPRESSIONS.some(e=>e[0]===id))return;
+ const owned=progress.expressions??=[];if(owned.includes(id))return;owned.push(id);save();
+}
+function openAchievements(){
+ if(state!=="home")return;modal.classList.remove("collection-dialog");syncAwards(progress);
+ const earned=progress.achievements??=[],claimed=progress.achievementClaims??=[];
+ dialog("ACHIEVEMENTS",`<div class="shop-wallet">🏆 ${earned.length}/${AWARDS.length} · Claimed ${claimed.length}</div><div class="achievement-list">${AWARDS.map(a=>{const done=earned.includes(a.id),got=claimed.includes(a.id),n=done?a.goal:Math.min(a.goal,awardValue(progress,a.metric));return `<div class="achievement-row"><span>${done?"🏆":"🔒"}</span><div><b>${a.name}</b><small>${a.description} · ${n}/${a.goal}</small><div class="mastery-track"><i style="width:${n/a.goal*100}%"></i></div></div><button data-achievement="${a.id}" ${!done||got?"disabled":""}>${got?"✓":(a.gem?"💎 ":"🪙 ")+a.reward+(done?" · CLAIM":"")}</button></div>`;}).join("")}</div><button id="achievement-back" class="secondary">MAIN MENU</button>`);
+ modal.querySelectorAll<HTMLButtonElement>("[data-achievement]").forEach(b=>b.onclick=()=>{const a=AWARDS.find(x=>x.id===b.dataset.achievement);if(!a||!earned.includes(a.id)||claimed.includes(a.id))return;claimed.push(a.id);if(a.gem)progress.gems=(progress.gems??0)+a.reward;else progress.coins=(progress.coins??0)+a.reward;save();refreshWallet();openAchievements();});
+ $("#achievement-back").onclick=()=>modal.close();
 }
 function accessoryPopup(id:string,back:()=>void){
  const a=ACCESSORIES.find(x=>x.id===id);if(!a)return;
@@ -600,7 +625,7 @@ function collectionLoading(loading: boolean) {
 }
 function chooseBed() {
  if(state!=="home"||!ready)return;
- collectionDialog("beds",`<div class="collection-grid bed-card-grid">${BEDS.map(b=>`<button data-bed="${b.id}" class="${progress.selectedBed===b.id?"selected":""}"><img src="${rootAsset(BED_CARDS[b.id]??BED_CARDS.daun!)}" alt="${b.name}"/><span class="bed-level-tag">${bedsOwned().includes(b.id)?"Lv. "+currentBedLevel(b.id):"🪙 "+bedPrices[b.id]}</span></button>`).join("")}</div><p id="collection-status">Pilih bed untuk membeli, memakai atau upgrade.</p>`,`${new Set(bedsOwned()).size}/${BEDS.length}`);
+ collectionDialog("beds",`<div class="collection-grid bed-card-grid">${BEDS.map(b=>`<button data-bed="${b.id}" class="${bedsOwned().includes(b.id)?(progress.selectedBed===b.id?"selected":""):"locked-bed"}"><img src="${rootAsset(BED_CARDS[b.id]??BED_CARDS.daun!)}" alt="${b.name}"/><span class="bed-level-tag">${bedsOwned().includes(b.id)?"Lv. "+currentBedLevel(b.id):"🔒 🔨 "+bedPrices[b.id]}</span></button>`).join("")}</div><p id="collection-status">Unlock bed dengan Hammer. Daun sementara tersedia tanpa bonus jika belum punya bed.</p>`,`${new Set(bedsOwned()).size}/${BEDS.length}`);
  modal.querySelectorAll<HTMLButtonElement>("[data-bed]").forEach(b=>b.onclick=()=>bedPopup(b.dataset.bed as BedId));
 }
 function bedPopup(id:BedId){
@@ -608,9 +633,9 @@ function bedPopup(id:BedId){
  const popup=document.createElement("dialog");popup.className="bug-upgrade-popup";document.body.append(popup);popup.addEventListener("close",()=>popup.remove(),{once:true});
  function render(){
   const owned=bedsOwned().includes(id),lv=currentBedLevel(id),cost=BED_COSTS[lv],coins=progress.coins??0,hammers=progress.hammers??0,hammerCost=HAMMER_COSTS[lv];
-  popup.innerHTML=`<button class="close round-button" id="bed-close" aria-label="Tutup">×</button><div class="bug-popup-layout"><img class="bug-popup-art" src="${rootAsset(BED_CARDS[id]??BED_CARDS.daun!)}" alt="${bed!.name}"/><div class="bug-popup-info"><h2>${bed!.name} · Lv. ${lv}/5</h2><p>🪙 ${coins} · 🔨 ${hammers} · −${(lv-1)*5}% Sleep drain dari upgrade</p>${owned?`<button class="primary" id="bed-equip" ${progress.selectedBed===id?"disabled":""}>${progress.selectedBed===id?"EQUIPPED":"EQUIP"}</button>${cost===undefined?"<p>MAX LEVEL</p>":`<button class="secondary" id="bed-upgrade" ${coins<cost||hammers<(hammerCost??0)?"disabled":""}>UPGRADE · 🪙 ${cost} + 🔨 ${hammerCost}</button><small>−5% Sleep drain tambahan · Hammer dari Night Adventure</small>`}`:`<button class="primary" id="bed-buy" ${coins<bedPrices[id]?"disabled":""}>BUY · 🪙 ${bedPrices[id]}</button>`}</div></div>`;
+  popup.innerHTML=`<button class="close round-button" id="bed-close" aria-label="Tutup">×</button><div class="bug-popup-layout"><img class="bug-popup-art" src="${rootAsset(BED_CARDS[id]??BED_CARDS.daun!)}" alt="${bed!.name}"/><div class="bug-popup-info"><h2>${bed!.name} · Lv. ${lv}/5</h2><p>🪙 ${coins} · 🔨 ${hammers} · −${(lv-1)*5}% Sleep drain dari upgrade</p>${owned?`<button class="primary" id="bed-equip" ${progress.selectedBed===id?"disabled":""}>${progress.selectedBed===id?"EQUIPPED":"EQUIP"}</button>${cost===undefined?"<p>MAX LEVEL</p>":`<button class="secondary" id="bed-upgrade" ${coins<cost||hammers<(hammerCost??0)?"disabled":""}>UPGRADE · 🪙 ${cost} + 🔨 ${hammerCost}</button><small>−5% Sleep drain tambahan · Hammer dari Night Adventure</small>`}`:`<button class="primary" id="bed-buy" ${hammers<bedPrices[id]?"disabled":""}>UNLOCK · 🔨 ${bedPrices[id]}</button>`}</div></div>`;
   popup.querySelector<HTMLButtonElement>("#bed-close")!.onclick=()=>popup.close();
-  const buy=popup.querySelector<HTMLButtonElement>("#bed-buy");if(buy)buy.onclick=()=>{if(bedsOwned().includes(id)||(progress.coins??0)<bedPrices[id])return;progress.coins=(progress.coins??0)-bedPrices[id];bedsOwned().push(id);save();refreshWallet();chooseBed();render();};
+  const buy=popup.querySelector<HTMLButtonElement>("#bed-buy");if(buy)buy.onclick=()=>{if(bedsOwned().includes(id)||(progress.hammers??0)<bedPrices[id])return;progress.hammers=(progress.hammers??0)-bedPrices[id];bedsOwned().push(id);progress.selectedBed=id;refreshWorld();layoutScene();save();refreshWallet();chooseBed();render();};
   const equip=popup.querySelector<HTMLButtonElement>("#bed-equip");if(equip)equip.onclick=()=>{if(!bedsOwned().includes(id))return;progress.selectedBed=id;save();refreshWorld();layoutScene();chooseBed();render();};
   const upgrade=popup.querySelector<HTMLButtonElement>("#bed-upgrade");if(upgrade)upgrade.onclick=()=>{if(!bedsOwned().includes(id))return;const lv=currentBedLevel(id),cost=BED_COSTS[lv];if(cost===undefined)return;const result=hammerUpgrade(lv,progress.coins??0,progress.hammers??0,cost);if(!result)return;progress.coins=result.coins;progress.hammers=result.hammers;(progress.bedLevels??={})[id]=result.level;save();refreshWallet();chooseBed();render();};
  }
@@ -693,7 +718,7 @@ function start(level = selected) {
   $("#home").hidden = true;
   $("#home-nav").hidden = true;
   $("#shop-open").hidden = true;
-  $("#inventory-open").hidden=true;$("#night-open").hidden=true;
+  $("#inventory-open").hidden=true;$("#night-open").hidden=true;$("#achievement-open").hidden=true;
   $("#mission-panel").hidden=true;
   $("#hud").hidden = false;
   $<HTMLButtonElement>("#profile").disabled = true;
@@ -717,7 +742,7 @@ function home() {
   $("#home").hidden = false;
   $("#home-nav").hidden = false;
   $("#shop-open").hidden = false;
-  $("#inventory-open").hidden=false;$("#night-open").hidden=false;
+  $("#inventory-open").hidden=false;$("#night-open").hidden=false;$("#achievement-open").hidden=false;
   $("#mission-panel").hidden=false;
   $("#hud").hidden = true;
   $<HTMLButtonElement>("#profile").disabled = false;
@@ -781,6 +806,7 @@ function results() {
   if(finalScore>=50000)grantGems("score50000",20);
   progress.best = Math.max(progress.best, Math.floor(run.seconds));
   progress.bestScore = Math.max(progress.bestScore ?? 0, finalScore);
+  progress.runsFinished=(progress.runsFinished??0)+1;progress.recordCombo=Math.max(progress.recordCombo??0,bestCombo);
   save();
   const difficulty = run.seconds < 60 ? "Easy" : run.seconds < 120 ? "Normal" : run.seconds < 180 ? "Hard" : run.seconds < 300 ? "Expert" : "Nightmare";
   const stats = [["Survival Time",format(run.seconds)],["Bugs Caught",caught],["Best Combo","×"+bestCombo],["Difficulty",difficulty],["Disturbances Cleared",cleared],["XP Earned","+"+run.points],["Coins Earned","+"+sessionCoins]];
@@ -1115,6 +1141,7 @@ $("#pause").onclick = pause;
 $("#shop-open").onclick=()=>openShop();
 $("#inventory-open").onclick=()=>openInventory();
 $("#night-open").onclick=()=>openNightLevels();
+$("#achievement-open").onclick=()=>openAchievements();
 document.querySelectorAll<HTMLButtonElement>("[data-use-aid]").forEach(button=>{button.onclick=()=>activateAid(button.dataset.useAid as Aid);});
 renderAidSlot();
 $("#character-anchor").addEventListener("pointerdown", (ev) => {
@@ -1196,6 +1223,7 @@ function tick(now: number) {
       Math.min(frame, 0.15),
       state !== "paused" && state !== "result",
     );
+    if(state==="playing"||state==="waking"||state==="home")discoverExpression();
     frame = 0;
   }
 }
