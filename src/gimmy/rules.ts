@@ -2,6 +2,7 @@ export { levelFor } from "./levels";
 import { BEDS, MAPS, type BedId, type WorldId } from "./collections";
 import { playerName, avatarIndex } from "./profile";
 import { ACCESSORIES, SLOTS, bedLevel, type Slot } from "./equipment";
+import { NIGHT_LEVELS } from "./night";
 export type Quality = "low" | "medium" | "high";
 export type MapId = "forest" | "rainforest";
 export type Bug = "moth" | "cricket" | "beetle" | "cockroach";
@@ -9,6 +10,9 @@ export interface Progress {
   xp: number;
   playerName?: string;
   playerAvatar?: number;
+  hammers?: number;
+  nightClaims?: string[];
+  nightUnlocked?: number;
   ownedAccessories?: string[];
   equippedAccessories?: Partial<Record<Slot,string>>;
   bedLevels?: Record<string,number>;
@@ -45,6 +49,7 @@ export const freshProgress = (): Progress => ({
   xp: 0,
   playerName: "Gimiy",
   playerAvatar: 0,
+  hammers:0,nightClaims:[],nightUnlocked:1,
   ownedAccessories:[],equippedAccessories:{},bedLevels:{},aidLoadout:{nectar:1,fan:1,shield:1},
   best: 0,
   coins: 0,
@@ -135,6 +140,9 @@ export function restoreProgress(
       xp: safe(p.xp),
       playerName:playerName(p.playerName),
       playerAvatar:avatarIndex(p.playerAvatar),
+      hammers:safe(p.hammers),
+      nightClaims:Array.isArray(p.nightClaims)?[...new Set<string>(p.nightClaims.filter((v:unknown)=>typeof v==='string'&&/^(finish|hammer)-\d+$/.test(v)&&Number(v.split('-')[1])>=1&&Number(v.split('-')[1])<=NIGHT_LEVELS))]:[],
+      nightUnlocked:Math.max(1,Math.min(NIGHT_LEVELS,safe(p.nightUnlocked))),
       ownedAccessories:ACCESSORIES.filter(a=>Array.isArray(p.ownedAccessories)&&p.ownedAccessories.includes(a.id)).map(a=>a.id),
       equippedAccessories:Object.fromEntries(SLOTS.flatMap(slot=>ACCESSORIES.some(a=>a.slot===slot&&a.id===p.equippedAccessories?.[slot]&&Array.isArray(p.ownedAccessories)&&p.ownedAccessories.includes(a.id))?[[slot,p.equippedAccessories[slot]]]:[])),
       bedLevels:Object.fromEntries(BEDS.map(b=>[b.id,bedLevel(p.bedLevels?.[b.id])])),

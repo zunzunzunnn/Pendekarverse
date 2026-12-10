@@ -3,7 +3,8 @@ import { gestureFor, gestureMatches, gestureLabels } from "./gestures";
 import { bugMastery, masteryCoins, purchaseBugUpgrade } from "./mastery";
 import { activeMissions, type Mission } from "./missions";
 import { playerName, avatarIndex } from "./profile";
-import { ACCESSORIES, SLOTS, MAP_TRAITS, BED_COSTS, bedLevel, bedUpgrade, equipmentStats, type Slot } from "./equipment";
+import { ACCESSORIES, SLOTS, MAP_TRAITS, BED_COSTS, bedLevel, equipmentStats, type Slot } from "./equipment";
+import { NIGHT_LEVELS,NIGHT_WORLDS,HAMMER_COSTS,nightReward,hammerUpgrade,mountNight } from "./night";
 import { GimmyScene } from "./scene";
 import {
   CameraDirector,
@@ -237,7 +238,7 @@ function spendGems(n:number){if((progress.gems??0)<n)return false;progress.gems=
 function grantGems(id:string,n:number){const claims=progress.gemClaims??=[];if(claims.includes(id))return;claims.push(id);progress.gems=(progress.gems??0)+n;save();refreshWallet();}
 
 function ownedAids(){return progress.powerUps ??= {nectar:0,fan:0,shield:0};}
-function refreshWallet(){updateProfileSummary();const balance = $("#coin-balance");balance.textContent=(progress.coins??0).toLocaleString("en-US"); $("#gem-balance").textContent=(progress.gems??0).toLocaleString("en-US"); const earned = $("#session-coins");earned.textContent="+"+sessionCoins+" Coin";}
+function refreshWallet(){updateProfileSummary();const balance = $("#coin-balance");balance.textContent=(progress.coins??0).toLocaleString("en-US"); $("#gem-balance").textContent=(progress.gems??0).toLocaleString("en-US");$("#hammer-balance").textContent=(progress.hammers??0).toLocaleString("en-US"); const earned = $("#session-coins");earned.textContent="+"+sessionCoins+" Coin";}
 function earnCoins(amount:number){progress.lifetimeCoins=(progress.lifetimeCoins??0)+amount;progress.coins=(progress.coins??0)+amount;sessionCoins+=amount;save();refreshWallet();}
 type ShopTab="items"|"chests"|"coins"|"gems";
 function openShop(tab:ShopTab="items"){
@@ -336,13 +337,13 @@ const format = (t: number) => {
 $("#app").innerHTML = `<main id="shell">
  <div id="stage"><div class="forest-art"></div><img id="home-bed-layer" class="home-scene-layer" alt=""/><div class="mist"></div><div id="fireflies" aria-hidden="true">${Array.from({ length: 16 }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--y:${(i * 23) % 90}%;--delay:${i * 0.4}s"></i>`).join("")}</div><div id="character-anchor"><div class="gimmy-shadow"></div><canvas id="gimmy" aria-label="Gimmy si tarsius kecil"></canvas><div class="zzz" aria-hidden="true">z<span>z</span><small>z</small></div></div><img id="home-bed-foreground" class="home-scene-layer" alt=""/><div id="objects"></div><div id="power-effects" aria-hidden="true"><div id="shield-fx" hidden></div><div id="fan-fx"></div><div id="fruit-fx"></div></div><div id="weather-effects" data-weather="clear" aria-hidden="true"><div class="rain-lines"></div><div class="wind-lines"></div></div><img id="home-global-foreground" class="home-scene-layer" src="${rootAsset("Asset2_0000s_0000_Foreground.webp")}" alt=""/></div>
  <div class="edge-shade"></div>
- <header><a href="#" class="wordmark" aria-label="Beranda Gimmy">GIMMY<span>THE LITTLE TARSIUS</span></a><div id="coin-wallet" aria-label="Gold Coins">🪙 <strong id="coin-balance">0</strong>　💎 <strong id="gem-balance">0</strong></div><button id="settings" class="art-button" aria-label="Pengaturan"><img src="${asset("settings")}" alt=""/></button></header>
+ <header><a href="#" class="wordmark" aria-label="Beranda Gimmy">GIMMY<span>THE LITTLE TARSIUS</span></a><div id="coin-wallet" aria-label="Gold Coins">🪙 <strong id="coin-balance">0</strong>　💎 <strong id="gem-balance">0</strong>　🔨 <strong id="hammer-balance">0</strong></div><button id="settings" class="art-button" aria-label="Pengaturan"><img src="${asset("settings")}" alt=""/></button></header>
  <button id="profile" aria-label="Buka profil pemain"><img class="profile-frame" src="${asset("level")}" alt=""/><img id="profile-avatar" class="profile-avatar" src="${base}gimmy/character/Sleep%2001-Eat000.png" alt=""/><div><h2 id="profile-name">Gimiy</h2><strong id="level"></strong><small id="xp"></small><small id="profile-collections"></small><div class="xp-track"><i id="xpbar"></i></div></div></button>
  <button id="map-select" class="map-badge" aria-label="Forest, peta aktif"><img src="${asset("forest-card")}" alt=""/><span>Forest <small>AKTIF</small></span></button>
  <section id="home"><img class="logo" src="${base}gimmy/logo.webp" alt="Gimmy : The Little Tarsius"/><div class="home-copy"><h1>Jaga mimpi kecilnya.</h1><p>Redakan riuh hutan. Bertahan selama mungkin.</p><button id="play" class="art-button" aria-label="Play" disabled><img src="${asset("play")}" alt="Play"/></button><small id="load-note" role="status">Menyiapkan Gimmy…</small><button id="level-choice" class="text-button">Pilih tantangan</button></div></section>
  <section id="hud" hidden><div class="chain-stack"><div id="run-points"><span>✦ Poin tersimpan</span><strong>0</strong><small id="earned">+0 sesi ini</small><small id="session-coins">+0 Coin</small></div></div>
  <div id="event-hud"><span id="weather-status" hidden></span><span id="aid-status" hidden></span></div><div id="aid-toolbar" aria-label="Power-up bawaan"><button data-use-aid="nectar" aria-label="Gunakan Dream Fruit"></button><button data-use-aid="fan" aria-label="Gunakan Leaf Fan"></button><button data-use-aid="shield" aria-label="Gunakan Silent Bubble"></button></div><button id="pause" class="round-button" aria-label="Jeda permainan">Ⅱ</button><div id="hint" role="status"></div><button id="branch" hidden>♧ Ketuk ranting <small>Alihkan katak</small></button><div class="sleep-panel"><div><span>☾ SLEEP METER</span><strong id="sleep-label">Cozy</strong></div><div class="sleep-track" role="progressbar" aria-label="Sleep Meter" aria-valuemin="0" aria-valuemax="100"><i id="sleep-fill"></i></div><small><span id="sleep-number">80</span> / 100 <span id="risk">Jaga mimpinya selama mungkin</span></small></div></section>
- <aside id="mission-panel" aria-label="Misi"><h3>MISSIONS</h3><div id="mission-list"></div></aside><button id="shop-open" class="shop-entry">🛒 SHOP</button><button id="inventory-open" class="inventory-entry">🎒 INVENTORY</button><nav id="home-nav"><button id="book" class="art-button collection-entry" aria-label="Bug Guide"><img src="${base}gimmy/collection-ui/Bug Guide2.webp" alt="Bug Guide"/></button><button id="my-bed" class="art-button collection-entry" aria-label="Bed Upgrade"><img src="${base}gimmy/collection-ui/Bed Upgrade.webp" alt="Bed Upgrade"/></button><button id="skins" class="art-button collection-entry" aria-label="Skins Collection"><img src="${base}gimmy/collection-ui/Collection.webp" alt="Skins Collection"/></button><button id="how" class="art-button" aria-label="Cara bermain"><img src="${asset("info")}" alt="Info"/></button></nav>
+ <aside id="mission-panel" aria-label="Misi"><h3>MISSIONS</h3><div id="mission-list"></div></aside><button id="shop-open" class="shop-entry">🛒 SHOP</button><button id="inventory-open" class="inventory-entry">🎒 INVENTORY</button><button id="night-open" class="night-entry">🌙 NIGHT ADVENTURE</button><nav id="home-nav"><button id="book" class="art-button collection-entry" aria-label="Bug Guide"><img src="${base}gimmy/collection-ui/Bug Guide2.webp" alt="Bug Guide"/></button><button id="my-bed" class="art-button collection-entry" aria-label="Bed Upgrade"><img src="${base}gimmy/collection-ui/Bed Upgrade.webp" alt="Bed Upgrade"/></button><button id="skins" class="art-button collection-entry" aria-label="Skins Collection"><img src="${base}gimmy/collection-ui/Collection.webp" alt="Skins Collection"/></button><button id="how" class="art-button" aria-label="Cara bermain"><img src="${asset("info")}" alt="Info"/></button></nav>
  <div id="ready-cue" hidden aria-live="polite"></div><footer><span>GIMMY · SLEEP CHALLENGE</span><span id="best"></span></footer>
  </main><div id="toast" role="status"></div><dialog id="dialog" aria-labelledby="dialog-title"></dialog>`;
 const modal = $<HTMLDialogElement>("#dialog");
@@ -438,6 +439,28 @@ function dialog(title: string, body: string) {
   modal.querySelector(".close")!.addEventListener("click", () => modal.close());
   if (!modal.open) modal.showModal();
 }
+let stopNight:(()=>void)|undefined;
+function closeNightRun(){stopNight?.();stopNight=undefined;modal.classList.remove("night-dialog");}
+function openNightLevels(world=Math.floor(((progress.nightUnlocked??1)-1)/20)){
+ if(state!=="home")return;closeNightRun();modal.classList.remove("collection-dialog");
+ const unlocked=progress.nightUnlocked??1,claims=progress.nightClaims??=[];
+ dialog("NIGHT ADVENTURE",`<p>Tarik Gimiy seperti ketapel, lepaskan untuk melompat. Mendarat di ranting dan capai finish. 🔨 ${progress.hammers??0} Hammer</p><div class="store-tabs night-worlds">${NIGHT_WORLDS.map((w,i)=>`<button data-night-world="${i}" class="${world===i?"selected":""}">${w}</button>`).join("")}</div><div class="night-level-grid">${Array.from({length:20},(_,i)=>world*20+i+1).map(n=>`<button data-night-level="${n}" ${n>unlocked?"disabled":""}><b>${n}</b><small>${n>unlocked?"🔒":(claims.includes("finish-"+n)?1:0)+(claims.includes("hammer-"+n)?1:0)+"/2 🔨"}</small></button>`).join("")}</div><p>1 Hammer saat finish pertama, +1 Hammer jika dikumpulkan di lintasan. Hadiah tiap level hanya sekali.</p><button id="night-home" class="secondary">MAIN MENU</button>`);
+ modal.querySelectorAll<HTMLButtonElement>("[data-night-world]").forEach(b=>b.onclick=()=>openNightLevels(Number(b.dataset.nightWorld)));
+ modal.querySelectorAll<HTMLButtonElement>("[data-night-level]").forEach(b=>b.onclick=()=>startNight(Number(b.dataset.nightLevel)));
+ $("#night-home").onclick=()=>modal.close();
+}
+function startNight(level:number){
+ if(state!=="home"||level<1||level>(progress.nightUnlocked??1)||level>NIGHT_LEVELS)return;
+ closeNightRun();modal.classList.add("night-dialog");
+ dialog("NIGHT ADVENTURE · LEVEL "+level,`<div class="night-game"><canvas id="night-canvas" aria-label="Branch Jump"></canvas><div id="night-status" role="status">Drag and release</div><button id="night-back" class="secondary">LEVELS</button></div>`);
+ $("#night-back").onclick=()=>openNightLevels(Math.floor((level-1)/20));
+ stopNight=mountNight($<HTMLCanvasElement>("#night-canvas"),$("#night-status"),{level,bonusClaimed:(progress.nightClaims??[]).includes("hammer-"+level),onFinish:found=>{
+ const claims=progress.nightClaims??=[],earned=nightReward(level,found,claims);claims.push(...earned);progress.hammers=(progress.hammers??0)+earned.length;progress.nightUnlocked=Math.min(NIGHT_LEVELS,Math.max(progress.nightUnlocked??1,level+1));save();refreshWallet();closeNightRun();
+ dialog("LEVEL COMPLETE",`<div class="night-result"><strong>🔨 +${earned.length}</strong><p>${earned.length?"Hammer added to inventory":"All available rewards already claimed."}</p></div>${level<NIGHT_LEVELS?'<button class="primary" id="night-next">NEXT LEVEL</button>':""}<button class="secondary" id="night-levels">LEVELS</button>`);
+ const next=modal.querySelector<HTMLButtonElement>("#night-next");if(next)next.onclick=()=>startNight(level+1);$("#night-levels").onclick=()=>openNightLevels(Math.floor((level-1)/20));
+ },onRetry:()=>{closeNightRun();dialog("TRY AGAIN",'<p>Hammer belum disimpan. Capai finish untuk mendapatkannya.</p><button class="primary" id="night-retry">RETRY</button><button class="secondary" id="night-levels">LEVELS</button>');$("#night-retry").onclick=()=>startNight(level);$("#night-levels").onclick=()=>openNightLevels(Math.floor((level-1)/20));}});
+}
+modal.addEventListener("close",closeNightRun);
 function collectionDialog(kind: "beds" | "skins" | "bugs", body: string, total: string) {
   const title = kind === "beds" ? "Asset2_0000s_0000_Beds-Collection.webp" : kind === "skins" ? "Asset2_0000s_0001_Skins-Collection.webp" : "Asset2_0000s_0002_Bugs-Guide-Collection.webp";
   modal.classList.add("collection-dialog");
@@ -537,7 +560,7 @@ function openInventory(tab:"items"|"equipment"="items"){
  const stats=sleepStats();
  const itemRows=(Object.keys(aids) as Aid[]).map(k=>`<div class="shop-item"><span class="shop-icon">${aids[k].icon}</span><div><b>${aids[k].label}</b><small>Stock: ${ownedAids()[k]} + 1 gratis per run</small><small>${aids[k].description}</small></div><div class="loadout-stepper"><button data-aid-delta="${k}:-1" ${(loadout()[k]??1)<=0?"disabled":""}>−</button><b>${loadout()[k]??1}</b><button data-aid-delta="${k}:1" ${(loadout()[k]??1)>=Math.min(3,1+ownedAids()[k])?"disabled":""}>+</button></div></div>`).join("");
  const gear=`<p>Bed: ${BEDS.find(b=>b.id===(progress.selectedBed??"daun"))!.name} · Lv. ${currentBedLevel(progress.selectedBed??"daun")}</p><p>Map: ${MAPS.find(m=>m.id===(progress.selectedMap??"forest"))!.name}</p><p>Skin: ${SKIN_CARDS.find(([,file])=>file===progress.selectedSkin)?.[0]??"Default"}</p><div class="equipment-grid">${SLOTS.map(slot=>{const a=ACCESSORIES.find(x=>x.id===equipped()[slot]);return `<button class="equipment-card" data-slot="${slot}"><span>${a?.icon??"＋"}</span><b>${slot.toUpperCase()}</b><small>${a?.name??"Empty"}</small></button>`;}).join("")}</div><div class="mastery-detail">Sleep drain ${Math.round(stats.drain*100)}% · Damage ${Math.round(stats.damage*100)}% · Recovery ${Math.round(stats.heal*100)}% · Reaction time ${Math.round(stats.reaction*100)}% · Weather damage ${Math.round(stats.weather*100)}%</div><button class="secondary" id="inv-beds">BEDS</button><button class="secondary" id="inv-world">WORLD</button><button class="secondary" id="inv-skins">SKINS & ACCESSORIES</button>`;
- dialog("INVENTORY & EQUIPMENT",`<div class="store-tabs"><button id="inv-items" class="${tab==="items"?"selected":""}">POWER-UPS</button><button id="inv-equipment" class="${tab==="equipment"?"selected":""}">EQUIPMENT</button></div>${tab==="items"?itemRows+'<p>Atur jumlah yang dibawa: 0–3 per jenis. Stock dibayar hanya saat dipakai.</p><button class="secondary" id="inv-shop">ITEM STORE</button>':gear}<button class="primary" id="inv-done">DONE</button>`);
+ dialog("INVENTORY & EQUIPMENT",`<div class="store-tabs"><button id="inv-items" class="${tab==="items"?"selected":""}">POWER-UPS</button><button id="inv-equipment" class="${tab==="equipment"?"selected":""}">EQUIPMENT</button></div>${tab==="items"?`<div class="shop-wallet">🔨 ${progress.hammers??0} Hammer · Bed Upgrade</div>`+itemRows+'<p>Atur jumlah yang dibawa: 0–3 per jenis. Stock dibayar hanya saat dipakai.</p><button class="secondary" id="inv-shop">ITEM STORE</button>':gear}<button class="primary" id="inv-done">DONE</button>`);
  $("#inv-items").onclick=()=>openInventory("items");$("#inv-equipment").onclick=()=>openInventory("equipment");$("#inv-done").onclick=()=>modal.close();
  modal.querySelectorAll<HTMLButtonElement>("[data-aid-delta]").forEach(b=>b.onclick=()=>{const [k,d]=b.dataset.aidDelta!.split(":");const key=k as Aid;loadout()[key]=Math.max(0,Math.min(3,1+ownedAids()[key],(loadout()[key]??1)+Number(d)));save();openInventory("items");});
  modal.querySelectorAll<HTMLButtonElement>("[data-slot]").forEach(b=>b.onclick=()=>skinsCollection("accessories"));
@@ -583,12 +606,12 @@ function bedPopup(id:BedId){
  const bed=BEDS.find(b=>b.id===id);if(!bed)return;
  const popup=document.createElement("dialog");popup.className="bug-upgrade-popup";document.body.append(popup);popup.addEventListener("close",()=>popup.remove(),{once:true});
  function render(){
-  const owned=bedsOwned().includes(id),lv=currentBedLevel(id),cost=BED_COSTS[lv],coins=progress.coins??0;
-  popup.innerHTML=`<button class="close round-button" id="bed-close" aria-label="Tutup">×</button><div class="bug-popup-layout"><img class="bug-popup-art" src="${rootAsset(BED_CARDS[id]??BED_CARDS.daun!)}" alt="${bed!.name}"/><div class="bug-popup-info"><h2>${bed!.name} · Lv. ${lv}/5</h2><p>🪙 ${coins} · −${(lv-1)*5}% Sleep drain dari upgrade</p>${owned?`<button class="primary" id="bed-equip" ${progress.selectedBed===id?"disabled":""}>${progress.selectedBed===id?"EQUIPPED":"EQUIP"}</button>${cost===undefined?"<p>MAX LEVEL</p>":`<button class="secondary" id="bed-upgrade" ${coins<cost?"disabled":""}>UPGRADE · 🪙 ${cost}</button><small>−5% Sleep drain tambahan</small>`}`:`<button class="primary" id="bed-buy" ${coins<bedPrices[id]?"disabled":""}>BUY · 🪙 ${bedPrices[id]}</button>`}</div></div>`;
+  const owned=bedsOwned().includes(id),lv=currentBedLevel(id),cost=BED_COSTS[lv],coins=progress.coins??0,hammers=progress.hammers??0,hammerCost=HAMMER_COSTS[lv];
+  popup.innerHTML=`<button class="close round-button" id="bed-close" aria-label="Tutup">×</button><div class="bug-popup-layout"><img class="bug-popup-art" src="${rootAsset(BED_CARDS[id]??BED_CARDS.daun!)}" alt="${bed!.name}"/><div class="bug-popup-info"><h2>${bed!.name} · Lv. ${lv}/5</h2><p>🪙 ${coins} · 🔨 ${hammers} · −${(lv-1)*5}% Sleep drain dari upgrade</p>${owned?`<button class="primary" id="bed-equip" ${progress.selectedBed===id?"disabled":""}>${progress.selectedBed===id?"EQUIPPED":"EQUIP"}</button>${cost===undefined?"<p>MAX LEVEL</p>":`<button class="secondary" id="bed-upgrade" ${coins<cost||hammers<(hammerCost??0)?"disabled":""}>UPGRADE · 🪙 ${cost} + 🔨 ${hammerCost}</button><small>−5% Sleep drain tambahan · Hammer dari Night Adventure</small>`}`:`<button class="primary" id="bed-buy" ${coins<bedPrices[id]?"disabled":""}>BUY · 🪙 ${bedPrices[id]}</button>`}</div></div>`;
   popup.querySelector<HTMLButtonElement>("#bed-close")!.onclick=()=>popup.close();
   const buy=popup.querySelector<HTMLButtonElement>("#bed-buy");if(buy)buy.onclick=()=>{if(bedsOwned().includes(id)||(progress.coins??0)<bedPrices[id])return;progress.coins=(progress.coins??0)-bedPrices[id];bedsOwned().push(id);save();refreshWallet();chooseBed();render();};
   const equip=popup.querySelector<HTMLButtonElement>("#bed-equip");if(equip)equip.onclick=()=>{if(!bedsOwned().includes(id))return;progress.selectedBed=id;save();refreshWorld();layoutScene();chooseBed();render();};
-  const upgrade=popup.querySelector<HTMLButtonElement>("#bed-upgrade");if(upgrade)upgrade.onclick=()=>{if(!bedsOwned().includes(id))return;const result=bedUpgrade(currentBedLevel(id),progress.coins??0);if(!result)return;progress.coins=result.coins;(progress.bedLevels??={})[id]=result.level;save();refreshWallet();chooseBed();render();};
+  const upgrade=popup.querySelector<HTMLButtonElement>("#bed-upgrade");if(upgrade)upgrade.onclick=()=>{if(!bedsOwned().includes(id))return;const lv=currentBedLevel(id),cost=BED_COSTS[lv];if(cost===undefined)return;const result=hammerUpgrade(lv,progress.coins??0,progress.hammers??0,cost);if(!result)return;progress.coins=result.coins;progress.hammers=result.hammers;(progress.bedLevels??={})[id]=result.level;save();refreshWallet();chooseBed();render();};
  }
  render();popup.showModal();
 }
@@ -669,7 +692,7 @@ function start(level = selected) {
   $("#home").hidden = true;
   $("#home-nav").hidden = true;
   $("#shop-open").hidden = true;
-  $("#inventory-open").hidden=true;
+  $("#inventory-open").hidden=true;$("#night-open").hidden=true;
   $("#mission-panel").hidden=true;
   $("#hud").hidden = false;
   $<HTMLButtonElement>("#profile").disabled = true;
@@ -693,7 +716,7 @@ function home() {
   $("#home").hidden = false;
   $("#home-nav").hidden = false;
   $("#shop-open").hidden = false;
-  $("#inventory-open").hidden=false;
+  $("#inventory-open").hidden=false;$("#night-open").hidden=false;
   $("#mission-panel").hidden=false;
   $("#hud").hidden = true;
   $<HTMLButtonElement>("#profile").disabled = false;
@@ -1098,6 +1121,7 @@ $("#how").onclick = help;
 $("#pause").onclick = pause;
 $("#shop-open").onclick=()=>openShop();
 $("#inventory-open").onclick=()=>openInventory();
+$("#night-open").onclick=()=>openNightLevels();
 document.querySelectorAll<HTMLButtonElement>("[data-use-aid]").forEach(button=>{button.onclick=()=>activateAid(button.dataset.useAid as Aid);});
 renderAidSlot();
 $("#character-anchor").addEventListener("pointerdown", (ev) => {
