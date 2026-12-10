@@ -1,5 +1,6 @@
 import "./style.css";
 import { gestureFor, gestureMatches, gestureLabels } from "./gestures";
+import { preferredSide, peripheralX, obscuresCharacter } from "./visibility";
 import { bugMastery, masteryCoins, purchaseBugUpgrade } from "./mastery";
 import { activeMissions, type Mission } from "./missions";
 import { playerName, avatarIndex } from "./profile";
@@ -808,21 +809,11 @@ function updateHUD() {
 
 }
 function spawn(type: Kind, lifetime = 6, lane = Math.floor(Math.random() * 3)) {
-  const w = $("#shell").clientWidth,
-    mobile = w < 600,
-    wide = w > 1100;
-  const xs = mobile ? [18, 50, 82] : wide ? [40, 57, 74] : [35, 58, 80];
-  const x = type === "frog" ? (mobile ? 80 : 76) : (type === "ant" || type === "termite" || type === "caterpillar") ? (lane === 0 ? 8 : 92) : type === "grasshopper" ? (lane === 0 ? 12 : 88) : xs[lane],
-    y =
-      type === "spider" ? 8 : (type === "ant" || type === "termite") ? 83 : type === "caterpillar" ? 22 : type === "grasshopper" ? 64 : type === "frog"
-        ? 66
-        : type === "leaf"
-          ? mobile
-            ? 39
-            : 31
-          : mobile
-            ? 47
-            : 40;
+  const side=preferredSide(lane,entities),same=entities.filter(e=>(e.startX<50?-1:1)===side);
+  const x=side<0?18:82;
+  const nominalY=type==="spider"?16:type==="ant"||type==="termite"?78:type==="grasshopper"||type==="frog"?61:type==="caterpillar"?28:34;
+  // Place the second visitor in a different vertical lane.
+  const y=same.length?(same[0].y<48?70:24):nominalY;
   const el = document.createElement("button");
   el.className = `entity ${type}`;
   el.innerHTML = `${bugArt(type, true)}<span class="entity-time"></span><span class="gesture-cue">${gestureLabels[gestureFor(type)]}</span>`;
@@ -933,6 +924,7 @@ function position(e: Entity) {
       );
     }
   }
+  e.el.classList.toggle("over-character",drag?.entity===e&&obscuresCharacter(e.x,e.y));
   e.el.style.left = `${e.x}%`;
   e.el.style.top = `${e.y}%`;
   e.el.style.setProperty(
@@ -976,7 +968,7 @@ function resolve(e: Entity, success: boolean) {
           fx.style.transform = `translate(${r.left + r.width / 2 - (s.left + (s.width * e.x) / 100)}px,${r.top + r.height * 0.55 - (s.top + (s.height * e.y) / 100)}px) scale(.25)`;
           fx.style.opacity = "0";
         });
-      window.setTimeout(() => fx.remove(), 450);
+      window.setTimeout(() => fx.remove(), 300);
       combo = run.seconds - lastFeedAt <= 7 ? combo + 1 : 1;
       lastFeedAt = run.seconds;
       caught++; const masterySleep=rewardBug(e.type,2,100+Math.min(combo,20)*10,combo%5===0?10:0); bestCombo = Math.max(bestCombo, combo);
@@ -1036,24 +1028,25 @@ function simulate(dt: number) {
       if (drag?.entity !== e) {
         const t = Math.min(1, (run.seconds - e.born) / e.max);
         if (e.type === "leaf") {
-          e.x = e.startX + (47 - e.startX) * t;
-          e.y = e.startY + (62 - e.startY) * t;
+          e.x = e.startX + (e.startX<50?7:-7)*t;
+          e.y = e.startY + (Math.min(72,e.startY+15)-e.startY)*t;
         } else if (e.type === "spider") {
-          e.y = 8 + 49 * t;
+          e.y = e.startY + (Math.min(70,e.startY+18)-e.startY)*t;
         } else if (e.type === "ant") {
-          e.x = e.startX + (48 - e.startX) * t; e.y = 83 - 19 * t;
+          e.x = e.startX + (e.startX<50?7:-7)*t; e.y = e.startY - 9*t;
         } else if (e.type === "termite") {
-          e.x = e.startX + (48 - e.startX) * t; e.y = 83 - 20 * t + Math.sin(t * 25) * 3;
+          e.x = e.startX + (e.startX<50?7:-7)*t; e.y = e.startY - 8*t + Math.sin(t * 25) * 2;
         } else if (e.type === "caterpillar") {
-          e.x = e.startX + (48 - e.startX) * t; e.y = 22 + 37 * t + Math.sin(t * 22) * 2;
+          e.x = e.startX + (e.startX<50?7:-7)*t; e.y = e.startY + 13*t + Math.sin(t * 22) * 2;
         } else if (e.type === "grasshopper") {
-          e.x = e.startX + (48 - e.startX) * t; e.y = 64 - Math.abs(Math.sin(t * Math.PI * 4)) * 15;
+          e.x = e.startX + (e.startX<50?7:-7)*t; e.y = e.startY - Math.abs(Math.sin(t * Math.PI * 4)) * 8;
         } else if (e.type === "cricket") {
-          e.x = e.startX + (55 - e.startX) * t;
-          e.y = e.startY + 12 * t;
+          e.x = e.startX + (e.startX<50?7:-7)*t;
+          e.y = e.startY + 9 * t;
         } else if (e.type !== "frog")
           e.x = e.startX + Math.sin((run.seconds - e.born) * Math.min(7, 1.5 + run.seconds / 35) + e.id) * 3;
       }
+      if(drag?.entity!==e){e.x=peripheralX(e.startX<50?-1:1,e.x);e.y=Math.max(15,Math.min(76,e.y));}
       position(e);
     }
     if (run.outcome !== "playing") {

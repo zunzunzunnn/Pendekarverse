@@ -1,0 +1,4 @@
+import {describe,it,expect} from "vitest";
+import {activeLimit,preferredSide,peripheralX,obscuresCharacter} from "../src/gimmy/visibility";
+import {ObstacleDirector} from "../src/gimmy/director";
+describe("character visibility",()=>{it("keeps movement outside the character corridor",()=>{for(const x of [-100,20,50,80,150]){expect(peripheralX(-1,x)).toBeLessThanOrEqual(27);expect(peripheralX(1,x)).toBeGreaterThanOrEqual(73);}expect(obscuresCharacter(50,50)).toBe(true);expect(obscuresCharacter(18,50)).toBe(false);});it("balances visitors and limits late waves",()=>{expect(preferredSide(0,[{startX:18}])).toBe(1);expect(activeLimit(0)).toBe(3);expect(activeLimit(300)).toBe(4);const d=new ObstacleDirector(5,()=>.5,true);const active=[{type:"leaf",due:302},{type:"spider",due:304},{type:"ant",due:306},{type:"moth",due:308}];expect(d.update(300,active)).toEqual([]);});});

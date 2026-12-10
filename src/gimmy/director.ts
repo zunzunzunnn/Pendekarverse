@@ -1,4 +1,5 @@
 import { configFor, difficulty, type ObstacleKind } from "./levels";
+import { activeLimit } from "./visibility";
 export interface Threat {
   type: string;
   due: number;
@@ -25,7 +26,7 @@ export class ObstacleDirector {
       d = this.endless ? {
         interval: Math.max(0.85, 4.8 / (1 + time / 42)),
         impact: Math.max(2.2, 5.8 / (1 + time / 150)),
-        cap: Math.min(7, 2 + Math.floor(time / 25)),
+        cap: time<45?2:3,
         progress: Math.min(1, time / 45),
       } : difficulty(this.level, time),
       out: SpawnRequest[] = [];
@@ -34,7 +35,7 @@ export class ObstacleDirector {
       const threats = active.filter((e) =>
         ["leaf", "frog", "cricket", "spider", "ant", "grasshopper", "termite", "caterpillar"].includes(e.type),
       );
-      if (threats.length < d.cap) {
+      if (threats.length < d.cap && (!this.endless || active.length < activeLimit(time))) {
         let r = this.random(),
           type: ObstacleKind = r < 0.5 ? "leaf" : r < 0.75 ? "cricket" : "frog";
         if (this.level === 1) {
@@ -71,7 +72,7 @@ export class ObstacleDirector {
           this.lastLane = lane;
           out.push({ type, lifetime: due - time, lane });
           if (
-            (this.level >= 4 || (this.endless && time >= 45)) &&
+            (!this.endless && this.level >= 4) &&
             type === "leaf" &&
             threats.length + 2 <= d.cap &&
             this.random() < 0.35
@@ -86,7 +87,8 @@ export class ObstacleDirector {
       this.nextFood = time + (this.endless ? Math.max(2.5, 5.5 / (1 + time / 160)) : c.food);
       if (
         active.filter((e) => ["moth", "beetle", "cockroach"].includes(e.type))
-          .length < 2 &&
+          .length < (this.endless?1:2) &&
+        (!this.endless || active.length+out.length<activeLimit(time)) &&
         (this.endless || time < c.duration - 2)
       )
         out.push({
