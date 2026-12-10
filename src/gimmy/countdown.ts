@@ -30,13 +30,13 @@ export class CountdownRun {
     }
   }
   // Damage at the end of the interval precedes rewards and completion at that time.
-  step(dt: number, damage = 0) {
+  step(dt: number, damage = 0, drainFactor = 1) {
     if (this.outcome !== "playing" || !Number.isFinite(dt) || dt < 0) return;
     if (this.endless) {
       this.seconds += dt;
       const pressure = Math.min(3, 1 + this.seconds / 100);
       const drain = this.seconds < 30 ? 0.035 : 0.09 * pressure;
-      this.sleep = Math.max(0, Math.min(100, this.sleep - drain * dt - damage * (this.seconds < 30 ? 0.20 : 0.36)));
+      this.sleep = Math.max(0, Math.min(100, this.sleep - drain * dt * drainFactor - damage * (this.seconds < 30 ? 0.20 : 0.36)));
       if (this.sleep <= 0) { this.outcome = "failed"; return; }
       while (this.seconds + 1e-8 >= (this.paid + 1) * 30) this.pay();
       return;
