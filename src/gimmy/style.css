@@ -1733,3 +1733,29 @@ dialog.collection-dialog{
 
 /* Sleep HUD and square avatar */
 .sleep-panel{padding-left:clamp(60px,9vw,92px)!important}#sleep-face{position:absolute;left:7px;top:50%;transform:translateY(-50%);width:clamp(48px,7vw,76px);height:clamp(48px,7vw,76px);object-fit:contain;pointer-events:none}.sleep-track i,.sleep-track i.danger{background:linear-gradient(90deg,#7652cf,#c18cff)}#profile>img.profile-avatar,.player-profile-top>img,.avatar-choice img{border-radius:20%!important}
+
+
+/* Store and reward presentation */
+.shop-items.shop-three{grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:8px}
+.shop-three>.store-note{grid-column:1/-1}
+.shop-three>.shop-item,.shop-three>.shop-item.currency-pack,.shop-three>.shop-item.chest-shop-item{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto;justify-items:center;text-align:center;min-width:0;padding:9px 5px;gap:6px}
+.shop-three .shop-item>div{min-width:0;overflow-wrap:anywhere}
+.shop-three .shop-item .shop-icon,.shop-three .shop-item .pack-art,.shop-three .shop-item .chest-icon{width:100%;height:clamp(45px,18dvh,110px);display:grid;place-items:center}
+.shop-three .shop-icon img{max-width:100%;max-height:100%;object-fit:contain}
+.shop-three .shop-item button{width:100%;font-size:clamp(9px,2vw,13px);white-space:normal}
+.wallet-plus{border:1px solid #f9dc99;border-radius:6px;background:#597c48;color:#fff4cb;font-weight:900;font-size:16px;line-height:1;padding:2px 5px;cursor:pointer}
+.reward-celebration{text-align:center}
+.reward-hero{position:relative;isolation:isolate;width:min(220px,60vw);height:clamp(90px,36dvh,230px);margin:10px auto;display:grid;place-items:center;font-size:64px;animation:gimiyRewardPop .7s ease-out both}
+.reward-hero::before{content:"";position:absolute;inset:-15%;z-index:-1;background:radial-gradient(ellipse,#fff7bba8,#ffc55e55 35%,transparent 70%);animation:gimiyRewardGlow .8s ease-out both;pointer-events:none}
+.reward-hero img,.reward-hero .custom-icon{width:100%;height:100%;max-height:100%;object-fit:contain;filter:drop-shadow(0 0 12px #ffdf9b80)}
+.reward-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+.reward-summary>div{display:grid;justify-items:center;gap:4px;background:#304c3d;border:1px solid #bba572;border-radius:10px;padding:8px 3px;font-size:12px}
+.reward-summary span{height:clamp(32px,12dvh,65px);width:100%;display:grid;place-items:center;font-size:28px}
+.reward-summary img,.reward-summary .custom-icon{width:100%;height:100%;object-fit:contain}
+.reward-summary strong{color:#ffdf91}
+.custom-chest{display:flex;flex-direction:column;align-items:center}
+#chest-reward-content{order:1;width:100%}#chest-next{order:2;margin:8px auto}
+@keyframes gimiyRewardPop{0%{transform:scale(.55,.4);opacity:.2}35%{transform:scale(.8,1.17);opacity:1}60%{transform:scale(1.15,.88)}80%{transform:scale(.96,1.05)}100%{transform:scale(1)}}
+@keyframes gimiyRewardGlow{0%{opacity:0;transform:scale(.5)}40%{opacity:1;transform:scale(1.15)}100%{opacity:.75;transform:scale(1)}}
+.no-motion .reward-hero,.no-motion .reward-hero::before{animation:none}
+@media(prefers-reduced-motion:reduce){.reward-hero,.reward-hero::before{animation:none}}
