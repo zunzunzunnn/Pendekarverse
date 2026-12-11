@@ -1,4 +1,5 @@
 import "./style.css";
+import { uiSrc,uiIcon,paintCurrency,flyReward,type Currency } from "./custom-ui";
 import { gestureFor, gestureMatches, gestureLabels } from "./gestures";
 import { preferredSide, peripheralX, obscuresCharacter } from "./visibility";
 import { bugMastery, masteryCoins, purchaseBugUpgrade } from "./mastery";
@@ -192,12 +193,12 @@ function rewardBug(key:Kind,baseCoins:number,baseScore:number,extraCoins=0){
   earnCoins(pay.coins+extraCoins);
   return m.sleep;
 }
-const masteryMilestones=[{level:20,label:"Wooden Chest"},{level:40,label:"Golden Chest"},{level:60,label:"12 Hammer"},{level:80,label:"Galaxy Skin"},{level:90,label:"Nusantara Skin"}];
+const masteryMilestones=[{level:20,label:"Small Chest"},{level:40,label:"Gold Chest"},{level:60,label:"12 Hammer"},{level:80,label:"Galaxy Skin"},{level:90,label:"Nusantara Skin"}];
 function claimMastery(level:number){
   const claims=progress.masteryClaims??=[];
   if(state!=="home"||claims.includes(level)||totalBugLevel()<level||!masteryMilestones.some(m=>m.level===level))return;
   claims.push(level);
-  if(level===20||level===40){const index=level===20?0:1;grantChest(index);save();refreshWallet();revealChest(index,()=>book());return;}
+  if(level===20||level===40){const index=level===20?0:2;grantChest(index);save();refreshWallet(false);revealChest(index,()=>book());return;}
   if(level===60){progress.hammers=(progress.hammers??0)+12;}
   if(level===80||level===90){const file=SKIN_CARDS[level===80?8:9][1];if(!skinsOwned().includes(file))skinsOwned().push(file);}
   save();refreshWallet();book();toast("Collection milestone claimed!");
@@ -210,6 +211,7 @@ function renderMissions(){
   if(changed)save();
   const value=(m:Mission)=>Math.max(0,missionValue(m)-(m.legacy?0:starts[m.id]??0));
   panel.innerHTML=active.map(m=>{if(!m)return '<div class="mission-row"><b>✓ All missions complete</b></div>';const n=Math.min(m.goal,value(m));return `<div class="mission-row"><div class="mission-copy"><b>${m.title}</b><small>${n}/${m.goal}</small><i><span style="width:${n/m.goal*100}%"></span></i></div><button data-mission="${m.id}" ${n<m.goal?"disabled":""}>${m.coins?"🪙 "+m.coins:"💎 "+m.gems}${n>=m.goal?" · Claim":""}</button></div>`;}).join("");
+  paintCurrency(panel);
   panel.querySelectorAll<HTMLButtonElement>("[data-mission]").forEach(b=>b.onclick=()=>{if(state!=="home")return;const m=active.find(x=>x?.id===b.dataset.mission);if(!m||claimed.includes(m.id)||value(m)<m.goal)return;claimed.push(m.id);delete starts[m.id];progress.coins=(progress.coins??0)+m.coins;progress.gems=(progress.gems??0)+m.gems;save();refreshWallet();renderMissions();toast("Mission complete! Misi baru tersedia.");});
 }
 
@@ -217,10 +219,11 @@ const aidPrices: Record<Aid,number> = {nectar:50,fan:75,shield:100};
 const bedPrices: Record<BedId,number>={daun:1,ranting:3,goa:5,kasur:8,hamok:12};
 const skinPrices=[10,15,15,20,25,25,15,15,40,50];
 type ChestBug={key:Kind;name:string;icon:string;count:number};
-const chestOffers:{name:string;icon:string;price:number;coins:number;stock:number;bugs:ChestBug[]}[]=[
-{name:"Wooden Chest",icon:"🧰",price:5,coins:150,stock:1,bugs:[{key:"cockroach",name:"Kecoak",icon:"🪳",count:10}]},
-{name:"Golden Chest",icon:"🎁",price:15,coins:600,stock:3,bugs:[{key:"moth",name:"Ngengat",icon:"🦋",count:15},{key:"beetle",name:"Kumbang",icon:"🪲",count:15}]},
-{name:"Diamond Chest",icon:"💎",price:30,coins:1500,stock:6,bugs:[{key:"spider",name:"Laba-laba",icon:"🕷️",count:25},{key:"ant",name:"Semut",icon:"🐜",count:25},{key:"cricket",name:"Jangkrik",icon:"🦗",count:25}]}
+const chestOffers:{name:string;art:string;price:number;coins:number;stock:number;bugs:ChestBug[]}[]=[
+{name:"Small Chest",art:"chest-small",price:5,coins:150,stock:1,bugs:[{key:"cockroach",name:"Kecoak",icon:"🪳",count:10}]},
+{name:"Big Chest",art:"chest-big",price:10,coins:350,stock:2,bugs:[{key:"moth",name:"Ngengat",icon:"🦋",count:10},{key:"beetle",name:"Kumbang",icon:"🪲",count:10}]},
+{name:"Gold Chest",art:"chest-gold",price:15,coins:600,stock:3,bugs:[{key:"moth",name:"Ngengat",icon:"🦋",count:15},{key:"beetle",name:"Kumbang",icon:"🪲",count:15}]},
+{name:"Legendary Chest",art:"chest-legendary",price:30,coins:1500,stock:6,bugs:[{key:"spider",name:"Laba-laba",icon:"🕷️",count:25},{key:"ant",name:"Semut",icon:"🐜",count:25},{key:"cricket",name:"Jangkrik",icon:"🦗",count:25}]}
 ];
 function grantChest(index:number){
  const c=chestOffers[index];progress.coins=(progress.coins??0)+c.coins;
@@ -228,11 +231,24 @@ function grantChest(index:number){
  for(const b of c.bugs)recordBug(b.key,b.count,false);
 }
 function revealChest(index:number,back:()=>void){
- const c=chestOffers[index],items=[{icon:"🪙",name:"Coin",count:c.coins},...(Object.keys(aids) as Aid[]).map(k=>({icon:aids[k].icon,name:aids[k].label,count:c.stock})),...c.bugs];
+ const c=chestOffers[index],items=[{icon:uiIcon("coin"),name:"Coin",count:c.coins},...(Object.keys(aids) as Aid[]).map(k=>({icon:aids[k].icon,name:aids[k].label,count:c.stock})),...c.bugs];
  modal.classList.remove("collection-dialog");
- dialog(c.name,`<div class="chest-reveal tier-${index}${progress.reduced?" no-motion":""}"><div class="chest-drawing" aria-hidden="true"><div class="chest-light"></div><div class="chest-lid"></div><div class="chest-base"><i></i></div></div><p>Rewards added to your collection</p><div class="chest-reward-grid">${items.map((r,i)=>`<div class="chest-reward" style="--reveal-delay:${850+i*420}ms"><span>${r.icon}</span><b>${r.name}</b><strong>×${r.count.toLocaleString("en-US")}</strong></div>`).join("")}</div><button id="chest-skip" class="secondary">Show all</button><button class="primary" id="chest-back">CONTINUE</button></div>`);
- $("#chest-skip").onclick=()=>{$(".chest-reveal").classList.add("no-motion");$("#chest-skip").hidden=true;};
- $("#chest-back").onclick=back;
+ dialog(c.name,`<div class="chest-reveal custom-chest tier-${index}"><button id="chest-toggle" class="chest-art-stage" aria-label="Open ${c.name}"><span class="chest-aura"></span><img class="chest-closed-art" src="${uiSrc(c.art)}" alt="${c.name}"/><img class="chest-open-art" src="${uiSrc(c.art+"-open")}" alt="Opened ${c.name}"/></button><p id="chest-caption">Opening chest…</p><div class="chest-reward-grid" aria-label="Guaranteed rewards">${items.map((r,i)=>`<div class="chest-reward" style="--reveal-delay:${i*210}ms"><span>${r.icon}</span><b>${r.name}</b><strong>×${r.count.toLocaleString("en-US")}</strong></div>`).join("")}</div><button id="chest-skip" class="secondary">Show all</button><button class="primary" id="chest-back">CONTINUE</button></div>`);
+ const reveal=$(".custom-chest"),stage=$("#chest-toggle"),skip=$("#chest-skip"),caption=$("#chest-caption");
+ const reduced=progress.reduced||matchMedia("(prefers-reduced-motion: reduce)").matches;
+ let started=false,opened=false,timer=0;
+ const complete=(instant=false)=>{
+   if(opened||!reveal.isConnected||!modal.open)return;
+   opened=true;clearTimeout(timer);reveal.classList.remove("is-opening");reveal.classList.add("is-open");if(instant||reduced)reveal.classList.add("no-motion");
+   caption.textContent="Rewards added to your collection";skip.hidden=true;stage.setAttribute("aria-label","Opened "+c.name);
+   requestAnimationFrame(()=>{if(reveal.isConnected&&modal.open)flyReward("coin",c.coins,progress.reduced,stage);});
+ };
+ const begin=()=>{if(started||opened||!reveal.isConnected||!modal.open)return;started=true;reveal.classList.add("is-opening");if(reduced)complete(true);else timer=window.setTimeout(()=>complete(),820);};
+ stage.onclick=begin;skip.onclick=()=>complete(true);$("#chest-back").onclick=()=>{clearTimeout(timer);back();};
+ // The buy/claim click initiates the animation. Decode both frames first to avoid a blank swap.
+ const images=Array.from(stage.querySelectorAll("img"));
+ void Promise.all(images.map(img=>img.decode().catch(()=>{}))).then(begin);
+ window.setTimeout(begin,1400);
 }
 
 const coinOffers=[{gems:5,coins:250},{gems:15,coins:800},{gems:30,coins:1800}];
@@ -243,22 +259,35 @@ function spendGems(n:number){if((progress.gems??0)<n)return false;progress.gems=
 function grantGems(id:string,n:number){const claims=progress.gemClaims??=[];if(claims.includes(id))return;claims.push(id);progress.gems=(progress.gems??0)+n;save();refreshWallet();}
 
 function ownedAids(){return progress.powerUps ??= {nectar:0,fan:0,shield:0};}
-function refreshWallet(){updateProfileSummary();const balance = $("#coin-balance");balance.textContent=(progress.coins??0).toLocaleString("en-US"); $("#gem-balance").textContent=(progress.gems??0).toLocaleString("en-US");$("#hammer-balance").textContent=(progress.hammers??0).toLocaleString("en-US"); const earned = $("#session-coins");earned.textContent="+"+sessionCoins+" Coin";}
+const walletKeys:Currency[]=["coin","gem","hammer"];
+function walletAmounts():Record<Currency,number>{return {coin:progress.coins??0,gem:progress.gems??0,hammer:progress.hammers??0};}
+let displayedWallet=walletAmounts();
+function walletMarkup(inDialog=false){const values=walletAmounts();return walletKeys.map(k=>`<span class="wallet-token" data-wallet-target="${k}"${inDialog?' data-dialog-wallet=""':""}>${uiIcon(k)}<strong ${inDialog?`data-wallet-value="${k}"`:`id="${k}-balance"`}>${values[k].toLocaleString("en-US")}</strong></span>`).join("");}
+function refreshWallet(animate=true){
+ updateProfileSummary();const next=walletAmounts(),previous=displayedWallet;displayedWallet=next;
+ for(const key of walletKeys){
+  $(`#${key}-balance`).textContent=next[key].toLocaleString("en-US");
+  document.querySelectorAll<HTMLElement>(`[data-wallet-value="${key}"]`).forEach(el=>el.textContent=next[key].toLocaleString("en-US"));
+  const gain=next[key]-previous[key];if(animate&&gain>0)requestAnimationFrame(()=>flyReward(key,gain,progress.reduced));
+ }
+ $("#session-coins").textContent="+"+sessionCoins+" Coin";
+}
 function earnCoins(amount:number){progress.lifetimeCoins=(progress.lifetimeCoins??0)+amount;progress.coins=(progress.coins??0)+amount;sessionCoins+=amount;save();refreshWallet();}
 type ShopTab="items"|"chests"|"coins"|"gems";
 function openShop(tab:ShopTab="items"){
   if(state!=="home")return;
+  if(tab==="chests")chestOffers.forEach(c=>warmChest(c.art));
   const tabs=(["items","chests","coins","gems"] as ShopTab[]).map(t=>`<button data-store-tab="${t}" class="${tab===t?"selected":""}">${t.toUpperCase()}</button>`).join("");
   let body="";
   if(tab==="items")body=(Object.keys(aids) as Aid[]).map(kind=>`<div class="shop-item"><span class="shop-icon">${aids[kind].icon}</span><div><b>${aids[kind].label}</b><small>${aids[kind].description}</small><small>Owned: ${ownedAids()[kind]}</small></div><button data-buy-aid="${kind}" ${(progress.coins??0)<aidPrices[kind]?"disabled":""}>🪙 ${aidPrices[kind]}</button></div>`).join("");
-  if(tab==="chests")body=chestOffers.map((c,i)=>`<div class="shop-item"><span class="shop-icon chest-icon">${c.icon}</span><div><b>${c.name}</b><small>Guaranteed: ${c.coins} Coin + ${c.stock} of each power-up · ${c.bugs.map(b=>b.count+" "+b.name).join(" + ")}</small></div><button data-chest="${i}" ${(progress.gems??0)<c.price?"disabled":""}>💎 ${c.price}</button></div>`).join("");
+  if(tab==="chests")body=chestOffers.map((c,i)=>`<div class="shop-item chest-shop-item"><span class="shop-icon chest-icon"><img src="${uiSrc(c.art)}" alt="${c.name}"/></span><div><b>${c.name}</b><small>Guaranteed: ${c.coins} Coin + ${c.stock} of each power-up · ${c.bugs.map(b=>b.count+" "+b.name).join(" + ")}</small></div><button data-chest="${i}" ${(progress.gems??0)<c.price?"disabled":""}>${uiIcon("gem")} ${c.price} · OPEN</button></div>`).join("");
   if(tab==="coins")body=coinOffers.map((c,i)=>`<div class="shop-item"><span class="shop-icon">🪙</span><div><b>${c.coins} Coins</b><small>Fixed exchange</small></div><button data-exchange="${i}" ${(progress.gems??0)<c.gems?"disabled":""}>💎 ${c.gems}</button></div>`).join("");
   if(tab==="gems")body='<p class="store-note">Prototype price display only. No payments or real-money purchases enabled. Earn gems through achievements.</p>'+gemPacks.map(c=>`<div class="shop-item"><span class="shop-icon">💎</span><div><b>${c.gems} Gems</b><small>Concept pack · not for sale</small></div><button disabled>${c.price}</button></div>`).join("");
   dialog("GIMIY STORE", `<div class="shop-wallet">🪙 <strong>${progress.coins??0}</strong>　💎 <strong>${progress.gems??0}</strong></div><div class="store-tabs">${tabs}</div><div class="shop-items">${body}</div><button id="shop-back" class="secondary">MAIN MENU</button>`);
   modal.querySelectorAll<HTMLButtonElement>("[data-store-tab]").forEach(b=>b.onclick=()=>openShop(b.dataset.storeTab as ShopTab));
   modal.querySelectorAll<HTMLButtonElement>("[data-buy-aid]").forEach(b=>b.onclick=()=>{const kind=b.dataset.buyAid as Aid;const price=aidPrices[kind];if((progress.coins??0)<price)return;progress.coins=(progress.coins??0)-price;ownedAids()[kind]++;save();refreshWallet();openShop(tab);});
   modal.querySelectorAll<HTMLButtonElement>("[data-exchange]").forEach(b=>b.onclick=()=>{const c=coinOffers[Number(b.dataset.exchange)];if(!c||!spendGems(c.gems))return;progress.coins=(progress.coins??0)+c.coins;save();refreshWallet();openShop(tab);});
-  modal.querySelectorAll<HTMLButtonElement>("[data-chest]").forEach(b=>b.onclick=()=>{const i=Number(b.dataset.chest),c=chestOffers[i];if(!c||!spendGems(c.price))return;grantChest(i);save();refreshWallet();revealChest(i,()=>openShop("chests"));});
+  modal.querySelectorAll<HTMLButtonElement>("[data-chest]").forEach(b=>b.onclick=()=>{const i=Number(b.dataset.chest),c=chestOffers[i];if(!c||!spendGems(c.price))return;grantChest(i);save();refreshWallet(false);revealChest(i,()=>openShop("chests"));});
   $("#shop-back").onclick=()=>modal.close();
 }
 let nextLightning = Infinity;
@@ -277,9 +306,9 @@ type Aid = "nectar" | "fan" | "shield";
 let weather: Weather = "clear", weatherUntil = 0, nextWeather = 22;
 let shieldUntil = 0;
 const aids: Record<Aid, { label: string; icon: string; description: string }> = {
-  nectar: {label:"Dream Fruit",icon:"🍓",description:"+18 Sleep"},
-  fan: {label:"Leaf Fan",icon:"🍃",description:"Usir semua gangguan"},
-  shield: {label:"Silent Bubble",icon:"🫧",description:"Lindungi dari gangguan 8 detik"},
+  nectar: {label:"Dream Fruit",icon:uiIcon("dream-fruit"),description:"+18 Sleep"},
+  fan: {label:"Leaf Fan",icon:uiIcon("leaf-fan"),description:"Usir semua gangguan"},
+  shield: {label:"Silent Bubble",icon:uiIcon("bubble"),description:"Lindungi dari gangguan 8 detik"},
 };
 function resetEvents() {
   weather = "clear"; weatherUntil = 0; nextWeather = 22*MAP_TRAITS[progress.selectedMap??"forest"].weatherInterval;
@@ -318,7 +347,7 @@ function activateAid(kind: Aid) {
   if (state !== "playing" || loadoutRemaining[kind]<=0 || aidStock[kind]+ownedAids()[kind] <= 0) return;
   if (kind === "nectar" && run.sleep >= 100) { toast("Sleep Meter sudah penuh."); return; }
   loadoutRemaining[kind]--;if(aidStock[kind]>0) aidStock[kind]--; else {ownedAids()[kind]--;save();} renderAidSlot();
-  if (kind === "nectar") {healSleep(18);const fx=$("#fruit-fx");fx.innerHTML='<span class="fruit-pop">🍓</span>'+Array.from({length:10},(_,i)=>`<i style="--angle:${i*36}deg;--delay:${i*35}ms">✦</i>`).join("");const fill=$("#sleep-fill");fill.classList.remove("healing");void fill.offsetWidth;fill.classList.add("healing");}
+  if (kind === "nectar") {healSleep(18);const fx=$("#fruit-fx");fx.innerHTML='<span class="fruit-pop">'+uiIcon("dream-fruit")+'</span>'+Array.from({length:10},(_,i)=>`<i style="--angle:${i*36}deg;--delay:${i*35}ms">✦</i>`).join("");const fill=$("#sleep-fill");fill.classList.remove("healing");void fill.offsetWidth;fill.classList.add("healing");}
   if (kind === "fan") { const fx=$("#fan-fx");fx.innerHTML=Array.from({length:7},(_,i)=>`<i style="--row:${15+i*11}%;--delay:${i*42}ms"></i>`).join("");for(const e of [...entities]) if (isDisturbance(e.type) || e.type === "cricket") { const ghost=e.el.cloneNode(true) as HTMLElement;ghost.classList.add("fan-swept");fx.append(ghost);remove(e);cleared++;progress.totalCleared=(progress.totalCleared??0)+1;rewardBug(e.type,3,50);ghost.addEventListener("animationend",()=>ghost.remove(),{once:true}); } noise = Math.max(0,noise-30); }
   if (kind === "shield") {shieldUntil = run.seconds+8;$("#shield-fx").hidden=false;}
   toast(aids[kind].label+" · "+aids[kind].description); tone(660); updateEvents(); updateHUD();
@@ -342,16 +371,19 @@ const format = (t: number) => {
 $("#app").innerHTML = `<main id="shell">
  <div id="stage"><div class="forest-art"></div><img id="home-bed-layer" class="home-scene-layer" alt=""/><div class="mist"></div><div id="fireflies" aria-hidden="true">${Array.from({ length: 16 }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--y:${(i * 23) % 90}%;--delay:${i * 0.4}s"></i>`).join("")}</div><div id="character-anchor"><div class="gimmy-shadow"></div><canvas id="gimmy" aria-label="Gimmy si tarsius kecil"></canvas><div class="zzz" aria-hidden="true">z<span>z</span><small>z</small></div></div><img id="home-bed-foreground" class="home-scene-layer" alt=""/><div id="objects"></div><div id="power-effects" aria-hidden="true"><div id="shield-fx" hidden></div><div id="fan-fx"></div><div id="fruit-fx"></div></div><div id="weather-effects" data-weather="clear" aria-hidden="true"><div class="rain-lines"></div><div class="wind-lines"></div></div><img id="home-global-foreground" class="home-scene-layer" src="${rootAsset("Asset2_0000s_0000_Foreground.webp")}" alt=""/></div>
  <div class="edge-shade"></div>
- <header><a href="#" class="wordmark" aria-label="Beranda Gimmy">GIMMY<span>THE LITTLE TARSIUS</span></a><div id="coin-wallet" aria-label="Gold Coins">🪙 <strong id="coin-balance">0</strong>　💎 <strong id="gem-balance">0</strong>　🔨 <strong id="hammer-balance">0</strong></div><button id="settings" class="art-button" aria-label="Pengaturan"><img src="${asset("settings")}" alt=""/></button></header>
- <button id="profile" aria-label="Buka profil pemain"><img class="profile-frame" src="${asset("level")}" alt=""/><img id="profile-avatar" class="profile-avatar" src="${base}gimmy/character/Sleep%2001-Eat000.png" alt=""/><div><h2 id="profile-name">Gimiy</h2><strong id="level"></strong><small id="xp"></small><small id="profile-collections"></small><div class="xp-track"><i id="xpbar"></i></div></div></button>
+ <header><a href="#" class="wordmark" aria-label="Beranda Gimmy">GIMMY<span>THE LITTLE TARSIUS</span></a><div id="coin-wallet" aria-label="Coin, Gem, Hammer">${walletMarkup()}</div><button id="settings" class="art-button" aria-label="Pengaturan"><img src="${asset("settings")}" alt=""/></button></header>
+ <button id="profile" aria-label="Buka profil pemain"><img class="profile-frame" src="${asset("level")}" alt=""/><img id="profile-avatar" class="profile-avatar" src="${base}gimmy/character/Sleep%2001-Eat000.png" alt=""/><div><h2 id="profile-name">Gimiy</h2><strong id="level"></strong><small class="xp-display">${uiIcon("xp")}<span id="xp"></span></small><small id="profile-collections"></small><div class="xp-track"><i id="xpbar"></i></div></div></button>
  <button id="map-select" class="map-badge" aria-label="Forest, peta aktif"><img src="${asset("forest-card")}" alt=""/><span>Forest <small>AKTIF</small></span></button>
  <section id="home"><img class="logo" src="${base}gimmy/logo.webp" alt="Gimmy : The Little Tarsius"/><div class="home-copy"><h1>Jaga mimpi kecilnya.</h1><p>Redakan riuh hutan. Bertahan selama mungkin.</p><button id="play" class="art-button" aria-label="Play" disabled><img src="${asset("play")}" alt="Play"/></button><small id="load-note" role="status">Menyiapkan Gimmy…</small><button id="level-choice" class="text-button">Pilih tantangan</button></div></section>
  <section id="hud" hidden><div class="chain-stack"><div id="run-points"><span>✦ Poin tersimpan</span><strong>0</strong><small id="earned">+0 sesi ini</small><small id="session-coins">+0 Coin</small></div></div>
  <div id="event-hud"><span id="weather-status" hidden></span><span id="aid-status" hidden></span></div><div id="aid-toolbar" aria-label="Power-up bawaan"><button data-use-aid="nectar" aria-label="Gunakan Dream Fruit"></button><button data-use-aid="fan" aria-label="Gunakan Leaf Fan"></button><button data-use-aid="shield" aria-label="Gunakan Silent Bubble"></button></div><button id="pause" class="round-button" aria-label="Jeda permainan">Ⅱ</button><div id="hint" role="status"></div><button id="branch" hidden>♧ Ketuk ranting <small>Alihkan katak</small></button><div class="sleep-panel"><div><span>☾ SLEEP METER</span><strong id="sleep-label">Cozy</strong></div><div class="sleep-track" role="progressbar" aria-label="Sleep Meter" aria-valuemin="0" aria-valuemax="100"><i id="sleep-fill"></i></div><small><span id="sleep-number">80</span> / 100 <span id="risk">Jaga mimpinya selama mungkin</span></small></div></section>
- <aside id="mission-panel" aria-label="Misi"><h3>MISSIONS</h3><div id="mission-list"></div></aside><button id="shop-open" class="shop-entry">🛒 SHOP</button><button id="inventory-open" class="inventory-entry">🎒 INVENTORY</button><button id="night-open" class="night-entry">🌙 NIGHT ADVENTURE</button><button id="achievement-open" class="achievement-entry">🏆 ACHIEVEMENTS</button><nav id="home-nav"><button id="book" class="art-button collection-entry" aria-label="Bug Guide"><img src="${base}gimmy/collection-ui/Bug Guide2.webp" alt="Bug Guide"/></button><button id="my-bed" class="art-button collection-entry" aria-label="Bed Upgrade"><img src="${base}gimmy/collection-ui/Bed Upgrade.webp" alt="Bed Upgrade"/></button><button id="skins" class="art-button collection-entry" aria-label="Skins Collection"><img src="${base}gimmy/collection-ui/Collection.webp" alt="Skins Collection"/></button><button id="how" class="art-button" aria-label="Cara bermain"><img src="${asset("info")}" alt="Info"/></button></nav>
+ <aside id="mission-panel" aria-label="Misi"><h3>MISSIONS</h3><div id="mission-list"></div></aside><div id="custom-home-menu"><button id="shop-open" class="shop-entry" aria-label="Shop">${uiIcon("shop")}<span>SHOP</span></button><button id="inventory-open" class="inventory-entry" aria-label="Inventory">${uiIcon("inventory")}<span>INVENTORY</span></button><button id="night-open" class="night-entry" aria-label="Night Adventure">${uiIcon("night-adventure")}<span>NIGHT ADVENTURE</span></button><button id="achievement-open" class="achievement-entry" aria-label="Achievements">${uiIcon("achievement")}<span>ACHIEVEMENTS</span></button></div><nav id="home-nav"><button id="book" class="art-button collection-entry" aria-label="Bug Guide"><img src="${base}gimmy/collection-ui/Bug Guide2.webp" alt="Bug Guide"/></button><button id="my-bed" class="art-button collection-entry" aria-label="Bed Upgrade"><img src="${base}gimmy/collection-ui/Bed Upgrade.webp" alt="Bed Upgrade"/></button><button id="skins" class="art-button collection-entry" aria-label="Skins Collection"><img src="${base}gimmy/collection-ui/Collection.webp" alt="Skins Collection"/></button><button id="how" class="art-button" aria-label="Cara bermain"><img src="${asset("info")}" alt="Info"/></button></nav>
  <div id="ready-cue" hidden aria-live="polite"></div><footer><span>GIMMY · SLEEP CHALLENGE</span><span id="best"></span></footer>
  </main><div id="toast" role="status"></div><dialog id="dialog" aria-labelledby="dialog-title"></dialog>`;
 const modal = $<HTMLDialogElement>("#dialog");
+// Warm up the next chest frame after the main UI is available; do not block gameplay.
+const warmChests=new Map<string,HTMLImageElement>();
+function warmChest(art:string){for(const name of [art,art+"-open"]){if(warmChests.has(name))continue;const img=new Image();img.src=uiSrc(name);warmChests.set(name,img);}}
 let toastTimer = 0;
 function toast(message: string) {
   $("#toast").textContent = message;
@@ -441,6 +473,8 @@ function bank(_points: number, milestone: number) {
 }
 function dialog(title: string, body: string) {
   modal.innerHTML = `<button class="close round-button" aria-label="Tutup">×</button><span class="eyebrow">GIMMY · THE LITTLE TARSIUS</span><h2 id="dialog-title">${title}</h2>${body}`;
+  paintCurrency(modal);
+  if(!modal.classList.contains("night-dialog")){const wallet=document.createElement("div");wallet.className="dialog-wallet";wallet.innerHTML=walletMarkup(true);modal.querySelector("#dialog-title")?.after(wallet);}
   modal.querySelector(".close")!.addEventListener("click", () => modal.close());
   if (!modal.open) modal.showModal();
 }
@@ -717,6 +751,7 @@ function start(level = selected) {
   document.body.classList.add("in-game");
   $("#home").hidden = true;
   $("#home-nav").hidden = true;
+  $("#custom-home-menu").hidden=true;
   $("#shop-open").hidden = true;
   $("#inventory-open").hidden=true;$("#night-open").hidden=true;$("#achievement-open").hidden=true;
   $("#mission-panel").hidden=true;
@@ -741,6 +776,7 @@ function home() {
   $("#ready-cue").hidden = true;
   $("#home").hidden = false;
   $("#home-nav").hidden = false;
+  $("#custom-home-menu").hidden=false;
   $("#shop-open").hidden = false;
   $("#inventory-open").hidden=false;$("#night-open").hidden=false;$("#achievement-open").hidden=false;
   $("#mission-panel").hidden=false;

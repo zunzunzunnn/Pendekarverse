@@ -1666,3 +1666,54 @@ dialog.collection-dialog{
 #weather-effects[data-weather="rain"] .rain-lines,#weather-effects[data-weather="thunder"] .rain-lines,#weather-effects[data-weather="wind"] .wind-lines{opacity:.32}
 
 .achievement-entry{position:absolute;right:3%;top:70%;z-index:8;background:#304c3d;color:#ffdf91;border:1px solid #bba16f;border-radius:9px;padding:8px;font-size:11px}.achievement-entry[hidden]{display:none}.achievement-list{display:grid;gap:7px;margin:10px 0}.achievement-row{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:9px;align-items:center;background:#304c3d;padding:9px;border-radius:9px}.achievement-row>span{font-size:24px}.achievement-row>div{display:grid;gap:4px}.achievement-row small{font-size:11px;color:#d7e1c7}.achievement-row button{background:#e7c486;color:#233a30;border:0;border-radius:8px;padding:8px;font-size:11px}.achievement-row button:disabled{opacity:.5}.expression-preview canvas{width:100%;max-height:52dvh;object-fit:contain}.expression-preview{text-align:center}.expression-locked{opacity:.52}.collection-dialog .bed-card-grid button.locked-bed img{filter:grayscale(1) brightness(.65)}@media(max-height:450px){.achievement-entry{top:66%;font-size:10px;padding:6px}}
+
+/* Official Gimiy UI artwork: original PNGs, no changes to world or character layers. */
+.custom-icon{display:inline-block;width:1.5em;height:1.5em;object-fit:contain;vertical-align:middle;flex-shrink:0;pointer-events:none}
+.inline-currency{width:1.4em;height:1.4em}
+#coin-wallet{position:absolute;top:16px;right:12%;left:auto;width:auto;max-width:48%;z-index:15;margin:0;display:flex;align-items:center;justify-content:center;gap:clamp(5px,1vw,13px);padding:4px 9px;border-radius:18px;background:#192e26e8;font-size:clamp(11px,1.55vw,18px)}
+.wallet-token{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:0;white-space:nowrap;color:#ffe9b8;font-variant-numeric:tabular-nums;transform-origin:50% 50%}
+.wallet-token .custom-icon{width:clamp(24px,3vw,43px);height:clamp(24px,3vw,43px)}
+.wallet-token strong{font-size:inherit;line-height:1.15}
+#profile .xp-display{display:flex;align-items:center;gap:3px;line-height:1.1}
+#profile .xp-display img{width:16px;height:16px}
+#custom-home-menu{position:absolute;right:3%;top:33%;z-index:12;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(5px,1vw,13px);width:clamp(128px,18vw,234px)}
+#custom-home-menu[hidden]{display:none}
+#custom-home-menu button{position:static;inset:auto;min-width:0;display:grid;justify-items:center;gap:3px;padding:0;background:transparent;border:0;color:#fff1bd;cursor:pointer;font:inherit;text-shadow:0 2px 4px #081c14;filter:drop-shadow(0 3px 4px #0006);transition:transform .16s}
+#custom-home-menu button[hidden]{display:none}
+#custom-home-menu button:hover{transform:translateY(-2px) scale(1.04)}
+#custom-home-menu button:active{transform:scale(.94)}
+#custom-home-menu .custom-icon{width:min(100%,86px);height:auto;aspect-ratio:1}
+#custom-home-menu button span{font-size:clamp(8px,1vw,12px);line-height:1.1;text-align:center;font-weight:bold}
+#aid-toolbar button .custom-icon{width:clamp(35px,5.2vw,62px);height:clamp(35px,5.2vw,62px)}
+#aid-toolbar button span{display:flex;justify-content:center}
+.shop-icon .custom-icon,.shop-icon>img{width:100%;height:100%;object-fit:contain;display:block}
+.shop-item .shop-icon{width:46px;height:46px}
+.shop-item.chest-shop-item{grid-template-columns:minmax(65px,100px) minmax(0,1fr) auto;gap:10px}
+.chest-shop-item .chest-icon{width:100%;height:90px}
+.shop-item button .custom-icon{width:1.4em;height:1.4em}
+.fruit-pop .custom-icon{width:66px;height:66px}
+.dialog-wallet{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin:0 0 10px;padding:5px 8px;background:#152c25a0;border-radius:11px;color:#ffe4a0;font-size:13px}
+.dialog-wallet .custom-icon{width:27px;height:27px}
+.chest-art-stage{display:block;position:relative;width:min(230px,58vw);height:clamp(108px,34dvh,260px);margin:0 auto;padding:0;border:0;background:none;cursor:pointer;transform-origin:50% 85%;isolation:isolate}
+.chest-art-stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 8px 10px #080d1260)}
+.chest-open-art{opacity:0}
+.chest-aura{position:absolute;inset:-12%;background:radial-gradient(ellipse,#ffe39c88 0%,#ffc75a3a 35%,transparent 72%);opacity:0;z-index:-1;pointer-events:none}
+.custom-chest .chest-reward{animation:none;opacity:0;visibility:hidden}
+.custom-chest.is-opening .chest-art-stage{animation:customChestSquash .82s both}
+.custom-chest.is-opening .chest-aura{animation:customChestGlow .82s ease-out both}
+.custom-chest.is-open .chest-closed-art{opacity:0}
+.custom-chest.is-open .chest-open-art{opacity:1;animation:customChestOpen .42s ease-out both}
+.custom-chest.is-open .chest-aura{animation:customChestAfter .6s ease-out both}
+.custom-chest.is-open .chest-reward{visibility:visible;animation:rewardPop .36s var(--reveal-delay) both ease-out}
+.custom-chest .chest-reward .custom-icon{width:32px;height:32px}
+.custom-chest.no-motion .chest-reward{opacity:1;visibility:visible;animation:none}
+.custom-chest.no-motion .chest-open-art,.custom-chest.no-motion .chest-aura{animation:none}
+.custom-chest #chest-caption{margin:2px 0;font-size:12px}
+@keyframes customChestSquash{0%{transform:scale(1)}20%{transform:scale(1.14,.79)}42%{transform:translateY(-9px) scale(.88,1.17)}64%{transform:scale(1.08,.91)}82%{transform:scale(.95,1.06)}100%{transform:scale(1)}}
+@keyframes customChestGlow{0%,15%{opacity:0;transform:scale(.7)}75%{opacity:.8;transform:scale(1.17)}100%{opacity:.55;transform:scale(1.3)}}
+@keyframes customChestAfter{0%{opacity:.65;transform:scale(1.1)}100%{opacity:0;transform:scale(1.4)}}
+@keyframes customChestOpen{0%{transform:scale(.9,1.06)}55%{transform:scale(1.06,.96)}100%{transform:scale(1)}}
+.currency-fx,.currency-fx:popover-open{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;background:transparent!important;box-shadow:none!important;border:0!important;overflow:visible!important;pointer-events:none!important;z-index:9999}
+.reward-fly{position:absolute;object-fit:contain;pointer-events:none;filter:drop-shadow(0 2px 4px #0005);will-change:transform,opacity}
+@media(max-height:500px) and (orientation:landscape){#coin-wallet{top:4px;right:25%;max-width:42%;padding:2px 7px;gap:6px}.wallet-token .custom-icon{width:25px;height:25px}#custom-home-menu{top:29%;right:2%;width:clamp(116px,18vw,166px);gap:5px}#custom-home-menu .custom-icon{max-height:58px;max-width:58px}#custom-home-menu button span{font-size:8px}#aid-toolbar button .custom-icon{width:32px;height:32px}.custom-chest .chest-reward-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.dialog-wallet{margin-bottom:4px;padding:2px 4px;font-size:11px}.dialog-wallet .custom-icon{width:21px;height:21px}}
+@media(prefers-reduced-motion:reduce){#custom-home-menu button,.custom-chest .chest-art-stage,.custom-chest .chest-aura,.custom-chest .chest-open-art,.custom-chest .chest-reward{transition:none!important;animation-duration:.01ms!important;animation-delay:0ms!important}}

@@ -33,6 +33,7 @@ export function hammerUpgrade(level:number,coins:number,hammers:number,coinCost:
 type Options={level:number;bonusClaimed:boolean;onFinish:(found:boolean)=>void;onRetry:()=>void};
 export function mountNight(canvas:HTMLCanvasElement,status:HTMLElement,opts:Options){
  const ctx=canvas.getContext("2d");if(!ctx)return ()=>{};
+ const hammerArt=new Image();hammerArt.src=import.meta.env.BASE_URL+"gimmy/custom-ui/hammer.png";
  const data=nightLevel(opts.level),W=VIEW_WIDTH,H=VIEW_HEIGHT,R=CLING_RADIUS,G=JUMP_GRAVITY,branches=data.branches;
  canvas.width=W;canvas.height=H;
  let x=branches[0].x+branches[0].w/2+R,y=branches[0].y,vx=0,vy=0,landed=0,checkpoint=0,side=1,offsetY=0,flight=false,launchFrom=-1,departed=false,aim:{dx:number;dy:number}|null=null,origin:{x:number;y:number}|null=null,pointer=-1,found=false,lives=3,elapsed=0,onBranch=0,finished=false,raf=0,last=performance.now(),camera=0;
@@ -78,7 +79,7 @@ export function mountNight(canvas:HTMLCanvasElement,status:HTMLElement,opts:Opti
  // Fireflies guide the route, without adding another collectible.
  for(let i=0;i<branches.length-1;i++){const a=branches[i],b=branches[i+1];if(b.x<camera||a.x>camera+W)continue;for(let j=1;j<=3;j++){const t=j/4,xx=a.x+(b.x-a.x)*t+Math.sin(elapsed*1.7+j+i)*9,yy=195+Math.sin(elapsed*1.6+j*1.4+i)*12;circle(xx,yy,8,"#d9eb8a22");circle(xx,yy,2.8,"#e6f5a4");}}
  for(const h of data.hazards){const p=hazardPosition(h,elapsed);if(p.x<camera-55||p.x>camera+W+55)continue;if(h.kind==="owl"||h.kind==="bat"){const wing=Math.sin(elapsed*(h.kind==="bat"?12:7)+h.phase)*9;c.fillStyle=h.kind==="owl"?"#927b69":"#6f698e";c.beginPath();c.ellipse(p.x-17,p.y+wing,18,8,wing*.04,0,Math.PI*2);c.ellipse(p.x+17,p.y+wing,18,8,-wing*.04,0,Math.PI*2);c.fill();circle(p.x,p.y,14,h.kind==="owl"?"#9e856f":"#625a82");for(const dx of [-6,6]){circle(p.x+dx,p.y-4,5,"#f5df9e");circle(p.x+dx,p.y-4,2.5,"#2c2635");}}else{c.font="30px sans-serif";c.textAlign="center";c.fillText(h.kind==="web"?"🕸️":"🌵",p.x,p.y+9);}}
- if(!found&&!opts.bonusClaimed){circle(data.hammer.x,data.hammer.y,27,"#f1d38c45");c.font="34px sans-serif";c.textAlign="center";c.fillText("🔨",data.hammer.x,data.hammer.y+11);}
+ if(!found&&!opts.bonusClaimed){circle(data.hammer.x,data.hammer.y,27,"#f1d38c45");if(hammerArt.complete&&hammerArt.naturalWidth)c.drawImage(hammerArt,data.hammer.x-23,data.hammer.y-23,46,46);else{c.font="34px sans-serif";c.textAlign="center";c.fillText("🔨",data.hammer.x,data.hammer.y+11);}}
  const end=branches[branches.length-1];circle(end.x,end.y,25,"#302d2d");c.strokeStyle="#d7b578";c.lineWidth=4;c.beginPath();c.ellipse(end.x,end.y,25,31,0,0,Math.PI*2);c.stroke();c.fillStyle="#f5dfa8";c.font="bold 15px sans-serif";c.textAlign="center";c.fillText("HOME · FINISH",end.x,end.y-45);
  if(aim&&!flight){const v=launchVector(aim.dx,aim.dy);for(let i=1;i<30;i++){const t=i*.055,px=x+v.x*t,py=y+v.y*t+.5*G*t*t;if(py>H||py<0||px<camera||px>camera+W)break;circle(px,py,3,"#fff0bc");}const len=Math.hypot(aim.dx,aim.dy),factor=len>120?120/len:1;line(x,y,x-aim.dx*factor,y-aim.dy*factor,2,"#f7d59d");}
  // Placeholder character hugs the side of the trunk; rotate during flight.
