@@ -412,7 +412,7 @@ function tone(freq = 440) {
   } catch {}
 }
 function profileAvatarSrc(index:number){
-  return index===0?base+"gimmy/character/Sleep%2001-Eat000.png":base+"gimmy/skins/"+SKIN_CARDS[index-1][1];
+  return index===0?base+"gimmy/character/Sleep%2001-Eat000.png":base+"gimmy/ui/avatar/"+["tarsius-merah","sakura","biru-langit","petualang","malam","kakek-tarsius","hijau","kuning","galaxy","nusantara"][index-1]+".png";
 }
 function profileStats(){return {skins:SKIN_CARDS.filter(([,file])=>skinsOwned().includes(file)).length,bugs:bugKeys.filter(k=>bugCount(k)>0).length};}
 function updateProfileSummary(){
