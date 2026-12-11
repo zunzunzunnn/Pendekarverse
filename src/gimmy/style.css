@@ -1730,3 +1730,6 @@ dialog.collection-dialog{
 #custom-home-menu button span{font-size:clamp(8px,1vw,11px);line-height:1.05;text-align:center;align-self:start}
 @media(max-height:500px) and (orientation:landscape){#custom-home-menu{--menu-icon-size:clamp(25px,9svh,44px);right:2%;top:51%;width:86px;gap:2px}#custom-home-menu button,#custom-home-menu #shop-open:not([hidden]){height:calc(var(--menu-icon-size) + 14px);grid-template-rows:var(--menu-icon-size) 12px;gap:2px}#custom-home-menu button span{font-size:8px}.shop-item.currency-pack{min-height:78px}.shop-item.currency-pack .pack-art{height:72px}}
 #custom-home-menu button[hidden]{display:none}
+
+/* Sleep HUD and square avatar */
+.sleep-panel{padding-left:clamp(60px,9vw,92px)!important}#sleep-face{position:absolute;left:7px;top:50%;transform:translateY(-50%);width:clamp(48px,7vw,76px);height:clamp(48px,7vw,76px);object-fit:contain;pointer-events:none}.sleep-track i,.sleep-track i.danger{background:linear-gradient(90deg,#7652cf,#c18cff)}#profile>img.profile-avatar,.player-profile-top>img,.avatar-choice img{border-radius:20%!important}
