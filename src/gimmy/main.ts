@@ -240,7 +240,7 @@ function rewardPopup(title:string,art:string,detail:string,back?:()=>void){
  p.addEventListener("close",()=>{p.remove();back?.();},{once:true});p.showModal();
 }
 function revealChest(index:number,back:()=>void){
- const c=chestOffers[index];const items:RevealItem[]=[{icon:uiIcon("coin"),name:"Coin",count:c.coins},...(Object.keys(aids) as Aid[]).map(k=>({icon:aids[k].icon,name:aids[k].label,count:c.stock,owned:ownedAids()[k]})),...c.bugs.map(b=>({...b,icon:`<img src="${base}gimmy/bug-cards/${BUG_CARDS[bugKeys.indexOf(b.key)]?.[1]}" alt=""/>`,owned:bugCount(b.key)}))];
+ const c=chestOffers[index];const items:RevealItem[]=[{icon:uiIcon("coin"),name:"Coin",count:c.coins},...(Object.keys(aids) as Aid[]).map(k=>({icon:aids[k].icon,name:aids[k].label,count:c.stock,owned:ownedAids()[k]})),...c.bugs.map(b=>({...b,icon:`<img src="${base}gimmy/bug-cards/${BUG_CARDS[bugKeys.findIndex(key=>key===b.key)]?.[1]}" alt=""/>`,owned:bugCount(b.key)}))];
  modal.classList.remove("collection-dialog");
  dialog(c.name,`<div class="chest-reveal custom-chest tier-${index}"><button id="chest-toggle" class="chest-art-stage" aria-label="Click to open"><span class="chest-aura"></span><img class="chest-closed-art" src="${uiSrc(c.art)}" alt="${c.name}"/><img class="chest-open-art" src="${uiSrc(c.art+"-open")}" alt="Opened ${c.name}"/></button><button class="primary" id="chest-next">CLICK TO OPEN</button><div id="chest-reward-content"></div></div>`);
  const reveal=$(".custom-chest"),stage=$<HTMLButtonElement>("#chest-toggle"),next=$<HTMLButtonElement>("#chest-next"),content=$("#chest-reward-content");
