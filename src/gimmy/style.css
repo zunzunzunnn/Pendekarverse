@@ -1793,3 +1793,25 @@ dialog.collection-dialog{
 .collection-dialog .bed-card-grid button[data-bed]{min-width:0;width:100%;}
 #shield-fx:not([hidden]){background: url("/Pendekarverse/gimmy/custom-ui/bubble-effect.png") center/contain no-repeat;border:0;box-shadow:none;width:clamp(160px,34vw,440px);height:clamp(160px,44vh,440px);}
 #shield-fx::after{display:none;}
+
+/* Larger gameplay art and collection interaction */
+#objects .entity:not(.frog):not(.leaf){scale:2;}
+#objects .entity.leaf{scale:calc(var(--leaf-size,1) * 2);}
+#objects .entity.frog{scale:2;transform-origin:center 70%;}
+#sleep-face{top:45%;left:calc(clamp(60px,9vw,92px) - clamp(192px,28vw,304px)*0.72 + 8px)!important;}
+#shield-fx:not([hidden]){inset:0;width:100%;height:100%;transform:none;background-size:100% 100%;}
+.collection-dialog .bed-card-grid button[data-bed]{transition:scale .18s ease,filter .18s ease;overflow:visible;}
+@media(hover:hover){.collection-dialog .bed-card-grid button[data-bed]:hover{scale:1.12;z-index:5;}}
+#bed-equip,#accessory-action,[data-skin-equip]{transition:scale .15s ease;}
+#bed-equip:active,#accessory-action:active,[data-skin-equip]:active{scale:1.12;}
+.skin-detail-popup{text-align:center;width:min(88vw,520px);max-height:90dvh;overflow:auto;}
+.skin-detail-popup[open]{animation:skin-detail-in .25s ease-out;}
+.skin-detail-art{position:relative;margin:auto;width:min(65vw,320px);height:min(42dvh,320px);}
+.skin-detail-art img{width:100%;height:100%;object-fit:contain;}
+.skin-detail-popup button:not(.close){margin:4px;min-width:120px;}
+@keyframes skin-detail-in{from{opacity:0;scale:.75}to{opacity:1;scale:1}}
+.item-locked,.locked-bed,.expression-locked{position:relative;}
+.item-locked>img,.locked-bed>img,.expression-locked>span,.item-locked.equipment-card>span,.item-locked.achievement-row>span{filter:grayscale(1) brightness(.65);}
+.item-locked::after,.expression-locked::after,.collection-dialog .bed-card-grid button.locked-bed::after{content:"";display:block!important;position:absolute;left:50%;top:45%;width:clamp(28px,5vw,65px);height:clamp(28px,5vw,65px);transform:translate(-50%,-50%);background:url("/Pendekarverse/gimmy/custom-ui/lock.png") center/contain no-repeat;pointer-events:none;z-index:6;}
+.item-locked[data-night-level]::after,.item-locked.achievement-row::after{width:28px;height:28px;left:20px;top:50%;}
+@media(prefers-reduced-motion:reduce){.skin-detail-popup[open]{animation:none}.collection-dialog .bed-card-grid button[data-bed]{transition:none;}}
