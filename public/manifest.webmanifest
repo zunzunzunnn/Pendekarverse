@@ -10,9 +10,9 @@
   "background_color": "#112921",
   "icons": [
     {
-      "src": "./icon.svg",
+      "src": "./gimiy-favicon.png",
       "sizes": "any",
-      "type": "image/svg+xml",
+      "type": "image/png",
       "purpose": "any"
     }
   ]
