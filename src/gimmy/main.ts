@@ -48,18 +48,20 @@ const HOME_BACKGROUNDS: Record<WorldId, string> = {
   rainforest: "Asset2_0000s_0000s_0002_Rainforest.webp",
 };
 const HOME_BEDS: Record<BedId, string> = {
-  daun: "Asset2_0000s_0003_Leaf.webp",
+  daun: "gimmy/beds/leaf.png",
   ranting: "Asset2_0000s_0004_Twig.webp",
   goa: "Asset2_0000s_0001_Goa.webp",
   kasur: "Asset2_0000s_0002_Bed.webp",
   hamok: "gimmy/beds/hamok-scene.webp",
+  bunga:"gimmy/beds/flower.png",kelapa:"gimmy/beds/coconut.png",jamur:"gimmy/beds/mushroom.png",pohon:"gimmy/beds/tree.png",
 };
 const BED_CARDS: Partial<Record<BedId, string>> = {
-  daun: "Asset2_0000s_0000s_0002_Leaf.webp",
-  ranting: "Asset2_0000s_0000s_0004_Twig.webp",
+  daun: "gimmy/beds/leaf-icon.png",
+  ranting: "gimmy/beds/twig-icon.png",
   goa: "Asset2_0000s_0000s_0001_Goa.webp",
   kasur: "Asset2_0000s_0000s_0003_Bed.webp",
   hamok: "Asset2_0000s_0000s_0000_Hamok.webp",
+  bunga:"gimmy/beds/flower-icon.png",kelapa:"gimmy/beds/coconut-icon.png",jamur:"gimmy/beds/mushroom-icon.png",pohon:"gimmy/beds/tree-icon.png",
 };
 const BUG_CARDS = [
   ["Belalang", "Asset2_0000s_0001s_0008_Belalang.webp"],
@@ -85,7 +87,7 @@ const SKIN_CARDS = [
   ["Nusantara", "Asset2_0000s_0002s_0000_Nusantara.webp"],
 ] as const;
 const HOME_BED_FOREGROUNDS: Partial<Record<BedId, string>> = {
-  daun: "Asset_0000s_0001_Foreground_Leaf.webp",
+  daun: "gimmy/beds/leaf-foreground.png",
   ranting: "Asset_0000s_0000_Foreground_Twig.webp",
   goa: "Asset_0000s_0002_Foreground_Goa.webp",
   kasur: "Asset_0000s_0003_Foreground__Bed.webp",
@@ -217,7 +219,7 @@ function renderMissions(){
 }
 
 const aidPrices: Record<Aid,number> = {nectar:50,fan:75,shield:100};
-const bedPrices: Record<BedId,number>={daun:1,ranting:3,goa:5,kasur:8,hamok:12};
+const bedPrices: Record<BedId,number>={daun:1,ranting:3,goa:5,kasur:8,hamok:12,bunga:14,kelapa:16,jamur:18,pohon:20};
 const skinPrices=[10,15,15,20,25,25,15,15,40,50];
 type ChestBug={key:Kind;name:string;icon:string;count:number};
 const chestOffers:{name:string;art:string;price:number;coins:number;stock:number;bugs:ChestBug[]}[]=[

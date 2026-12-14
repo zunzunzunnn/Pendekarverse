@@ -27,6 +27,6 @@ export function bedUpgrade(level:number,coins:number){const lv=bedLevel(level),c
 export function equipmentStats(bed:BedId,level:number,map:WorldId,owned:readonly string[],equipped:Partial<Record<Slot,string>>){
  const trait=MAP_TRAITS[map],items=ACCESSORIES.filter(a=>owned.includes(a.id)&&equipped[a.slot]===a.id);
  const sum=(key:"drain"|"damage"|"heal"|"weather"|"reaction")=>items.reduce((n,a)=>n+(a[key]??0),0);
- const base:Record<BedId,number>={daun:0,ranting:.02,goa:.04,kasur:.06,hamok:.08};
+ const base:Record<BedId,number>={daun:0,ranting:.02,goa:.04,kasur:.06,hamok:.08,bunga:.09,kelapa:.10,jamur:.11,pohon:.12};
  return {drain:Math.max(.55,trait.drain*(1-base[bed]-(bedLevel(level)-1)*.05-sum("drain"))),damage:Math.max(.6,trait.damage*(1-sum("damage"))),heal:Math.min(1.5,trait.heal+sum("heal")),weather:Math.max(.65,1-sum("weather")),reaction:Math.min(1.4,trait.reaction+sum("reaction"))};
 }

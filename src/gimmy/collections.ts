@@ -4,6 +4,10 @@ export const BEDS = [
   { id: "goa", name: "Goa", threshold: 100 },
   { id: "kasur", name: "Kasur", threshold: 180 },
   { id: "hamok", name: "Hamok", threshold: 280 },
+  { id: "bunga", name: "Bunga", threshold: 350 },
+  { id: "kelapa", name: "Kelapa", threshold: 420 },
+  { id: "jamur", name: "Jamur", threshold: 490 },
+  { id: "pohon", name: "Pohon", threshold: 560 },
 ] as const;
 export type BedId = (typeof BEDS)[number]["id"];
 export const MAPS = [
