@@ -1,4 +1,4 @@
-import manifest from "./sprite-manifest-compact.json";
+import manifest from "./sprite-manifest2.json";
 export type GimmyAnim = keyof typeof manifest;
 const base = import.meta.env.BASE_URL;
 const cache = new Map<GimmyAnim, Promise<HTMLImageElement>>();
@@ -6,7 +6,7 @@ export const gimmyAnimationPaths = Object.keys(manifest).map((name) =>
   gimmyAnimationPath(name),
 );
 function gimmyAnimationPath(name: string) {
-  return `gimmy/sprites2/${name}-compact.webp`;
+  return `gimmy/sprites2/${name}.webp`;
 }
 
 export function animMeta(name: GimmyAnim) {
@@ -47,6 +47,8 @@ export function drawGimmyAnim(
     canvas.height = m.height;
   }
   const ctx = canvas.getContext("2d")!;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.drawImage(
     image,
