@@ -12,7 +12,7 @@ export function startupAssets() {
     ...gimmyAnimationPaths,
     ...[
       "logo.webp",
-    "beds/hamok-scene.webp",
+
       ...[
         "bugs",
         "chain",
@@ -38,7 +38,7 @@ export async function preloadAssets(
 ) {
   let next = 0;
   let done = 0;
-  let failures = 0;
+  const failures: string[] = [];
   progress(0, paths.length);
   await Promise.all(
     Array.from({ length: Math.min(5, paths.length) }, async () => {
@@ -57,13 +57,15 @@ export async function preloadAssets(
             loaded.add(path);
             failed.delete(path);
           }
-          progress(++done, paths.length);
-        } catch {
+        } catch (error) {
           failed.add(path);
-          failures++;
+          failures.push(path);
+          console.warn("Gimiy asset preload failed:", path, error);
+        } finally {
+          progress(++done, paths.length);
         }
       }
     }),
   );
-  if (failures) throw new Error(`${failures} aset gagal dimuat`);
+  if (failures.length) console.warn("Gimiy will retry assets on demand:", failures);
 }
