@@ -1759,3 +1759,6 @@ dialog.collection-dialog{
 @keyframes gimiyRewardGlow{0%{opacity:0;transform:scale(.5)}40%{opacity:1;transform:scale(1.15)}100%{opacity:.75;transform:scale(1)}}
 .no-motion .reward-hero,.no-motion .reward-hero::before{animation:none}
 @media(prefers-reduced-motion:reduce){.reward-hero,.reward-hero::before{animation:none}}
+
+/* Larger sleep expression, without changing the meter layout. */
+#sleep-face{width:clamp(96px,14vw,152px)!important;height:clamp(96px,14vw,152px)!important;left:calc(7px - clamp(24px,3.5vw,38px));z-index:2}.sleep-panel{overflow:visible!important}
