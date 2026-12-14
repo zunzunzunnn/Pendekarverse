@@ -280,7 +280,7 @@ function grantChest(index:number){
 type RevealItem={icon:string;name:string;count:number;owned?:number};
 function rewardPopup(title:string,art:string,detail:string,back?:()=>void){
  const p=document.createElement("dialog");p.className="bug-upgrade-popup reward-celebration";document.body.append(p);
- p.innerHTML=`<h2>${title}</h2><div class="reward-hero">${art}</div><p>${detail}</p><button class="primary">CLICK TO CONTINUE</button>`;
+ p.innerHTML=`<h2>${title}</h2><div class="reward-hero">${art}</div><p>${detail}</p><button class="continue-text">CLICK TO CONTINUE</button>`;
  if(progress.reduced)p.classList.add("no-motion");
  p.querySelector("button")!.onclick=()=>p.close();
  p.addEventListener("close",()=>{p.remove();back?.();},{once:true});p.showModal();
@@ -292,7 +292,7 @@ function revealChest(index:number,back:()=>void){
  const reveal=$(".custom-chest"),stage=$<HTMLButtonElement>("#chest-toggle"),next=$<HTMLButtonElement>("#chest-next"),content=$("#chest-reward-content");
  const reduced=progress.reduced||matchMedia("(prefers-reduced-motion: reduce)").matches;
  let phase=0,cursor=0;
- const showItem=()=>{stage.hidden=true;stage.style.display="none";if(cursor>=items.length){phase=3;content.innerHTML=`<h3>ALL REWARDS</h3><div class="reward-summary">${items.map(x=>`<div><span>${x.icon}</span><b>${x.name}</b><strong>×${x.count}</strong></div>`).join("")}</div>`;next.textContent="CLICK TO CONTINUE";return;}phase=2;const item=items[cursor++];content.innerHTML=`<div class="reward-celebration ${reduced?"no-motion":""}"><div class="reward-hero">${item.icon}</div><h3>${item.name} ×${item.count}</h3>${item.owned===undefined?"":`<p>Owned: ${item.owned}</p>`}<small>${cursor}/${items.length}</small></div>`;next.textContent="CLICK TO CONTINUE";};
+ const showItem=()=>{stage.hidden=true;stage.style.display="none";if(cursor>=items.length){phase=3;content.innerHTML=`<h3>ALL REWARDS</h3><div class="reward-summary">${items.map(x=>`<div><span>${x.icon}</span><b>${x.name}</b><strong>×${x.count}</strong></div>`).join("")}</div>`;next.textContent="CLICK TO CONTINUE";next.classList.remove("primary");next.classList.add("continue-text");return;}phase=2;const item=items[cursor++];content.innerHTML=`<div class="reward-celebration ${reduced?"no-motion":""}"><div class="reward-hero">${item.icon}</div><h3>${item.name} ×${item.count}</h3>${item.owned===undefined?"":`<p>Owned: ${item.owned}</p>`}<small>${cursor}/${items.length}</small></div>`;next.textContent="CLICK TO CONTINUE";next.classList.remove("primary");next.classList.add("continue-text");};
  const begin=()=>{if(phase!==0)return;phase=1;next.disabled=true;reveal.classList.add("is-opening");const complete=()=>{if(!reveal.isConnected||!modal.open)return;reveal.classList.remove("is-opening");reveal.classList.add("is-open");if(reduced)reveal.classList.add("no-motion");window.setTimeout(()=>{if(!reveal.isConnected||!modal.open)return;showItem();next.disabled=false;},reduced?0:430);};window.setTimeout(complete,reduced?0:820);};
  stage.onclick=begin;next.onclick=()=>{if(phase===0)begin();else if(phase===2)showItem();else if(phase===3)back();};
 }
@@ -612,15 +612,25 @@ function showBugPopup(i:number){
   const key=bugKeys[i];if(!key)return;
   const [name,file]=BUG_CARDS[i];
   const popup=document.createElement("dialog");popup.className="bug-upgrade-popup";popup.setAttribute("aria-label",name+" upgrade");document.body.append(popup);
-  popup.addEventListener("close",()=>popup.remove(),{once:true});
+  let previewRaf=0;
+  popup.addEventListener("close",()=>{cancelAnimationFrame(previewRaf);popup.remove();},{once:true});
+  if(bugAnimations[key])loadBugFrames(key);
   function render(){
     const n=bugCount(key),m=masteryFor(key),wallet=progress.coins??0,available=m.canUpgrade&&m.cost!==null&&wallet>=m.cost;
-    popup.innerHTML=`<button class="close round-button" data-popup-close aria-label="Tutup">×</button><div class="bug-popup-layout"><img class="bug-popup-art" src="${base}gimmy/bug-cards/${file}" alt="${name}"/><div class="bug-popup-info"><h2>${name} · Lv. ${m.level}/10</h2><small>🪙 ${wallet.toLocaleString("en-US")}</small><p>${m.next===null?n+" collected · MAX":n+" / "+m.next+" collected"}</p><div class="mastery-track"><i style="width:${m.progress*100}%"></i></div><div class="mastery-bonuses"><span>🪙 +${m.coinPercent}%</span><span>⭐ +${m.scorePercent}%</span><span>☾ +${m.sleep.toFixed(1)}</span></div>${m.cost===null?'<strong>MAX LEVEL</strong>':`<div class="upgrade-info"><b>UPGRADE TO LEVEL ${m.level+1}</b><small>+10% Coin · +15% Score · +0.2 Sleep</small><small>${!m.canUpgrade?"Need "+Math.max(0,(m.next??0)-n)+" more bugs":wallet<m.cost?"Need "+(m.cost-wallet)+" more Coins":"Ready to upgrade"}</small><button id="bug-upgrade" class="primary" ${available?"":"disabled"}>UPGRADE · 🪙 ${m.cost.toLocaleString("en-US")}</button></div>`}</div></div>`;
+    popup.innerHTML=`<button class="close round-button" data-popup-close aria-label="Tutup">×</button><div class="bug-popup-layout"><div class="bug-preview-art ${n>0?"":"item-locked"}"><img class="bug-popup-art" src="${bugAnimations[key]?base+"gimmy/bug-frames/"+key+"/1.png":base+"gimmy/bug-cards/"+file}" alt="${name}"/></div><div class="bug-popup-info"><h2>${name} · Lv. ${m.level}/10</h2><small>🪙 ${wallet.toLocaleString("en-US")}</small><p>${m.next===null?n+" collected · MAX":n+" / "+m.next+" collected"}</p><div class="mastery-track"><i style="width:${m.progress*100}%"></i></div><div class="mastery-bonuses"><span>🪙 +${m.coinPercent}%</span><span>⭐ +${m.scorePercent}%</span><span>☾ +${m.sleep.toFixed(1)}</span></div>${m.cost===null?'<strong>MAX LEVEL</strong>':`<div class="upgrade-info"><b>UPGRADE TO LEVEL ${m.level+1}</b><small>+10% Coin · +15% Score · +0.2 Sleep</small><small>${!m.canUpgrade?"Need "+Math.max(0,(m.next??0)-n)+" more bugs":wallet<m.cost?"Need "+(m.cost-wallet)+" more Coins":"Ready to upgrade"}</small><button id="bug-upgrade" class="primary" ${available?"":"disabled"}>UPGRADE · 🪙 ${m.cost.toLocaleString("en-US")}</button></div>`}</div></div>`;
     popup.querySelector<HTMLButtonElement>("[data-popup-close]")!.onclick=()=>popup.close();
     const button=popup.querySelector<HTMLButtonElement>("#bug-upgrade");
     if(button)button.onclick=()=>{if(state!=="home")return;const purchase=purchaseBugUpgrade(bugCount(key),masteryFor(key).level,progress.coins??0);if(!purchase)return;progress.coins=purchase.coins;(progress.bugLevels??={})[key]=purchase.level;save();refreshWallet();book();render();rewardPopup("LEVEL UP",`<img src="${base}gimmy/bug-cards/${file}" alt=""/>`,`${name} · Level ${purchase.level}`);};
   }
   render();popup.showModal();
+  const previewStart=performance.now();
+  function animatePreview(now:number){
+    if(!popup.open)return;
+    const art=popup.querySelector<HTMLImageElement>(".bug-popup-art"),frames=animatedBugs.get(key),anim=bugAnimations[key];
+    if(art&&frames?.length&&anim){const frame=frames[Math.floor((progress.reduced?0:(now-previewStart)/1000)*anim.fps)%frames.length];if(art.src!==frame.src)art.src=frame.src;}
+    previewRaf=requestAnimationFrame(animatePreview);
+  }
+  if(bugAnimations[key])previewRaf=requestAnimationFrame(animatePreview);
 }
 function skinsCollection(tab:"skins"|"accessories"|"expressions"="skins") {
  const tabs=`<div class="store-tabs"><button id="skin-tab" class="${tab==="skins"?"selected":""}">SKINS</button><button id="accessory-tab" class="${tab==="accessories"?"selected":""}">ACCESSORIES</button><button id="expression-tab" class="${tab==="expressions"?"selected":""}">EXPRESSIONS</button></div>`;
@@ -937,7 +947,7 @@ function spawn(type: Kind, lifetime = 6, lane = Math.floor(Math.random() * 3)) {
   const x=side<0?18:82;
   const nominalY=type==="spider"?16:type==="ant"||type==="termite"?78:type==="grasshopper"||type==="frog"?61:type==="caterpillar"?28:34;
   // Place the second visitor in a different vertical lane.
-  const y=type==="frog" ? 76 : type==="leaf" ? 15 + Math.random()*9 : same.length?(same[0].y<48?70:24):nominalY;
+  const y=type==="frog" ? 86 : type==="leaf" ? 15 + Math.random()*9 : same.length?(same[0].y<48?70:24):nominalY;
   const el = document.createElement("button");
   el.className = `entity ${type}`;
   if(type==="leaf") el.style.setProperty("--leaf-size", (0.75 + Math.random()*0.65).toFixed(2));
@@ -1034,6 +1044,7 @@ function syncInputTime() {
 }
 
 function position(e: Entity) {
+  e.el.classList.toggle("faces-right", e.type !== "leaf" && e.x < 50);
   const sprite = e.el.querySelector<HTMLImageElement>("[data-bug-animation]");
   const type = sprite?.dataset.bugAnimation;
   if (sprite && type) {
@@ -1169,12 +1180,12 @@ function simulate(dt: number) {
         } else if (e.type === "grasshopper") {
           e.x = e.startX + (e.startX<50?7:-7)*t; e.y = e.startY - Math.abs(Math.sin(t * Math.PI * 4)) * 8;
         } else if (e.type === "cricket") {
-          e.x = e.startX + (e.startX<50?7:-7)*t;
-          e.y = e.startY + 9 * t;
+          e.x = e.startX;
+          e.y = e.startY;
         } else if (e.type !== "frog")
           e.x = e.startX + Math.sin((run.seconds - e.born) * Math.min(7, 1.5 + run.seconds / 35) + e.id) * 3;
       }
-      if(drag?.entity!==e){e.x=peripheralX(e.startX<50?-1:1,e.x);e.y=Math.max(15,Math.min(76,e.y));}
+      if(drag?.entity!==e){e.x=peripheralX(e.startX<50?-1:1,e.x);e.y=Math.max(15,Math.min(e.type==="frog"?86:76,e.y));}
       position(e);
     }
     if (run.outcome !== "playing") {
