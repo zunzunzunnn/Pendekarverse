@@ -370,16 +370,16 @@ const format = (t: number) => {
     .padStart(2, "0")}:${(n % 60).toString().padStart(2, "0")}`;
 };
 $("#app").innerHTML = `<main id="shell">
- <div id="stage"><div class="forest-art"></div><img id="home-bed-layer" class="home-scene-layer" alt=""/><div class="mist"></div><div id="fireflies" aria-hidden="true">${Array.from({ length: 16 }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--y:${(i * 23) % 90}%;--delay:${i * 0.4}s"></i>`).join("")}</div><div id="character-anchor"><div class="gimmy-shadow"></div><canvas id="gimmy" aria-label="Gimmy si tarsius kecil"></canvas><div class="zzz" aria-hidden="true">z<span>z</span><small>z</small></div></div><img id="home-bed-foreground" class="home-scene-layer" alt=""/><div id="objects"></div><div id="power-effects" aria-hidden="true"><div id="shield-fx" hidden></div><div id="fan-fx"></div><div id="fruit-fx"></div></div><div id="weather-effects" data-weather="clear" aria-hidden="true"><div class="rain-lines"></div><div class="wind-lines"></div></div><img id="home-global-foreground" class="home-scene-layer" src="${rootAsset("Asset2_0000s_0000_Foreground.webp")}" alt=""/></div>
+ <div id="stage"><div class="forest-art"></div><img id="home-bed-layer" class="home-scene-layer" alt=""/><div class="mist"></div><div id="fireflies" aria-hidden="true">${Array.from({ length: 16 }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--y:${(i * 23) % 90}%;--delay:${i * 0.4}s"></i>`).join("")}</div><div id="character-anchor"><div class="gimmy-shadow"></div><canvas id="gimmy" aria-label="Gimiy si tarsius kecil"></canvas><div class="zzz" aria-hidden="true">z<span>z</span><small>z</small></div></div><img id="home-bed-foreground" class="home-scene-layer" alt=""/><div id="objects"></div><div id="power-effects" aria-hidden="true"><div id="shield-fx" hidden></div><div id="fan-fx"></div><div id="fruit-fx"></div></div><div id="weather-effects" data-weather="clear" aria-hidden="true"><div class="rain-lines"></div><div class="wind-lines"></div></div><img id="home-global-foreground" class="home-scene-layer" src="${rootAsset("Asset2_0000s_0000_Foreground.webp")}" alt=""/></div>
  <div class="edge-shade"></div>
- <header><a href="#" class="wordmark" aria-label="Beranda Gimmy">GIMMY<span>THE LITTLE TARSIUS</span></a><div id="coin-wallet" aria-label="Coin, Gem, Hammer">${walletMarkup()}</div><button id="settings" class="art-button" aria-label="Pengaturan"><img src="${asset("settings")}" alt=""/></button></header>
+ <header><a href="#" class="wordmark" aria-label="Beranda Gimiy">GIMIY<span>THE LITTLE TARSIUS</span></a><div id="coin-wallet" aria-label="Coin, Gem, Hammer">${walletMarkup()}</div><button id="settings" class="art-button" aria-label="Pengaturan"><img src="${asset("settings")}" alt=""/></button></header>
  <button id="profile" aria-label="Buka profil pemain"><img class="profile-frame" src="${asset("level")}" alt=""/><img id="profile-avatar" class="profile-avatar" src="${base}gimmy/character/Sleep%2001-Eat000.png" alt=""/><div><h2 id="profile-name">Gimiy</h2><strong id="level"></strong><small class="xp-display">${uiIcon("xp")}<span id="xp"></span></small><small id="profile-collections"></small><div class="xp-track"><i id="xpbar"></i></div></div></button>
  <button id="map-select" class="map-badge" aria-label="Forest, peta aktif"><img src="${asset("forest-card")}" alt=""/><span>Forest <small>AKTIF</small></span></button>
- <section id="home"><img class="logo" src="${base}gimmy/logo.webp" alt="Gimmy : The Little Tarsius"/><div class="home-copy"><h1>Jaga mimpi kecilnya.</h1><p>Redakan riuh hutan. Bertahan selama mungkin.</p><button id="play" class="art-button" aria-label="Play" disabled><img src="${asset("play")}" alt="Play"/></button><small id="load-note" role="status">Menyiapkan Gimmy…</small><button id="level-choice" class="text-button">Pilih tantangan</button></div></section>
+ <section id="home"><img class="logo" src="${base}gimmy/logo.webp" alt="Gimiy: The Little Tarsius"/><div class="home-copy"><h1>Jaga mimpi kecilnya.</h1><p>Redakan riuh hutan. Bertahan selama mungkin.</p><button id="play" class="art-button" aria-label="Play" disabled><img src="${asset("play")}" alt="Play"/></button><small id="load-note" role="status">Menyiapkan Gimiy…</small><button id="level-choice" class="text-button">Pilih tantangan</button></div></section>
  <section id="hud" hidden><div class="chain-stack"><div id="run-points"><span>✦ Poin tersimpan</span><strong>0</strong><small id="earned">+0 sesi ini</small><small id="session-coins">+0 Coin</small></div></div>
  <div id="event-hud"><span id="weather-status" hidden></span><span id="aid-status" hidden></span></div><div id="aid-toolbar" aria-label="Power-up bawaan"><button data-use-aid="nectar" aria-label="Gunakan Dream Fruit"></button><button data-use-aid="fan" aria-label="Gunakan Leaf Fan"></button><button data-use-aid="shield" aria-label="Gunakan Silent Bubble"></button></div><button id="pause" class="round-button" aria-label="Jeda permainan">Ⅱ</button><div id="hint" role="status"></div><button id="branch" hidden>♧ Ketuk ranting <small>Alihkan katak</small></button><div class="sleep-panel"><div><span>☾ SLEEP METER</span><strong id="sleep-label">Cozy</strong></div><div class="sleep-track" role="progressbar" aria-label="Sleep Meter" aria-valuemin="0" aria-valuemax="100"><i id="sleep-fill"></i></div><small><span id="sleep-number">80</span> / 100 <span id="risk">Jaga mimpinya selama mungkin</span></small><img id="sleep-face" src="${base}gimmy/ui/sleep/cozy-01.png" alt="" /></div></section>
  <aside id="mission-panel" aria-label="Misi"><h3>MISSIONS</h3><div id="mission-list"></div></aside><div id="custom-home-menu"><button id="shop-open" class="shop-entry" aria-label="Shop">${uiIcon("shop")}<span>SHOP</span></button><button id="inventory-open" class="inventory-entry" aria-label="Inventory">${uiIcon("inventory")}<span>INVENTORY</span></button><button id="night-open" class="night-entry" aria-label="Night Adventure">${uiIcon("night-adventure")}<span>NIGHT ADVENTURE</span></button><button id="achievement-open" class="achievement-entry" aria-label="Achievements">${uiIcon("achievement")}<span>ACHIEVEMENTS</span></button></div><nav id="home-nav"><button id="book" class="art-button collection-entry" aria-label="Bug Guide"><img src="${base}gimmy/collection-ui/Bug Guide2.webp" alt="Bug Guide"/></button><button id="my-bed" class="art-button collection-entry" aria-label="Bed Upgrade"><img src="${base}gimmy/collection-ui/Bed Upgrade.webp" alt="Bed Upgrade"/></button><button id="skins" class="art-button collection-entry" aria-label="Skins Collection"><img src="${base}gimmy/collection-ui/Collection.webp" alt="Skins Collection"/></button><button id="how" class="art-button" aria-label="Cara bermain"><img src="${asset("info")}" alt="Info"/></button></nav>
- <div id="ready-cue" hidden aria-live="polite"></div><footer><span>GIMMY · SLEEP CHALLENGE</span><span id="best"></span></footer>
+ <div id="ready-cue" hidden aria-live="polite"></div><footer><span>GIMIY · SLEEP CHALLENGE</span><span id="best"></span></footer>
  </main><div id="toast" role="status"></div><dialog id="dialog" aria-labelledby="dialog-title"></dialog>`;
 const modal = $<HTMLDialogElement>("#dialog");
 // Warm up the next chest frame after the main UI is available; do not block gameplay.
@@ -473,7 +473,7 @@ function bank(_points: number, milestone: number) {
   tone(660);
 }
 function dialog(title: string, body: string) {
-  modal.innerHTML = `<button class="close round-button" aria-label="Tutup">×</button><span class="eyebrow">GIMMY · THE LITTLE TARSIUS</span><h2 id="dialog-title">${title}</h2>${body}`;
+  modal.innerHTML = `<button class="close round-button" aria-label="Tutup">×</button><span class="eyebrow">GIMIY · THE LITTLE TARSIUS</span><h2 id="dialog-title">${title}</h2>${body}`;
   paintCurrency(modal);
   if(!modal.classList.contains("night-dialog")){const wallet=document.createElement("div");wallet.className="dialog-wallet";wallet.innerHTML=walletMarkup(true);modal.querySelector("#dialog-title")?.after(wallet);}
   modal.querySelector(".close")!.addEventListener("click", () => modal.close());
@@ -527,7 +527,7 @@ function settings(preSleep = false) {
   if (state === "playing" || state === "ready") freeze();
   dialog(
     preSleep ? "Sebelum terlelap" : "Pengaturan",
-    `<p>${preSleep ? `Level ${selected} · jaga Sleep selama mungkin.` : "Sesuaikan kenyamanan dunia kecil Gimmy."}</p><label class="field">Kualitas visual<select id="quality"><option value="low">Ringan · ponsel / hemat daya</option><option value="medium">Seimbang</option><option value="high">Tinggi</option></select></label><label class="check"><input id="sound" type="checkbox" ${progress.sound ? "checked" : ""}/> Suara interaksi</label><label class="check"><input id="reduced" type="checkbox" ${progress.reduced ? "checked" : ""}/> Kurangi gerakan & zoom</label><div class="notice">Ketuk makanan. Ikuti petunjuk gesture pada setiap gangguan.</div><button id="confirm" class="primary">${preSleep ? "Mulai bermimpi" : "Simpan & lanjutkan"}</button>`,
+    `<p>${preSleep ? `Level ${selected} · jaga Sleep selama mungkin.` : "Sesuaikan kenyamanan dunia kecil Gimiy."}</p><label class="field">Kualitas visual<select id="quality"><option value="low">Ringan · ponsel / hemat daya</option><option value="medium">Seimbang</option><option value="high">Tinggi</option></select></label><label class="check"><input id="sound" type="checkbox" ${progress.sound ? "checked" : ""}/> Suara interaksi</label><label class="check"><input id="reduced" type="checkbox" ${progress.reduced ? "checked" : ""}/> Kurangi gerakan & zoom</label><div class="notice">Ketuk makanan. Ikuti petunjuk gesture pada setiap gangguan.</div><button id="confirm" class="primary">${preSleep ? "Mulai bermimpi" : "Simpan & lanjutkan"}</button>`,
   );
   $<HTMLSelectElement>("#quality").value = progress.quality;
   $("#confirm").onclick = () => {
@@ -679,7 +679,7 @@ function bedPopup(id:BedId){
 function chooseMap() {
   if (state !== "home" || !ready) return;
   dialog(
-    "Dunia Gimmy",
+    "Dunia Gimiy",
     `<p>Pilih suasana mimpi. Setiap dunia mempunyai kondisi cuaca dan bonus berbeda.</p><div class="collection-grid">${MAPS.map((m) => `<button data-map="${m.id}" class="${progress.selectedMap === m.id ? "selected" : ""}"><img src="${base}gimmy/maps/${m.id}.webp" alt="${m.name}"/><strong>${m.name}</strong><small>${MAP_TRAITS[m.id].label}</small><small>${progress.selectedMap === m.id ? "✓ Aktif" : "Pakai"}</small></button>`).join("")}</div><p id="collection-status" role="status"></p>`,
   );
   modal.querySelectorAll<HTMLButtonElement>("[data-map]").forEach(
@@ -831,7 +831,7 @@ function finish() {
     wakeTime = 0;
     document.body.classList.add("awake");
     scene?.startWake();
-    $("#hint").textContent = "Gimmy bangun. Poin tetap tersimpan.";
+    $("#hint").textContent = "Gimiy bangun. Poin tetap tersimpan.";
     tone(220);
   }
 }
@@ -866,7 +866,7 @@ function updateHUD() {
   $("#sleep-number").textContent = Math.ceil(run.sleep).toString();
   $("#risk").textContent = noise > 70 ? "Hutan berisik! Tenangkan Gimiy." :
     run.sleep < 25
-      ? "Gimmy gelisah. Cari makanan!"
+      ? "Gimiy gelisah. Cari makanan!"
       : "Jaga mimpinya selama mungkin";
   $("#run-points strong").textContent = progress.xp.toString();
   $("#earned").textContent = `+${run.points} sesi ini`;
@@ -1274,7 +1274,7 @@ async function load() {
   const retry = $<HTMLButtonElement>("#startup-retry");
   const status = $("#startup-status");
   retry.hidden = true;
-  status.textContent = "Memuat aset Gimmy…";
+  status.textContent = "Memuat aset Gimiy…";
   function showProgress(percent: number) {
     $<HTMLProgressElement>("#startup-bar").value = percent;
     $("#startup-percent").textContent = `${percent}%`;
