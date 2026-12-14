@@ -26,8 +26,6 @@ export function startupAssets() {
       "fonts/Sniglet-Regular.ttf",
       ...MAPS.map((m) => `maps/${m.id}.webp`),
       ...BUG_ART.map((b) => `bugs/${b}.webp`),
-      "sprites/moth-animation.webp",
-      "sprites/cockroach-animation.webp",
     ].map((path) => "gimmy/" + path),
   ];
 }

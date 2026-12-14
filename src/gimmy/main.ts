@@ -33,7 +33,7 @@ import {
   type BedId,
   type WorldId,
 } from "./collections";
-import { loadSprite, drawSprite, type SpriteName } from "./sprites";
+
 const $ = <T extends HTMLElement = HTMLElement>(s: string) =>
   document.querySelector<T>(s)!;
 const base = import.meta.env.BASE_URL,
@@ -95,23 +95,37 @@ const HOME_BED_FOREGROUNDS: Partial<Record<BedId, string>> = {
   goa: "Asset_0000s_0002_Foreground_Goa.webp",
   kasur: "Asset_0000s_0003_Foreground__Bed.webp",
 };
-const animatedBugs = new Map<SpriteName, HTMLImageElement>();
+// Original PNG animation frames supplied by the artist. Load on demand so
+// optional insect assets never block game startup.
+const bugAnimations: Record<string, { sequence: number[]; fps: number }> = {
+  grasshopper: { sequence: [1, 2, 3, 4, 5, 6], fps: 9 },
+  cockroach: { sequence: [1, 2, 3, 4, 5, 6], fps: 14 },
+  moth: { sequence: [1, 2, 3, 4, 5], fps: 12 },
+  beetle: { sequence: [1, 2, 3], fps: 18 },
+  cricket: { sequence: [1, 2, 3], fps: 16 },
+  spider: { sequence: [1, 2, 3, 2], fps: 6 },
+};
+const animatedBugs = new Map<string, HTMLImageElement[]>();
+const loadingBugs = new Set<string>();
+function loadBugFrames(type: string) {
+  const anim = bugAnimations[type];
+  if (!anim || animatedBugs.has(type) || loadingBugs.has(type)) return;
+  loadingBugs.add(type);
+  void Promise.all(anim.sequence.map(frame => new Promise<HTMLImageElement>((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error("Bug frame unavailable: " + type + "/" + frame));
+    img.src = base + "gimmy/bug-frames/" + type + "/" + frame + ".png";
+  }))).then(frames => animatedBugs.set(type, frames))
+    .catch(error => console.warn("Using static bug fallback:", error))
+    .finally(() => loadingBugs.delete(type));
+}
 function bugArt(type: string, animate = false) {
   if (!BUG_ART.includes(type as (typeof BUG_ART)[number]))
     return icons[type as keyof typeof icons] ?? "";
-  const name =
-    type === "moth"
-      ? "moth-animation"
-      : type === "cockroach"
-        ? "cockroach-animation"
-        : null;
-  if (animate && name && progress.quality !== "low" && !progress.reduced) {
-    void loadSprite(name)
-      .then((img) => animatedBugs.set(name, img))
-      .catch(() => {});
-    return `<img class="bug-art" src="${base}gimmy/bugs/${type}.webp" alt=""/><canvas class="bug-animation" data-sprite="${name}" hidden></canvas>`;
-  }
-  return `<img class="bug-art" src="${base}gimmy/bugs/${type}.webp" alt=""/>`;
+  const active = animate && !!bugAnimations[type] && progress.quality !== "low" && !progress.reduced;
+  if (active) loadBugFrames(type);
+  return `<img class="bug-art" src="${base}gimmy/bugs/${type}.webp" alt=""${active ? ` data-bug-animation="${type}"` : ""}/>`;
 }
 let progress = freshProgress(),
   storageOK = true;
@@ -993,19 +1007,15 @@ function syncInputTime() {
 }
 
 function position(e: Entity) {
-  const sprite = e.el.querySelector<HTMLCanvasElement>(".bug-animation");
-  if (sprite) {
-    const name = sprite.dataset.sprite as SpriteName,
-      img = animatedBugs.get(name);
-    if (img) {
-      sprite.hidden = false;
-      e.el.querySelector<HTMLImageElement>(".bug-art")!.hidden = true;
-      drawSprite(
-        sprite,
-        name,
-        img,
-        progress.reduced ? 0 : run.seconds - e.born,
-      );
+  const sprite = e.el.querySelector<HTMLImageElement>("[data-bug-animation]");
+  const type = sprite?.dataset.bugAnimation;
+  if (sprite && type) {
+    const frames = animatedBugs.get(type);
+    const anim = bugAnimations[type];
+    if (frames?.length && anim) {
+      const elapsed = progress.reduced ? 0 : Math.max(0, run.seconds - e.born);
+      const frame = frames[Math.floor(elapsed * anim.fps) % frames.length];
+      if (sprite.src !== frame.src) sprite.src = frame.src;
     }
   }
   e.el.classList.toggle("over-character",drag?.entity===e&&obscuresCharacter(e.x,e.y));
