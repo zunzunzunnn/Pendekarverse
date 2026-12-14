@@ -29,8 +29,8 @@ describe("sleep conditions and asset progression", () => {
     expect(d.state).toBe("deep");
     expect(new Set(Object.values(stateSprite)).size).toBe(5);
   });
-  it("unlocks five beds and five visual maps without spending points", () => {
-    expect(BEDS.map((b) => b.threshold)).toEqual([0, 40, 100, 180, 280]);
+  it("unlocks nine beds and five visual maps without spending points", () => {
+    expect(BEDS.map((b) => b.threshold)).toEqual([0, 40, 100, 180, 280, 350, 420, 490, 560]);
     expect(MAPS.map((b) => b.threshold)).toEqual([0, 40, 100, 180, 280]);
     expect(mapUnlocked("rainforest", 0, true)).toBe(true);
     expect(mapUnlocked("dream", 279)).toBe(false);
