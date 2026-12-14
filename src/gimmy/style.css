@@ -1784,3 +1784,12 @@ dialog.collection-dialog{
 .sleep-panel{overflow:visible!important}
 #objects .entity.leaf{scale:var(--leaf-size,1);transform-origin:center}
 #objects .entity.leaf .falling-leaf-art{transform-origin:center;object-fit:contain}
+
+/* Insect sequence and layout polish */
+#objects .entity.frog{width:264px;height:264px;max-width:42vw;max-height:48vh;transform-origin:center bottom;}
+@media(max-height:600px){#objects .entity.frog{width:228px;height:228px;}}
+#sleep-face{left:calc(clamp(60px,9vw,92px) - clamp(192px,28vw,304px)*0.72)!important;}
+.collection-dialog .bed-card-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:3px 4px;}
+.collection-dialog .bed-card-grid button[data-bed]{min-width:0;width:100%;}
+#shield-fx:not([hidden]){background: url("/Pendekarverse/gimmy/custom-ui/bubble-effect.png") center/contain no-repeat;border:0;box-shadow:none;width:clamp(160px,34vw,440px);height:clamp(160px,44vh,440px);}
+#shield-fx::after{display:none;}

@@ -127,14 +127,17 @@ function bugArt(type: string, animate = false) {
     return `<img class="bug-art falling-leaf-art" src="${base}gimmy/leaf-variants/${variant}.webp" alt=""/>`;
   }
   if (type === "frog") {
-    const active = animate && !progress.reduced && progress.quality !== "low";
+    const active = animate && !progress.reduced;
     if (active) loadBugFrames(type);
     return `<img class="bug-art" src="${base}gimmy/bug-frames/frog/1.png" alt=""${active ? ' data-bug-animation="frog"' : ""}/>`;
   }
+  const active = animate && !!bugAnimations[type] && !progress.reduced;
+  if (active) {
+    loadBugFrames(type);
+    return `<img class="bug-art" src="${base}gimmy/bug-frames/${type}/1.png" alt="" data-bug-animation="${type}"/>`;
+  }
   if (!BUG_ART.includes(type as (typeof BUG_ART)[number]))
     return icons[type as keyof typeof icons] ?? "";
-  const active = animate && !!bugAnimations[type] && progress.quality !== "low" && !progress.reduced;
-  if (active) loadBugFrames(type);
   return `<img class="bug-art" src="${base}gimmy/bugs/${type}.webp" alt=""${active ? ` data-bug-animation="${type}"` : ""}/>`;
 }
 let progress = freshProgress(),
@@ -921,7 +924,7 @@ function spawn(type: Kind, lifetime = 6, lane = Math.floor(Math.random() * 3)) {
   const x=side<0?18:82;
   const nominalY=type==="spider"?16:type==="ant"||type==="termite"?78:type==="grasshopper"||type==="frog"?61:type==="caterpillar"?28:34;
   // Place the second visitor in a different vertical lane.
-  const y=type==="leaf" ? 15 + Math.random()*9 : same.length?(same[0].y<48?70:24):nominalY;
+  const y=type==="frog" ? 76 : type==="leaf" ? 15 + Math.random()*9 : same.length?(same[0].y<48?70:24):nominalY;
   const el = document.createElement("button");
   el.className = `entity ${type}`;
   if(type==="leaf") el.style.setProperty("--leaf-size", (0.75 + Math.random()*0.65).toFixed(2));
@@ -1133,10 +1136,10 @@ function simulate(dt: number) {
       if (drag?.entity !== e) {
         const t = Math.min(1, (run.seconds - e.born) / e.max);
         if (e.type === "leaf") {
-          const wave = t * Math.PI * (4 + e.id % 3) + e.id * 0.7;
+          const wave = t * Math.PI * (2 + e.id % 3) + e.id * 0.7;
           const sway = 4.5 + (e.id % 3);
           e.x = e.startX + Math.sin(wave) * sway;
-          e.y = e.startY + (76-e.startY)*t;
+          e.y = e.startY + (76-e.startY)*t*0.45;
           const art = e.el.querySelector<HTMLImageElement>(".falling-leaf-art");
           if (art && !progress.reduced) {
             const flip = Math.cos(wave) < 0 ? -1 : 1;
@@ -1424,3 +1427,6 @@ if (import.meta.env.DEV)
       },
     },
   });
+
+// Warm animation frames after startup without blocking the game.
+window.setTimeout(() => { if (!progress.reduced) Object.keys(bugAnimations).forEach(loadBugFrames); }, 500);
