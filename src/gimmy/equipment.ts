@@ -24,9 +24,11 @@ dream:{label:"−20% Sleep drain · +15% damage gangguan",drain:.8,damage:1.15,h
 export const BED_COSTS=[0,100,250,500,1000] as const;
 export function bedLevel(n:unknown){return typeof n==="number"&&Number.isFinite(n)?Math.max(1,Math.min(5,Math.floor(n))):1;}
 export function bedUpgrade(level:number,coins:number){const lv=bedLevel(level),cost=BED_COSTS[lv];return cost===undefined||coins<cost?null:{level:lv+1,coins:coins-cost};}
+const BED_SLEEP_BASE:Record<BedId,number>={daun:0,daun2:.08,ranting:.02,goa:.04,kasur:.06,hamok:.08,bunga:.09,kelapa:.10,jamur:.11,pohon:.12};
+export function bedSleepBonus(id:BedId,level:number){return Math.round((BED_SLEEP_BASE[id]+(bedLevel(level)-1)*.05)*100);}
 export function equipmentStats(bed:BedId,level:number,map:WorldId,owned:readonly string[],equipped:Partial<Record<Slot,string>>){
  const trait=MAP_TRAITS[map],items=ACCESSORIES.filter(a=>owned.includes(a.id)&&equipped[a.slot]===a.id);
  const sum=(key:"drain"|"damage"|"heal"|"weather"|"reaction")=>items.reduce((n,a)=>n+(a[key]??0),0);
- const base:Record<BedId,number>={daun:0,ranting:.02,goa:.04,kasur:.06,hamok:.08,bunga:.09,kelapa:.10,jamur:.11,pohon:.12};
+ const base=BED_SLEEP_BASE;
  return {drain:Math.max(.55,trait.drain*(1-base[bed]-(bedLevel(level)-1)*.05-sum("drain"))),damage:Math.max(.6,trait.damage*(1-sum("damage"))),heal:Math.min(1.5,trait.heal+sum("heal")),weather:Math.max(.65,1-sum("weather")),reaction:Math.min(1.4,trait.reaction+sum("reaction"))};
 }

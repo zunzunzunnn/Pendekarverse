@@ -5,9 +5,9 @@ import { preferredSide, peripheralX, obscuresCharacter } from "./visibility";
 import { bugMastery, masteryCoins, purchaseBugUpgrade } from "./mastery";
 import { activeMissions, type Mission } from "./missions";
 import { playerName, avatarIndex } from "./profile";
-import { EXPRESSIONS,AWARDS,awardValue,syncAwards,grantBedTest } from "./awards";
+import { EXPRESSIONS,AWARDS,awardValue,syncAwards } from "./awards";
 import {loadGimmyAnim,drawGimmyAnim,animDuration,type GimmyAnim} from "./gimmy-animations";
-import { ACCESSORIES, SLOTS, MAP_TRAITS, BED_COSTS, bedLevel, equipmentStats, type Slot } from "./equipment";
+import { ACCESSORIES, SLOTS, MAP_TRAITS, BED_COSTS, bedLevel, bedSleepBonus, equipmentStats, type Slot } from "./equipment";
 import { NIGHT_LEVELS,NIGHT_WORLDS,HAMMER_COSTS,nightReward,hammerUpgrade,mountNight } from "./night";
 import { GimmyScene } from "./scene";
 import {
@@ -48,7 +48,8 @@ const HOME_BACKGROUNDS: Record<WorldId, string> = {
   rainforest: "Asset2_0000s_0000s_0002_Rainforest.webp",
 };
 const HOME_BEDS: Record<BedId, string> = {
-  daun: "gimmy/beds/leaf.png",
+  daun: "Asset2_0000s_0003_Leaf.webp",
+  daun2: "gimmy/beds/leaf.png",
   ranting: "Asset2_0000s_0004_Twig.webp",
   goa: "Asset2_0000s_0001_Goa.webp",
   kasur: "Asset2_0000s_0002_Bed.webp",
@@ -56,7 +57,8 @@ const HOME_BEDS: Record<BedId, string> = {
   bunga:"gimmy/beds/flower.png",kelapa:"gimmy/beds/coconut.png",jamur:"gimmy/beds/mushroom.png",pohon:"gimmy/beds/tree.png",
 };
 const BED_CARDS: Partial<Record<BedId, string>> = {
-  daun: "gimmy/beds/leaf-icon.png",
+  daun: "gimmy/beds/leaf-old-icon.png",
+  daun2: "gimmy/beds/leaf-icon.png",
   ranting: "gimmy/beds/twig-icon.png",
   goa: "Asset2_0000s_0000s_0001_Goa.webp",
   kasur: "Asset2_0000s_0000s_0003_Bed.webp",
@@ -87,7 +89,8 @@ const SKIN_CARDS = [
   ["Nusantara", "Asset2_0000s_0002s_0000_Nusantara.webp"],
 ] as const;
 const HOME_BED_FOREGROUNDS: Partial<Record<BedId, string>> = {
-  daun: "gimmy/beds/leaf-foreground.png",
+  daun: "Asset_0000s_0001_Foreground_Leaf.webp",
+  daun2: "gimmy/beds/leaf-foreground.png",
   ranting: "Asset_0000s_0000_Foreground_Twig.webp",
   goa: "Asset_0000s_0002_Foreground_Goa.webp",
   kasur: "Asset_0000s_0003_Foreground__Bed.webp",
@@ -117,7 +120,7 @@ try {
 } catch {
   storageOK = false;
 }
-if(new URLSearchParams(location.search).get('bedtest')==='1')grantBedTest(progress);
+if(!localStorage.getItem('gimiy-hammer-test-v2')){progress.hammers=Math.max(progress.hammers??0,9999);progress.coins=Math.max(progress.coins??0,999999);localStorage.setItem('gimiy-hammer-test-v2','1');save();}
 if(new URLSearchParams(location.search).get('shoptest')==='1' && !sessionStorage.getItem('gimiy-shop-test')) {progress.coins=Math.max(progress.coins??0,999999);progress.gems=Math.max(progress.gems??0,99999);sessionStorage.setItem('gimiy-shop-test','1');save();}
 function save() {
   syncAwards(progress);
@@ -219,7 +222,7 @@ function renderMissions(){
 }
 
 const aidPrices: Record<Aid,number> = {nectar:50,fan:75,shield:100};
-const bedPrices: Record<BedId,number>={daun:1,ranting:3,goa:5,kasur:8,hamok:12,bunga:14,kelapa:16,jamur:18,pohon:20};
+const bedPrices: Record<BedId,number>={daun:1,daun2:12,ranting:3,goa:5,kasur:8,hamok:12,bunga:14,kelapa:16,jamur:18,pohon:20};
 const skinPrices=[10,15,15,20,25,25,15,15,40,50];
 type ChestBug={key:Kind;name:string;icon:string;count:number};
 const chestOffers:{name:string;art:string;price:number;coins:number;stock:number;bugs:ChestBug[]}[]=[
@@ -375,7 +378,7 @@ $("#app").innerHTML = `<main id="shell">
  <div id="stage"><div class="forest-art"></div><img id="home-bed-layer" class="home-scene-layer" alt=""/><div class="mist"></div><div id="fireflies" aria-hidden="true">${Array.from({ length: 16 }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--y:${(i * 23) % 90}%;--delay:${i * 0.4}s"></i>`).join("")}</div><div id="character-anchor"><div class="gimmy-shadow"></div><canvas id="gimmy" aria-label="Gimiy si tarsius kecil"></canvas><div class="zzz" aria-hidden="true">z<span>z</span><small>z</small></div></div><img id="home-bed-foreground" class="home-scene-layer" alt=""/><div id="objects"></div><div id="power-effects" aria-hidden="true"><div id="shield-fx" hidden></div><div id="fan-fx"></div><div id="fruit-fx"></div></div><div id="weather-effects" data-weather="clear" aria-hidden="true"><div class="rain-lines"></div><div class="wind-lines"></div></div><img id="home-global-foreground" class="home-scene-layer" src="${rootAsset("Asset2_0000s_0000_Foreground.webp")}" alt=""/></div>
  <div class="edge-shade"></div>
  <header><a href="#" class="wordmark" aria-label="Beranda Gimiy">GIMIY<span>THE LITTLE TARSIUS</span></a><div id="coin-wallet" aria-label="Coin, Gem, Hammer">${walletMarkup()}</div><button id="settings" class="art-button" aria-label="Pengaturan"><img src="${asset("settings")}" alt=""/></button></header>
- <button id="profile" aria-label="Buka profil pemain"><img class="profile-frame" src="${asset("level")}" alt=""/><img id="profile-avatar" class="profile-avatar" src="${base}gimmy/character/Sleep%2001-Eat000.png" alt=""/><div><h2 id="profile-name">Gimiy</h2><strong id="level"></strong><small class="xp-display">${uiIcon("xp")}<span id="xp"></span></small><small id="profile-collections"></small><div class="xp-track"><i id="xpbar"></i></div></div></button>
+ <button id="profile" aria-label="Buka profil pemain"><img id="profile-avatar" class="profile-avatar" src="${base}gimmy/ui/avatar/tarsius-merah.png" alt=""/><div><h2 id="profile-name">Gimiy</h2><strong id="level"></strong><small class="xp-display">${uiIcon("xp")}<span id="xp"></span></small><small id="profile-collections"></small><div class="xp-track"><i id="xpbar"></i></div></div></button>
  <button id="map-select" class="map-badge" aria-label="Forest, peta aktif"><img src="${asset("forest-card")}" alt=""/><span>Forest <small>AKTIF</small></span></button>
  <section id="home"><img class="logo" src="${base}gimmy/logo.webp" alt="Gimiy: The Little Tarsius"/><div class="home-copy"><h1>Jaga mimpi kecilnya.</h1><p>Redakan riuh hutan. Bertahan selama mungkin.</p><button id="play" class="art-button" aria-label="Play" disabled><img src="${asset("play")}" alt="Play"/></button><small id="load-note" role="status">Menyiapkan Gimiy…</small><button id="level-choice" class="text-button">Pilih tantangan</button></div></section>
  <section id="hud" hidden><div class="chain-stack"><div id="run-points"><span>✦ Poin tersimpan</span><strong>0</strong><small id="earned">+0 sesi ini</small><small id="session-coins">+0 Coin</small></div></div>
@@ -414,6 +417,7 @@ function tone(freq = 440) {
   } catch {}
 }
 function profileAvatarSrc(index:number){
+  index=index===0||index===10?1:index;
   return index===0?base+"gimmy/character/Sleep%2001-Eat000.png":base+"gimmy/ui/avatar/"+["tarsius-merah","sakura","biru-langit","petualang","malam","kakek-tarsius","hijau","kuning","galaxy","nusantara"][index-1]+".png";
 }
 function profileStats(){return {skins:SKIN_CARDS.filter(([,file])=>skinsOwned().includes(file)).length,bugs:bugKeys.filter(k=>bugCount(k)>0).length};}
@@ -426,8 +430,8 @@ function updateProfileSummary(){
 function openPlayerProfile(){
   if(state!=="home")return;
   const {skins,bugs}=profileStats(),level=levelFor(progress.xp),next=LEVELS[level],min=configFor(level).threshold;
-  let avatar=avatarIndex(progress.playerAvatar);
-  dialog("PLAYER PROFILE",`<section class="player-profile"><div class="player-profile-top"><img id="player-avatar-preview" src="${profileAvatarSrc(avatar)}" alt="Avatar Gimiy"/><div><label for="player-nickname">NICKNAME</label><input id="player-nickname" maxlength="20" autocomplete="off" placeholder="Gimiy"/><small>Gunakan nama panggilan, bukan nama lengkap.</small><b>LEVEL ${level} / 5 · ${progress.xp} XP</b><div class="mastery-track"><i style="width:${next?Math.max(0,Math.min(100,(progress.xp-min)/(next.threshold-min)*100)):100}%"></i></div><small>${next?next.threshold-progress.xp+" XP menuju level berikutnya":"MAX LEVEL"}</small></div></div><div class="player-stat-grid"><div><small>SKINS OWNED</small><strong>${skins}/${SKIN_CARDS.length}</strong></div><div><small>BUGS UNLOCKED</small><strong>${bugs}/${bugKeys.length}</strong></div><div><small>TOTAL XP</small><strong>${progress.xp.toLocaleString("en-US")}</strong></div></div><h3>CHOOSE AVATAR</h3><p class="avatar-note">Avatar profil gratis; tidak membuka skin gameplay.</p><div class="avatar-grid">${Array.from({length:SKIN_CARDS.length+1},(_,i)=>`<button class="avatar-choice ${i===avatar?"selected":""}" data-avatar="${i}" aria-label="${i===0?"Default Gimiy":SKIN_CARDS[i-1][0]}" aria-pressed="${i===avatar}"><img src="${profileAvatarSrc(i)}" alt=""/><small>${i===0?"Default":SKIN_CARDS[i-1][0]}</small></button>`).join("")}</div><button class="primary" id="profile-save">SAVE PROFILE</button><button class="secondary" id="profile-level">PILIH TANTANGAN</button></section>`);
+  let avatar=avatarIndex(progress.playerAvatar);if(avatar===0||avatar===10)avatar=1;
+  dialog("PLAYER PROFILE",`<section class="player-profile"><div class="player-profile-top"><img id="player-avatar-preview" src="${profileAvatarSrc(avatar)}" alt="Avatar Gimiy"/><div><label for="player-nickname">NICKNAME</label><input id="player-nickname" maxlength="20" autocomplete="off" placeholder="Gimiy"/><small>Gunakan nama panggilan, bukan nama lengkap.</small><b>LEVEL ${level} / 5 · ${progress.xp} XP</b><div class="mastery-track"><i style="width:${next?Math.max(0,Math.min(100,(progress.xp-min)/(next.threshold-min)*100)):100}%"></i></div><small>${next?next.threshold-progress.xp+" XP menuju level berikutnya":"MAX LEVEL"}</small></div></div><div class="player-stat-grid"><div><small>SKINS OWNED</small><strong>${skins}/${SKIN_CARDS.length}</strong></div><div><small>BUGS UNLOCKED</small><strong>${bugs}/${bugKeys.length}</strong></div><div><small>TOTAL XP</small><strong>${progress.xp.toLocaleString("en-US")}</strong></div></div><h3>CHOOSE AVATAR</h3><p class="avatar-note">Avatar profil gratis; tidak membuka skin gameplay.</p><div class="avatar-grid">${Array.from({length:SKIN_CARDS.length-1},(_,n)=>n+1).map(i=>`<button class="avatar-choice ${i===avatar?"selected":""}" data-avatar="${i}" aria-label="${i===0?"Default Gimiy":SKIN_CARDS[i-1][0]}" aria-pressed="${i===avatar}"><img src="${profileAvatarSrc(i)}" alt=""/><small>${i===0?"Default":SKIN_CARDS[i-1][0]}</small></button>`).join("")}</div><button class="primary" id="profile-save">SAVE PROFILE</button><button class="secondary" id="profile-level">PILIH TANTANGAN</button></section>`);
   const name=$<HTMLInputElement>("#player-nickname");name.value=playerName(progress.playerName);
   modal.querySelectorAll<HTMLButtonElement>("[data-avatar]").forEach(b=>b.onclick=()=>{
     avatar=avatarIndex(Number(b.dataset.avatar));
@@ -662,7 +666,7 @@ function collectionLoading(loading: boolean) {
 }
 function chooseBed() {
  if(state!=="home"||!ready)return;
- collectionDialog("beds",`<div class="collection-grid bed-card-grid">${BEDS.map(b=>`<button data-bed="${b.id}" class="${bedsOwned().includes(b.id)?(progress.selectedBed===b.id?"selected":""):"locked-bed"}"><img src="${rootAsset(BED_CARDS[b.id]??BED_CARDS.daun!)}" alt="${b.name}"/><span class="bed-level-tag">${bedsOwned().includes(b.id)?"Lv. "+currentBedLevel(b.id)+" · "+(progress.hammers??0)+"/"+(HAMMER_COSTS[currentBedLevel(b.id)]??"MAX"):"🔒 🔨 "+(progress.hammers??0)+"/"+bedPrices[b.id]}</span></button>`).join("")}</div><p id="collection-status">Unlock bed dengan Hammer. Daun sementara tersedia tanpa bonus jika belum punya bed.</p>`,`${new Set(bedsOwned()).size}/${BEDS.length}`);
+ collectionDialog("beds",`<div class="collection-grid bed-card-grid">${BEDS.filter(b=>b.id!=="hamok").map(b=>`<button data-bed="${b.id}" class="${bedsOwned().includes(b.id)?(progress.selectedBed===b.id?"selected":""):"locked-bed"}"><img src="${rootAsset(BED_CARDS[b.id]??BED_CARDS.daun!)}" alt="${b.name}"/><span class="bed-level-tag">${"Lv. "+currentBedLevel(b.id)+" · +"+bedSleepBonus(b.id,currentBedLevel(b.id))+"% Sleep"+(bedsOwned().includes(b.id)?"":" · 🔒 "+bedPrices[b.id])}</span></button>`).join("")}</div><p id="collection-status">Unlock bed dengan Hammer. Daun sementara tersedia tanpa bonus jika belum punya bed.</p>`,`${new Set(bedsOwned().filter(id=>id!=="hamok")).size}/${BEDS.filter(b=>b.id!=="hamok").length}`);
  modal.querySelectorAll<HTMLButtonElement>("[data-bed]").forEach(b=>b.onclick=()=>bedPopup(b.dataset.bed as BedId));
 }
 function bedPopup(id:BedId){

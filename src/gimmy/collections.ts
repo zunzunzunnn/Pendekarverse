@@ -4,6 +4,7 @@ export const BEDS = [
   { id: "goa", name: "Goa", threshold: 100 },
   { id: "kasur", name: "Kasur", threshold: 180 },
   { id: "hamok", name: "Hamok", threshold: 280 },
+  { id: "daun2", name: "Leaf 2", threshold: 300 },
   { id: "bunga", name: "Bunga", threshold: 350 },
   { id: "kelapa", name: "Kelapa", threshold: 420 },
   { id: "jamur", name: "Jamur", threshold: 490 },
