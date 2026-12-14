@@ -120,8 +120,22 @@ try {
 } catch {
   storageOK = false;
 }
-if(!localStorage.getItem('gimiy-hammer-test-v2')){progress.hammers=Math.max(progress.hammers??0,9999);progress.coins=Math.max(progress.coins??0,999999);localStorage.setItem('gimiy-hammer-test-v2','1');save();}
-if(new URLSearchParams(location.search).get('shoptest')==='1' && !sessionStorage.getItem('gimiy-shop-test')) {progress.coins=Math.max(progress.coins??0,999999);progress.gems=Math.max(progress.gems??0,99999);sessionStorage.setItem('gimiy-shop-test','1');save();}
+function applyTestFunds() {
+  try {
+    if (!localStorage.getItem('gimiy-hammer-test-v2')) {
+      progress.hammers=Math.max(progress.hammers??0,9999);
+      progress.coins=Math.max(progress.coins??0,999999);
+      save();
+      localStorage.setItem('gimiy-hammer-test-v2','1');
+    }
+    if(new URLSearchParams(location.search).get('shoptest')==='1' && !sessionStorage.getItem('gimiy-shop-test')) {
+      progress.coins=Math.max(progress.coins??0,999999);
+      progress.gems=Math.max(progress.gems??0,99999);
+      save();
+      sessionStorage.setItem('gimiy-shop-test','1');
+    }
+  } catch(e) { console.warn("Test funds storage unavailable",e); }
+}
 function save() {
   syncAwards(progress);
   try {
@@ -1271,6 +1285,7 @@ function tick(now: number) {
     frame = 0;
   }
 }
+applyTestFunds();
 refreshProfile();
 refreshWorld();
 applyQuality();
@@ -1303,8 +1318,8 @@ async function load() {
     $("#app").inert = false;
     $("#startup").hidden = true;
   } catch (e) {
-    status.textContent =
-      "Sebagian aset gagal dimuat. Periksa koneksi, lalu coba lagi.";
+    console.error("Gimiy startup failed",e);
+    status.textContent = "Sebagian aset gagal dimuat: "+(e instanceof Error?e.message:String(e));
     retry.hidden = false;
   }
 }
