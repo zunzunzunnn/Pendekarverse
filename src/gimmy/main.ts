@@ -60,8 +60,8 @@ const BED_CARDS: Partial<Record<BedId, string>> = {
   daun: "gimmy/beds/leaf-old-icon.png",
   daun2: "gimmy/beds/leaf-icon.png",
   ranting: "gimmy/beds/twig-icon.png",
-  goa: "Asset2_0000s_0000s_0001_Goa.webp",
-  kasur: "Asset2_0000s_0000s_0003_Bed.webp",
+  goa: "gimmy/beds/cave-icon.webp",
+  kasur: "gimmy/beds/wood-bed-icon.webp",
   hamok: "Asset2_0000s_0000s_0000_Hamok.webp",
   bunga:"gimmy/beds/flower-icon.png",kelapa:"gimmy/beds/coconut-icon.png",jamur:"gimmy/beds/mushroom-icon.png",pohon:"gimmy/beds/tree-icon.png",
 };
@@ -98,6 +98,7 @@ const HOME_BED_FOREGROUNDS: Partial<Record<BedId, string>> = {
 // Original PNG animation frames supplied by the artist. Load on demand so
 // optional insect assets never block game startup.
 const bugAnimations: Record<string, { sequence: number[]; fps: number }> = {
+  frog: { sequence: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], fps: 12 },
   grasshopper: { sequence: [1, 2, 3, 4, 5, 6], fps: 9 },
   cockroach: { sequence: [1, 2, 3, 4, 5, 6], fps: 14 },
   moth: { sequence: [1, 2, 3, 4, 5], fps: 12 },
@@ -121,6 +122,15 @@ function loadBugFrames(type: string) {
     .finally(() => loadingBugs.delete(type));
 }
 function bugArt(type: string, animate = false) {
+  if (type === "leaf") {
+    const variant = 1 + Math.floor(Math.random() * 4);
+    return `<img class="bug-art falling-leaf-art" src="${base}gimmy/leaf-variants/${variant}.webp" alt=""/>`;
+  }
+  if (type === "frog") {
+    const active = animate && !progress.reduced && progress.quality !== "low";
+    if (active) loadBugFrames(type);
+    return `<img class="bug-art" src="${base}gimmy/bug-frames/frog/1.png" alt=""${active ? ' data-bug-animation="frog"' : ""}/>`;
+  }
   if (!BUG_ART.includes(type as (typeof BUG_ART)[number]))
     return icons[type as keyof typeof icons] ?? "";
   const active = animate && !!bugAnimations[type] && progress.quality !== "low" && !progress.reduced;
@@ -407,11 +417,11 @@ $("#app").innerHTML = `<main id="shell">
  <div class="edge-shade"></div>
  <header><a href="#" class="wordmark" aria-label="Beranda Gimiy">GIMIY<span>THE LITTLE TARSIUS</span></a><div id="coin-wallet" aria-label="Coin, Gem, Hammer">${walletMarkup()}</div><button id="settings" class="art-button" aria-label="Pengaturan"><img src="${asset("settings")}" alt=""/></button></header>
  <button id="profile" aria-label="Buka profil pemain"><img id="profile-avatar" class="profile-avatar" src="${base}gimmy/ui/avatar/tarsius-merah.png" alt=""/><div><h2 id="profile-name">Gimiy</h2><strong id="level"></strong><small class="xp-display">${uiIcon("xp")}<span id="xp"></span></small><small id="profile-collections"></small><div class="xp-track"><i id="xpbar"></i></div></div></button>
- <button id="map-select" class="map-badge" aria-label="Forest, peta aktif"><img src="${asset("forest-card")}" alt=""/><span>Forest <small>AKTIF</small></span></button>
+ 
  <section id="home"><img class="logo" src="${base}gimmy/logo.webp" alt="Gimiy: The Little Tarsius"/><div class="home-copy"><h1>Jaga mimpi kecilnya.</h1><p>Redakan riuh hutan. Bertahan selama mungkin.</p><button id="play" class="art-button" aria-label="Play" disabled><img src="${asset("play")}" alt="Play"/></button><small id="load-note" role="status">Menyiapkan Gimiy…</small><button id="level-choice" class="text-button">Pilih tantangan</button></div></section>
  <section id="hud" hidden><div class="chain-stack"><div id="run-points"><span>✦ Poin tersimpan</span><strong>0</strong><small id="earned">+0 sesi ini</small><small id="session-coins">+0 Coin</small></div></div>
  <div id="event-hud"><span id="weather-status" hidden></span><span id="aid-status" hidden></span></div><div id="aid-toolbar" aria-label="Power-up bawaan"><button data-use-aid="nectar" aria-label="Gunakan Dream Fruit"></button><button data-use-aid="fan" aria-label="Gunakan Leaf Fan"></button><button data-use-aid="shield" aria-label="Gunakan Silent Bubble"></button></div><button id="pause" class="round-button" aria-label="Jeda permainan">Ⅱ</button><div id="hint" role="status"></div><button id="branch" hidden>♧ Ketuk ranting <small>Alihkan katak</small></button><div class="sleep-panel"><div><span>☾ SLEEP METER</span><strong id="sleep-label">Cozy</strong></div><div class="sleep-track" role="progressbar" aria-label="Sleep Meter" aria-valuemin="0" aria-valuemax="100"><i id="sleep-fill"></i></div><small><span id="sleep-number">80</span> / 100 <span id="risk">Jaga mimpinya selama mungkin</span></small><img id="sleep-face" src="${base}gimmy/ui/sleep/cozy-01.png" alt="" /></div></section>
- <aside id="mission-panel" aria-label="Misi"><h3>MISSIONS</h3><div id="mission-list"></div></aside><div id="custom-home-menu"><button id="shop-open" class="shop-entry" aria-label="Shop">${uiIcon("shop")}<span>SHOP</span></button><button id="inventory-open" class="inventory-entry" aria-label="Inventory">${uiIcon("inventory")}<span>INVENTORY</span></button><button id="night-open" class="night-entry" aria-label="Night Adventure">${uiIcon("night-adventure")}<span>NIGHT ADVENTURE</span></button><button id="achievement-open" class="achievement-entry" aria-label="Achievements">${uiIcon("achievement")}<span>ACHIEVEMENTS</span></button></div><nav id="home-nav"><button id="book" class="art-button collection-entry" aria-label="Bug Guide"><img src="${base}gimmy/collection-ui/Bug Guide2.webp" alt="Bug Guide"/></button><button id="my-bed" class="art-button collection-entry" aria-label="Bed Upgrade"><img src="${base}gimmy/collection-ui/Bed Upgrade.webp" alt="Bed Upgrade"/></button><button id="skins" class="art-button collection-entry" aria-label="Skins Collection"><img src="${base}gimmy/collection-ui/Collection.webp" alt="Skins Collection"/></button><button id="how" class="art-button" aria-label="Cara bermain"><img src="${asset("info")}" alt="Info"/></button></nav>
+ <div id="home-left-panel"><button id="map-select" class="map-badge" aria-label="Forest, peta aktif"><img src="${asset("forest-card")}" alt=""/><span>Forest <small>AKTIF</small></span></button><aside id="mission-panel" aria-label="Misi"><h3>MISSIONS</h3><div id="mission-list"></div></aside></div><div id="custom-home-menu"><button id="shop-open" class="shop-entry" aria-label="Shop">${uiIcon("shop")}<span>SHOP</span></button><button id="inventory-open" class="inventory-entry" aria-label="Inventory">${uiIcon("inventory")}<span>INVENTORY</span></button><button id="night-open" class="night-entry" aria-label="Night Adventure">${uiIcon("night-adventure")}<span>NIGHT ADVENTURE</span></button><button id="achievement-open" class="achievement-entry" aria-label="Achievements">${uiIcon("achievement")}<span>ACHIEVEMENTS</span></button></div><nav id="home-nav"><button id="book" class="art-button collection-entry" aria-label="Bug Guide"><img src="${base}gimmy/collection-ui/Bug Guide2.webp" alt="Bug Guide"/></button><button id="my-bed" class="art-button collection-entry" aria-label="Bed Upgrade"><img src="${base}gimmy/collection-ui/Bed Upgrade.webp" alt="Bed Upgrade"/></button><button id="skins" class="art-button collection-entry" aria-label="Skins Collection"><img src="${base}gimmy/collection-ui/Collection.webp" alt="Skins Collection"/></button><button id="how" class="art-button" aria-label="Cara bermain"><img src="${asset("info")}" alt="Info"/></button></nav>
  <div id="ready-cue" hidden aria-live="polite"></div><footer><span>GIMIY · SLEEP CHALLENGE</span><span id="best"></span></footer>
  </main><div id="toast" role="status"></div><dialog id="dialog" aria-labelledby="dialog-title"></dialog>`;
 const modal = $<HTMLDialogElement>("#dialog");
@@ -911,9 +921,10 @@ function spawn(type: Kind, lifetime = 6, lane = Math.floor(Math.random() * 3)) {
   const x=side<0?18:82;
   const nominalY=type==="spider"?16:type==="ant"||type==="termite"?78:type==="grasshopper"||type==="frog"?61:type==="caterpillar"?28:34;
   // Place the second visitor in a different vertical lane.
-  const y=same.length?(same[0].y<48?70:24):nominalY;
+  const y=type==="leaf" ? 15 + Math.random()*9 : same.length?(same[0].y<48?70:24):nominalY;
   const el = document.createElement("button");
   el.className = `entity ${type}`;
+  if(type==="leaf") el.style.setProperty("--leaf-size", (0.75 + Math.random()*0.65).toFixed(2));
   el.innerHTML = `${bugArt(type, true)}<span class="entity-time"></span><span class="gesture-cue">${gestureLabels[gestureFor(type)]}</span>`;
   const e: Entity = {
     id: ++serial,
@@ -1122,8 +1133,15 @@ function simulate(dt: number) {
       if (drag?.entity !== e) {
         const t = Math.min(1, (run.seconds - e.born) / e.max);
         if (e.type === "leaf") {
-          e.x = e.startX + (e.startX<50?7:-7)*t;
-          e.y = e.startY + (Math.min(72,e.startY+15)-e.startY)*t;
+          const wave = t * Math.PI * (4 + e.id % 3) + e.id * 0.7;
+          const sway = 4.5 + (e.id % 3);
+          e.x = e.startX + Math.sin(wave) * sway;
+          e.y = e.startY + (76-e.startY)*t;
+          const art = e.el.querySelector<HTMLImageElement>(".falling-leaf-art");
+          if (art && !progress.reduced) {
+            const flip = Math.cos(wave) < 0 ? -1 : 1;
+            art.style.transform = `rotate(${Math.sin(wave) * 34}deg) scaleX(${flip})`;
+          }
         } else if (e.type === "spider") {
           e.y = e.startY + (Math.min(70,e.startY+18)-e.startY)*t;
         } else if (e.type === "ant") {
