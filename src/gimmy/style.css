@@ -1836,3 +1836,10 @@ button.continue-text:focus-visible{outline:2px solid #ffedc5;outline-offset:3px;
 .bug-card-grid .bug-card .collection-bug-sprite{object-fit:contain;width:100%;height:clamp(65px,16dvh,145px);padding:5px;box-sizing:border-box;}
 .bug-card-grid .bug-card{background:#304c3d;border:1px solid #84986d;border-radius:12px;aspect-ratio:auto;}
 .bug-fact{background:#304c3d;padding:8px 10px;border-radius:8px;margin:8px 0;color:#f6e5b9;font-size:12px}.bug-fact p{margin:5px 0 0;line-height:1.4;}
+
+.bug-preview-art{position:relative}
+.stink-preview{position:absolute;inset:0;pointer-events:none;overflow:visible}
+.stink-preview i{position:absolute;left:48%;top:48%;width:24px;height:24px;border-radius:50%;background:radial-gradient(circle,#b6e84caa,#65a83266 45%,transparent 73%);animation:gimiy-stink 2.8s linear infinite;animation-delay:calc(var(--i) * -.46s)}
+@keyframes gimiy-stink{0%{opacity:0;transform:translate(0,0) scale(.4)}20%{opacity:.9}100%{opacity:0;transform:translate(calc((var(--i) - 2.5) * 18px),-100px) scale(2.6)}}
+.owned-count,[data-owned-aid]{display:inline-block;font-variant-numeric:tabular-nums}
+@media(prefers-reduced-motion:reduce){.stink-preview i{animation:none;opacity:.35}}
