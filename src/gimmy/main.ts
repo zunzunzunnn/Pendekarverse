@@ -1345,7 +1345,6 @@ window.addEventListener("resize", layoutScene);
 syncLandscape();
 void requestLandscape(false);
 function tick(now: number) {
-  if(false&&modal.open&&!progress.reduced)for(const img of modal.querySelectorAll<HTMLImageElement>("[data-preview-bug]")){const key=img.dataset.previewBug!;const anim=bugAnimations[key];if(!anim)continue;loadBugFrames(key);const frames=animatedBugs.get(key);if(frames?.length){const frame=frames[Math.floor(now/1000*anim.fps)%frames.length];if(img.src!==frame.src)img.src=frame.src;}}
   let dt = Math.max(0, (now - last) / 1000);
   last = now;
   requestAnimationFrame(tick);
