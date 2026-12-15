@@ -111,6 +111,9 @@ const HOME_BED_FOREGROUNDS: Partial<Record<BedId, string>> = {
 // optional insect assets never block game startup.
 const bugAnimations: Record<string, { sequence: number[]; fps: number }> = {
   ant: { sequence: [1,2,3,4,5], fps: 9 },
+  termite: { sequence: [1,2,3,4,5,6], fps: 9 },
+  mosquito: { sequence: [1,2,3,4], fps: 16 },
+  gecko: { sequence: [1,2,3,4,5,6], fps: 7 },
   frog: { sequence: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], fps: 12 },
   grasshopper: { sequence: [1, 2, 3, 4, 5, 6], fps: 9 },
   cockroach: { sequence: [1, 2, 3, 4, 5, 6], fps: 14 },
@@ -566,11 +569,12 @@ function closeNightRun(){stopNight?.();stopNight=undefined;modal.classList.remov
 function openNightLevels(world=Math.floor(((progress.nightUnlocked??1)-1)/20)){
  if(state!=="home")return;closeNightRun();modal.classList.remove("collection-dialog");
  const unlocked=progress.nightUnlocked??1,claims=progress.nightClaims??=[];
- dialog("NIGHT ADVENTURE",`<p>🎟️ ${nightTickets()}/5 tickets · Refill at midnight</p><p>Tarik Gimiy seperti ketapel, lepaskan untuk melompat. Peluk batang vertikal, hindari owl dan kelelawar, lalu pulang ke sarang di ujung track. 🔨 ${progress.hammers??0} Hammer</p><div class="store-tabs night-worlds">${NIGHT_WORLDS.map((w,i)=>`<button data-night-world="${i}" class="${world===i?"selected":""}">${w}</button>`).join("")}</div><div class="night-level-grid">${Array.from({length:20},(_,i)=>world*20+i+1).map(n=>`<button data-night-level="${n}" ${n>unlocked||nightTickets()===0?'disabled class="item-locked"':""}><b>${n}</b><small>${n>unlocked?"":(claims.includes("finish-"+n)?1:0)+(claims.includes("hammer-"+n)?1:0)+"/2 🔨"}</small></button>`).join("")}</div><p>1 Hammer saat finish pertama, +1 Hammer jika dikumpulkan di lintasan. Hadiah tiap level hanya sekali.</p><button id="night-home" class="secondary">MAIN MENU</button>`);
+ dialog("NIGHT ADVENTURE",`<p>🎟️ ${nightTickets()}/5 tickets · Refill at midnight</p><p>Tarik Gimiy seperti ketapel, lepaskan untuk melompat. Peluk batang vertikal, hindari owl dan kelelawar, lalu pulang ke sarang di ujung track. 🔨 ${progress.hammers??0} Hammer</p><div class="store-tabs night-worlds">${NIGHT_WORLDS.map((w,i)=>`<button data-night-world="${i}" class="${world===i?"selected":""}">${w}</button>`).join("")}</div><div class="night-level-grid">${Array.from({length:20},(_,i)=>world*20+i+1).map(n=>`<button data-night-level="${n}" ${n>unlocked?'disabled class="item-locked"':""}><b>${n}</b><small>${n>unlocked?"":(claims.includes("finish-"+n)?1:0)+(claims.includes("hammer-"+n)?1:0)+"/2 🔨"}</small></button>`).join("")}</div><p>1 Hammer saat finish pertama, +1 Hammer jika dikumpulkan di lintasan. Hadiah tiap level hanya sekali.</p><button id="night-home" class="secondary">MAIN MENU</button>`);
  modal.querySelectorAll<HTMLButtonElement>("[data-night-world]").forEach(b=>b.onclick=()=>openNightLevels(Number(b.dataset.nightWorld)));
- modal.querySelectorAll<HTMLButtonElement>("[data-night-level]").forEach(b=>b.onclick=()=>startNight(Number(b.dataset.nightLevel)));
+ modal.querySelectorAll<HTMLButtonElement>("[data-night-level]").forEach(b=>b.onclick=()=>nightLevelPreview(Number(b.dataset.nightLevel)));
  $("#night-home").onclick=()=>modal.close();
 }
+function nightLevelPreview(level:number){if(state!=="home"||level>(progress.nightUnlocked??1))return;const claims=progress.nightClaims??[];dialog("NIGHT ADVENTURE · LEVEL "+level,`<div class="night-ticket-preview"><h3>LEVEL ${level}</h3><p>Reach the nest and collect the rare Hammer.</p><p>🔨 Rewards: ${Number(claims.includes("finish-"+level))+Number(claims.includes("hammer-"+level))}/2 collected</p><p>🎟️ ${nightTickets()}/5 tickets available</p><button class="primary" id="night-ticket-play" ${nightTickets()===0?"disabled":""}>🎟️ −1 · PLAY</button><button class="secondary" id="night-ticket-back">BACK TO LEVELS</button></div>`);$("#night-ticket-play").onclick=()=>startNight(level);$("#night-ticket-back").onclick=()=>openNightLevels(Math.floor((level-1)/20));}
 function startNight(level:number){
  if(state!=="home"||level<1||level>(progress.nightUnlocked??1)||level>NIGHT_LEVELS)return;
  if(!spendNightTicket()){toast("No tickets left. Refill at midnight.");openNightLevels(Math.floor((level-1)/20));return;}refreshWallet(false);
@@ -580,8 +584,8 @@ function startNight(level:number){
  stopNight=mountNight($<HTMLCanvasElement>("#night-canvas"),$("#night-status"),{level,bonusClaimed:(progress.nightClaims??[]).includes("hammer-"+level),onFinish:found=>{
  const claims=progress.nightClaims??=[],earned=nightReward(level,found,claims);claims.push(...earned);progress.hammers=(progress.hammers??0)+earned.length;progress.nightUnlocked=Math.min(NIGHT_LEVELS,Math.max(progress.nightUnlocked??1,level+1));save();refreshWallet();closeNightRun();
  dialog("LEVEL COMPLETE",`<div class="night-result"><strong>🔨 +${earned.length}</strong><p>${earned.length?"Hammer added to inventory":"All available rewards already claimed."}</p></div>${level<NIGHT_LEVELS?'<button class="primary" id="night-next">NEXT LEVEL</button>':""}<button class="secondary" id="night-levels">LEVELS</button>`);
- const next=modal.querySelector<HTMLButtonElement>("#night-next");if(next)next.onclick=()=>startNight(level+1);$("#night-levels").onclick=()=>openNightLevels(Math.floor((level-1)/20));
- },onRetry:()=>{closeNightRun();dialog("TRY AGAIN",'<p>Hammer belum disimpan. Capai finish untuk mendapatkannya.</p><button class="primary" id="night-retry">RETRY</button><button class="secondary" id="night-levels">LEVELS</button>');$("#night-retry").onclick=()=>startNight(level);$("#night-levels").onclick=()=>openNightLevels(Math.floor((level-1)/20));}});
+ const next=modal.querySelector<HTMLButtonElement>("#night-next");if(next)next.onclick=()=>nightLevelPreview(level+1);$("#night-levels").onclick=()=>openNightLevels(Math.floor((level-1)/20));
+ },onRetry:()=>{closeNightRun();dialog("TRY AGAIN",'<p>Hammer belum disimpan. Capai finish untuk mendapatkannya.</p><button class="primary" id="night-retry">RETRY</button><button class="secondary" id="night-levels">LEVELS</button>');$("#night-retry").onclick=()=>nightLevelPreview(level);$("#night-levels").onclick=()=>openNightLevels(Math.floor((level-1)/20));}});
 }
 modal.addEventListener("close",closeNightRun);
 function collectionDialog(kind: "beds" | "skins" | "bugs", body: string, total: string) {
@@ -650,12 +654,12 @@ cockroach:"Kecoak umumnya aktif pada malam hari dan banyak jenisnya membantu men
 };
 const newCollectionKeys=new Set<string>(["stag","snail","fly","mantis","mosquito","stinkbug","firefly","dragonfly","wasp","bee","frog","gecko"]);
 Object.assign(bugFacts,{"stag":"Kumbang rusa jantan memiliki rahang besar yang menyerupai tanduk.","snail":"Siput bergerak menggunakan kaki berotot dan menghasilkan lendir.","fly":"Lalat memiliki sepasang sayap utama dan mata majemuk.","mantis":"Belalang sembah menggunakan kaki depan untuk menangkap mangsa.","mosquito":"Nyamuk berkembang dari larva yang hidup di air. Banyak nyamuk dewasa memakan nektar.","stinkbug":"Walang sangit dapat mengeluarkan bau khas dan sering ditemukan pada tanaman padi.","firefly":"Kunang-kunang menghasilkan cahaya melalui bioluminesensi.","dragonfly":"Capung adalah penerbang lincah dan larvanya hidup di air.","wasp":"Banyak tawon memangsa serangga lain atau membantu penyerbukan.","bee":"Lebah mengumpulkan nektar dan serbuk sari serta membantu penyerbukan.","frog":"Kodok adalah amfibi. Banyak jenisnya memakan serangga.","gecko":"Tokek adalah reptil yang umumnya aktif pada malam hari dan memakan serangga."});
-function bugPreviewSrc(key:string){if(newCollectionKeys.has(key))return base+"gimmy/collection-bugs/"+key+".png";return bugAnimations[key]?base+"gimmy/bug-frames/"+key+"/1.png":base+"gimmy/bugs/"+key+".webp";}
+function bugPreviewSrc(key:string){if(bugAnimations[key])return base+"gimmy/bug-frames/"+key+"/1.png";if(newCollectionKeys.has(key))return base+"gimmy/collection-bugs/"+key+".png";return bugAnimations[key]?base+"gimmy/bug-frames/"+key+"/1.png":base+"gimmy/bugs/"+key+".webp";}
 function stinkEffect(){return `<span class="stink-preview" aria-hidden="true">${Array.from({length:6},(_,i)=>`<i style="--i:${i}"></i>`).join("")}</span>`;}
 function book() {
   const total=totalBugLevel(),claims=progress.masteryClaims??=[];
   const milestones=masteryMilestones.map(m=>`<button class="mastery-reward" data-mastery-claim="${m.level}" ${total<m.level||claims.includes(m.level)?"disabled":""}><b>Lv. ${m.level}</b><small>${m.label}</small><small>${claims.includes(m.level)?"Claimed":total>=m.level?"Claim":"Locked"}</small></button>`).join("");
-  collectionDialog("bugs",`<section class="mastery-overview"><b>TOTAL BUG LEVEL · ${total}/${bugKeys.length*10}</b><small>🪙 ${(progress.coins??0).toLocaleString("en-US")}</small><div class="mastery-track"><i style="width:${total/(bugKeys.length*10)*100}%"></i></div><div class="mastery-rewards">${milestones}</div></section><p class="mastery-detail">Pilih kartu serangga untuk membuka popup upgrade.</p><div class="bug-card-grid">${BUG_CARDS.map(([name,file],i)=>{const key=bugKeys[i],n=bugCount(key),m=masteryFor(key);return `<button class="bug-card bug-count-card ${n>0?"":"item-locked"}" data-bug-index="${i}" aria-label="${name}: level ${m.level}, ${n} tercatat"><img class="collection-bug-sprite" data-preview-bug="${key}" style="${key==="termite"||key==="caterpillar"?"transform:scale(.55)":""}" src="${bugPreviewSrc(key)}" alt="${name}"/><span><b>${name}</b><br/><strong style="font-size:1.15em">LEVEL ${m.level}</strong><i class="mastery-track labeled-track"><i style="width:${m.progress*100}%"></i><em>${n} / ${m.next??"MAX"}</em></i></span></button>`;}).join("")}</div>`,`${bugKeys.filter(k=>bugCount(k)>0).length}/${bugKeys.length}`);
+  collectionDialog("bugs",`<section class="mastery-overview"><b>TOTAL BUG LEVEL · ${total}/${bugKeys.length*10}</b><small>🪙 ${(progress.coins??0).toLocaleString("en-US")}</small><div class="mastery-track"><i style="width:${total/(bugKeys.length*10)*100}%"></i></div><div class="mastery-rewards">${milestones}</div></section><p class="mastery-detail">Pilih kartu serangga untuk membuka popup upgrade.</p><div class="bug-card-grid">${BUG_CARDS.map(([name,file],i)=>{const key=bugKeys[i],n=bugCount(key),m=masteryFor(key);return `<button class="bug-card bug-count-card ${n>0?"":"item-locked"}" data-bug-index="${i}" aria-label="${name}: level ${m.level}, ${n} tercatat"><img class="collection-bug-sprite" data-preview-bug="${key}" style="${key==="termite"||key==="caterpillar"?"transform:scale(.55)":""}" src="${bugPreviewSrc(key)}" alt="${name}"/><span><b>${name}</b><br/><strong style="font-size:1.15em">LEVEL ${m.level}</strong><span class="bug-progress-row">${m.canUpgrade?'<b class="upgrade-ready-arrow">↑</b>':""}<i class="mastery-track labeled-track"><i style="width:${m.progress*100}%"></i><em>${n} / ${m.next??"MAX"}</em></i></span></span></button>`;}).join("")}</div>`,`${bugKeys.filter(k=>bugCount(k)>0).length}/${bugKeys.length}`);
   modal.querySelectorAll<HTMLButtonElement>("[data-mastery-claim]").forEach(b=>b.onclick=()=>claimMastery(Number(b.dataset.masteryClaim)));
   modal.querySelectorAll<HTMLButtonElement>("[data-bug-index]").forEach(button=>button.onclick=()=>showBugPopup(Number(button.dataset.bugIndex)));
 }
@@ -668,7 +672,7 @@ function showBugPopup(i:number){
   if(bugAnimations[key])loadBugFrames(key);
   function render(){
     const n=bugCount(key),m=masteryFor(key),wallet=progress.coins??0,available=m.canUpgrade&&m.cost!==null&&wallet>=m.cost;
-    popup.innerHTML=`<button class="close round-button" data-popup-close aria-label="Tutup">×</button><div class="bug-popup-layout"><div class="bug-preview-art ${n>0?"":"item-locked"}"><img class="bug-popup-art" style="${key==="termite"||key==="caterpillar"?"transform:scale(.55)":""}" src="${bugPreviewSrc(key)}" alt="${name}"/><strong style="display:block;text-align:center;font-size:1.4em">LEVEL ${m.level}</strong>${key==="stinkbug"?stinkEffect():""}</div><div class="bug-popup-info"><h2>${name} · Lv. ${m.level}/10</h2>${false?`<small>Coming soon · Gameplay belum tersedia</small>`:""}<section class="bug-fact"><b>TAHUKAH KAMU?</b><p>${bugFacts[key]??""}</p></section><small>🪙 ${wallet.toLocaleString("en-US")}</small><p>${m.next===null?n+" collected · MAX":n+" / "+m.next+" collected"}</p><div class="mastery-track labeled-track"><i style="width:${m.progress*100}%"></i><em>${n} / ${m.next??"MAX"}</em></div><div class="mastery-bonuses"><span><small>COIN POINT</small>🪙 +${m.coinPercent}% ${m.next!==null?'<b style="color:#8ee678">↑ +10%</b>':""}</span><span><small>EXP POINT</small>⭐ +${m.scorePercent}% ${m.next!==null?'<b style="color:#8ee678">↑ +15%</b>':""}</span><span><small>SLEEP METER</small>☾ +${m.sleep.toFixed(1)} ${m.next!==null?'<b style="color:#8ee678">↑ +0.2</b>':""}</span></div>${m.cost===null?'<strong>MAX LEVEL</strong>':`<div class="upgrade-info"><b>UPGRADE TO LEVEL ${m.level+1}</b><small>${!m.canUpgrade?"Need "+Math.max(0,(m.next??0)-n)+" more bugs":wallet<m.cost?"Need "+(m.cost-wallet)+" more Coins":"Ready to upgrade"}</small><button id="bug-upgrade" class="primary" ${available?"":"disabled"}>UPGRADE · 🪙 ${m.cost.toLocaleString("en-US")}</button></div>`}</div></div>`;
+    popup.innerHTML=`<button class="close round-button" data-popup-close aria-label="Tutup">×</button><div class="bug-popup-layout"><div class="bug-preview-art ${n>0?"":"item-locked"}"><img class="bug-popup-art" style="${key==="termite"||key==="caterpillar"?"transform:scale(.55)":""}" src="${bugPreviewSrc(key)}" alt="${name}"/><strong style="display:block;text-align:center;font-size:1.4em">LEVEL ${m.level}</strong>${key==="stinkbug"?stinkEffect():""}</div><div class="bug-popup-info"><h2>${name} · Lv. ${m.level}/10</h2>${false?`<small>Coming soon · Gameplay belum tersedia</small>`:""}<section class="bug-fact"><b>TAHUKAH KAMU?</b><p>${bugFacts[key]??""}</p></section><small>🪙 ${wallet.toLocaleString("en-US")}</small><p>${m.next===null?n+" collected · MAX":n+" / "+m.next+" collected"}</p><div class="mastery-track labeled-track"><i style="width:${m.progress*100}%"></i><em>${n} / ${m.next??"MAX"}</em></div><div class="mastery-bonuses"><span><small>COIN POINT</small><span class="bonus-inline">🪙 +${m.coinPercent}% ${m.next!==null?'<b>↑ +10%</b>':""}</span></span><span><small>EXP POINT</small><span class="bonus-inline">⭐ +${m.scorePercent}% ${m.next!==null?'<b>↑ +15%</b>':""}</span></span><span><small>SLEEP METER</small><span class="bonus-inline">☾ +${m.sleep.toFixed(1)} ${m.next!==null?'<b>↑ +0.2</b>':""}</span></span></div>${m.cost===null?'<strong>MAX LEVEL</strong>':`<div class="upgrade-info"><b>UPGRADE TO LEVEL ${m.level+1}</b><small>${!m.canUpgrade?"Need "+Math.max(0,(m.next??0)-n)+" more bugs":wallet<m.cost?"Need "+(m.cost-wallet)+" more Coins":"Ready to upgrade"}</small><button id="bug-upgrade" class="primary" ${available?"":"disabled"}>UPGRADE · 🪙 ${m.cost.toLocaleString("en-US")}</button></div>`}</div></div>`;
     popup.querySelector<HTMLButtonElement>("[data-popup-close]")!.onclick=()=>popup.close();
     const button=popup.querySelector<HTMLButtonElement>("#bug-upgrade");
     if(button)button.onclick=()=>{if(state!=="home")return;const purchase=purchaseBugUpgrade(bugCount(key),masteryFor(key).level,progress.coins??0);if(!purchase)return;progress.coins=purchase.coins;(progress.bugLevels??={})[key]=purchase.level;save();refreshWallet();book();render();rewardPopup("LEVEL UP",`<img src="${bugPreviewSrc(key)}" alt=""/>`,`${name} · <strong>LEVEL ${purchase.level}</strong>`);};
@@ -678,7 +682,7 @@ function showBugPopup(i:number){
   function animatePreview(now:number){
     if(!popup.open)return;
     const art=popup.querySelector<HTMLImageElement>(".bug-popup-art"),frames=animatedBugs.get(key),anim=bugAnimations[key];
-    if(art&&frames?.length&&anim){const frame=frames[Math.floor((progress.reduced?0:(now-previewStart)/1000)*anim.fps)%frames.length];if(art.src!==frame.src)art.src=frame.src;}
+    if(art&&frames?.length&&anim){const frame=frames[Math.floor((progress.reduced?0:(now-previewStart)/1000)*anim.fps)%(key==="mosquito"?3:frames.length)];if(art.src!==frame.src)art.src=frame.src;}
     previewRaf=requestAnimationFrame(animatePreview);
   }
   if(bugAnimations[key])previewRaf=requestAnimationFrame(animatePreview);
@@ -1001,12 +1005,13 @@ function updateHUD() {
   $("#earned").textContent = `+${run.points} sesi ini`;
 
 }
+function mosquitoLanded(e:Entity){return (run.seconds-e.born)/e.max>=.56;}
 function spawn(type: Kind, lifetime = 6, lane = Math.floor(Math.random() * 3)) {
   const side=preferredSide(lane,entities),same=entities.filter(e=>(e.startX<50?-1:1)===side);
-  const x=side<0?18:82;
+  const x=type==="gecko"?50:side<0?18:82;
   const nominalY=type==="spider"?16:type==="ant"||type==="termite"?78:type==="grasshopper"||type==="frog"?61:type==="caterpillar"?28:34;
   // Place the second visitor in a different vertical lane.
-  const y=["ant","termite","caterpillar"].includes(type)?branchY:type==="frog" ? 86 : type==="leaf" ? 15 + Math.random()*9 : same.length?(same[0].y<48?70:24):nominalY;
+  const y=type==="gecko"?10:["ant","termite","caterpillar","snail"].includes(type)?branchY:type==="frog" ? 86 : type==="leaf" ? 15 + Math.random()*9 : same.length?(same[0].y<48?70:24):nominalY;
   const el = document.createElement("button");
   el.className = `entity ${type}`;
   if(type==="leaf") el.style.setProperty("--leaf-size", (0.75 + Math.random()*0.65).toFixed(2));
@@ -1039,7 +1044,7 @@ function spawn(type: Kind, lifetime = 6, lane = Math.floor(Math.random() * 3)) {
   if (type === "frog") $("#branch").hidden = true;
   $("#hint").textContent = `${EXTRA_BUG_NAMES[type] ?? (type === "frog" ? "Katak" : type === "leaf" ? "Daun" : bugNames[type as Bug])} · ${gestureLabels[gestureFor(type)]}`;
   el.onpointerdown = (ev) => {
-    if (state !== "playing" || drag) return;
+    if (state !== "playing" || drag || type==="fly" || (type==="mosquito"&&!mosquitoLanded(e))) return;
     ev.preventDefault();
     idle = 0;
     drag = {
@@ -1115,7 +1120,7 @@ function position(e: Entity) {
     const anim = bugAnimations[type];
     if (frames?.length && anim) {
       const elapsed = progress.reduced ? 0 : Math.max(0, run.seconds - e.born);
-      const frame = frames[Math.floor(elapsed * anim.fps) % frames.length];
+      const frame = frames[type==="mosquito"?(mosquitoLanded(e)?3:Math.floor(elapsed*anim.fps)%3):Math.floor(elapsed * anim.fps) % frames.length];
       if (sprite.src !== frame.src) sprite.src = frame.src;
     }
   }
@@ -1136,7 +1141,7 @@ function cancelDrag() {
   }
 }
 function resolve(e: Entity, success: boolean) {
-  if (e.used || state !== "playing") return;
+  if (e.used || state !== "playing" || (success&&(e.type==="fly"||(e.type==="mosquito"&&!mosquitoLanded(e))))) return;
   if (success && e.armor) {
     e.armor--;
     e.el.classList.add("cracked");
@@ -1244,13 +1249,13 @@ function simulate(dt: number) {
           e.x = e.startX + (e.startX<50?7:-7)*t; e.y = e.startY;
         } else if (e.type === "grasshopper") {
           e.x = e.startX + (e.startX<50?7:-7)*t; e.y = e.startY - Math.abs(Math.sin(t * Math.PI * 4)) * 8;
-        } else if(e.type==="mosquito"){e.x=e.startX+Math.sin(t*24)*6;e.y=e.startY+Math.cos(t*19)*7;} else if(e.type==="gecko"){e.x=e.startX;e.y=e.startY-20+Math.min(1,t*3)*20;} else if(e.type==="snail"||e.type==="stag"){e.x=e.startX+(e.startX<50?1:-1)*t*5;e.y=e.startY;} else if (e.type === "cricket" || e.type === "stinkbug") {
+        } else if(e.type==="mosquito"){if(mosquitoLanded(e)){e.x=50;e.y=52;}else{const p=t/.56;e.x=e.startX+(50-e.startX)*p+Math.sin(t*53)*9*(1-p);e.y=e.startY+(52-e.startY)*p+Math.sin(t*77)*8*(1-p);}} else if(e.type==="gecko"){e.x=50;e.y=10+Math.min(1,t*4)*12;} else if(e.type==="snail"){e.x=e.startX+(e.startX<50?1:-1)*t*3;e.y=branchY;} else if(e.type==="stag"){e.x=e.startX+(e.startX<50?1:-1)*Math.floor(t*8)/8*2;e.y=e.startY;} else if(e.type==="fly"){e.x=50+Math.sin(t*95)*34;e.y=40+Math.cos(t*137)*23;} else if (e.type === "cricket" || e.type === "stinkbug") {
           e.x = e.startX;
           e.y = e.startY;
         } else if (e.type !== "frog")
           e.x = e.startX + Math.sin((run.seconds - e.born) * Math.min(7, 1.5 + run.seconds / 35) + e.id) * 3;
       }
-      if(drag?.entity!==e){e.x=peripheralX(e.startX<50?-1:1,e.x);e.y=Math.max(15,Math.min(e.type==="frog"?86:76,e.y));}
+      if(drag?.entity!==e){if(!["mosquito","gecko","fly"].includes(e.type))e.x=peripheralX(e.startX<50?-1:1,e.x);e.y=Math.max(10,Math.min(e.type==="frog"?86:76,e.y));}e.el.classList.toggle("mosquito-landed",e.type==="mosquito"&&mosquitoLanded(e));
       position(e);
     }
     if (run.outcome !== "playing") {
