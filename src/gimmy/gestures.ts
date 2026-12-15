@@ -3,10 +3,10 @@ export const gestureLabels: Record<Gesture,string> = {tap:"TAP",double:"TAP ×2"
 export function gestureFor(type:string):Gesture {
   switch(type){
     case "spider": return "down";
-    case "termite": case "grasshopper": return "up";
-    case "leaf": case "caterpillar": return "side";
+    case "grasshopper": return "up";
+    case "leaf": case "caterpillar": case "ant": case "termite": return "side";
     case "frog": return "hold";
-    case "ant": case "beetle": return "double";
+    case "beetle": return "double";
     default: return "tap";
   }
 }

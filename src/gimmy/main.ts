@@ -98,6 +98,7 @@ const HOME_BED_FOREGROUNDS: Partial<Record<BedId, string>> = {
 // Original PNG animation frames supplied by the artist. Load on demand so
 // optional insect assets never block game startup.
 const bugAnimations: Record<string, { sequence: number[]; fps: number }> = {
+  ant: { sequence: [1,2,3,4,5], fps: 9 },
   frog: { sequence: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], fps: 12 },
   grasshopper: { sequence: [1, 2, 3, 4, 5, 6], fps: 9 },
   cockroach: { sequence: [1, 2, 3, 4, 5, 6], fps: 14 },
@@ -951,7 +952,7 @@ function spawn(type: Kind, lifetime = 6, lane = Math.floor(Math.random() * 3)) {
   const el = document.createElement("button");
   el.className = `entity ${type}`;
   if(type==="leaf") el.style.setProperty("--leaf-size", (0.75 + Math.random()*0.65).toFixed(2));
-  el.innerHTML = `${bugArt(type, true)}<span class="entity-time"></span><span class="gesture-cue">${gestureLabels[gestureFor(type)]}</span>`;
+  el.innerHTML = `${["ant","termite","caterpillar"].includes(type)?`<span class="side-branch"></span><span class="branch-walkers">${Array.from({length:type==="caterpillar"?1:4},()=>bugArt(type,true)).join("")}</span>`:bugArt(type, true)}<span class="entity-time"></span><span class="gesture-cue">${type==="frog"?"DRAG BUG HERE":gestureLabels[gestureFor(type)]}</span>`;
   const e: Entity = {
     id: ++serial,
     type,
@@ -964,7 +965,7 @@ function spawn(type: Kind, lifetime = 6, lane = Math.floor(Math.random() * 3)) {
     max: lifetime,
     el,
     used: false,
-    armor: type === "beetle" || type === "ant" ? 1 : 0,
+    armor: type === "beetle" ? 1 : 0,
   };
   el.setAttribute(
     "aria-label",
@@ -1014,6 +1015,9 @@ function spawn(type: Kind, lifetime = 6, lane = Math.floor(Math.random() * 3)) {
     const gesture = gestureFor(type);
     const dx = ev.clientX - d.x, dy = ev.clientY - d.y;
     const threshold = Math.max(28, Math.min(48, $("#shell").clientWidth * 0.045));
+    const frog=entities.find(v=>v.type==="frog"&&v!==e&&!v.used);
+    if(frog&&d.moved&&type!=="leaf"&&type!=="frog"&&Math.hypot(e.x-frog.x,e.y-frog.y)<20){resolve(e,true);resolve(frog,true);return;}
+    if(type==="frog"){toast("Drag a bug to the frog");position(e);return;}
     if (gestureMatches(gesture, dx, dy, performance.now()-d.began, threshold)) resolve(e, true);
     else { toast(gestureLabels[gesture]); position(e); }
 
@@ -1045,7 +1049,7 @@ function syncInputTime() {
 
 function position(e: Entity) {
   e.el.classList.toggle("faces-right", e.type !== "leaf" && e.x < 50);
-  const sprite = e.el.querySelector<HTMLImageElement>("[data-bug-animation]");
+  for(const sprite of e.el.querySelectorAll<HTMLImageElement>("[data-bug-animation]")) {
   const type = sprite?.dataset.bugAnimation;
   if (sprite && type) {
     const frames = animatedBugs.get(type);
@@ -1055,6 +1059,7 @@ function position(e: Entity) {
       const frame = frames[Math.floor(elapsed * anim.fps) % frames.length];
       if (sprite.src !== frame.src) sprite.src = frame.src;
     }
+  }
   }
   e.el.classList.toggle("over-character",drag?.entity===e&&obscuresCharacter(e.x,e.y));
   e.el.style.left = `${e.x}%`;
@@ -1080,6 +1085,7 @@ function resolve(e: Entity, success: boolean) {
     tone(310);
     return;
   }
+  if(success&&["ant","termite","caterpillar"].includes(e.type)&&!progress.reduced){const ghost=e.el.cloneNode(true) as HTMLElement;ghost.classList.add("branch-fall");$("#objects").append(ghost);window.setTimeout(()=>ghost.remove(),450);}
   remove(e);
   if (success) {
     if (isDisturbance(e.type)) {
