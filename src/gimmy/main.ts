@@ -239,7 +239,8 @@ function healSleep(amount:number){run.change(amount*sleepStats().heal);}
 function loadout(){return progress.aidLoadout??={nectar:1,fan:1,shield:1};}
 const bugKeys=["grasshopper","caterpillar","ant","termite","spider","beetle","moth","cricket","cockroach","stag","snail","fly","mantis","mosquito","stinkbug","firefly","dragonfly","wasp","bee","frog","gecko"] as const;
 function bugCount(key:string){return Math.max(1,key in progress.bugs ? progress.bugs[key as Bug] : (progress.extraBugs?.[key]??0));}
-function recordBug(key:Kind,amount=1,gameplay=true){if(!(bugKeys as readonly string[]).includes(key))return;if(key in progress.bugs){progress.bugs[key as Bug]+=amount;}else{const extra=progress.extraBugs??={};extra[key]=(extra[key]??0)+amount;}if(gameplay){const counts=progress.missionBugCounts??={};counts[key]=(counts[key]??0)+amount;}}
+let runLoot:Record<string,number>={};
+function recordBug(key:Kind,amount=1,gameplay=true){if(!(bugKeys as readonly string[]).includes(key))return;if(key in progress.bugs){progress.bugs[key as Bug]+=amount;}else{const extra=progress.extraBugs??={};extra[key]=(extra[key]??0)+amount;}if(gameplay){runLoot[key]=(runLoot[key]??0)+amount;const counts=progress.missionBugCounts??={};counts[key]=(counts[key]??0)+amount;}}
 function masteryFor(key:string){return bugMastery(bugCount(key),progress.bugLevels?.[key]??1);}
 function totalBugLevel(){return bugKeys.reduce((sum,key)=>sum+masteryFor(key).level,0);}
 function rewardBug(key:Kind,baseCoins:number,baseScore:number,extraCoins=0){
@@ -323,8 +324,11 @@ function ownedAids(){return progress.powerUps ??= {nectar:0,fan:0,shield:0};}
 const walletKeys:Currency[]=["coin","gem","hammer"];
 function walletAmounts():Record<Currency,number>{return {coin:progress.coins??0,gem:progress.gems??0,hammer:progress.hammers??0};}
 let displayedWallet=walletAmounts();
-function walletMarkup(inDialog=false){const values=walletAmounts();return walletKeys.map(k=>`<span class="wallet-token" data-wallet-target="${k}"${inDialog?' data-dialog-wallet=""':""}>${uiIcon(k)}<strong ${inDialog?`data-wallet-value="${k}"`:`id="${k}-balance"`}>${values[k].toLocaleString("en-US")}</strong>${k==="hammer"?"":`<button type="button" class="wallet-plus" data-wallet-shop="${k==="coin"?"coins":"gems"}" aria-label="Get more ${k}">+</button>`}</span>`).join("");}
+function nightTickets(){const d=new Date(),day=[d.getFullYear(),d.getMonth()+1,d.getDate()].join("-");try{const raw=JSON.parse(localStorage.getItem("gimiy-night-tickets")||"null");return raw?.day===day?Math.max(0,Math.min(5,Number(raw.left)||0)):5;}catch{return 5;}}
+function spendNightTicket(){const left=nightTickets();if(!left)return false;const d=new Date(),day=[d.getFullYear(),d.getMonth()+1,d.getDate()].join("-");try{localStorage.setItem("gimiy-night-tickets",JSON.stringify({day,left:left-1}));}catch{return false;}return true;}
+function walletMarkup(inDialog=false){const values=walletAmounts();return walletKeys.map(k=>`<span class="wallet-token" data-wallet-target="${k}"${inDialog?' data-dialog-wallet=""':""}>${uiIcon(k)}<strong ${inDialog?`data-wallet-value="${k}"`:`id="${k}-balance"`}>${values[k].toLocaleString("en-US")}</strong>${k==="hammer"?"":`<button type="button" class="wallet-plus" data-wallet-shop="${k==="coin"?"coins":"gems"}" aria-label="Get more ${k}">+</button>`}</span>`).join("")+`<span class="wallet-token" title="Night Adventure tickets">🎟️ <strong data-night-tickets>${nightTickets()}/5</strong></span>`;}
 function refreshWallet(animate=true){
+ document.querySelectorAll("[data-night-tickets]").forEach(el=>el.textContent=nightTickets()+"/5");
  updateProfileSummary();const next=walletAmounts(),previous=displayedWallet;displayedWallet=next;
  for(const key of walletKeys){
   $(`#${key}-balance`).textContent=next[key].toLocaleString("en-US");
@@ -546,13 +550,14 @@ function closeNightRun(){stopNight?.();stopNight=undefined;modal.classList.remov
 function openNightLevels(world=Math.floor(((progress.nightUnlocked??1)-1)/20)){
  if(state!=="home")return;closeNightRun();modal.classList.remove("collection-dialog");
  const unlocked=progress.nightUnlocked??1,claims=progress.nightClaims??=[];
- dialog("NIGHT ADVENTURE",`<p>Tarik Gimiy seperti ketapel, lepaskan untuk melompat. Peluk batang vertikal, hindari owl dan kelelawar, lalu pulang ke sarang di ujung track. 🔨 ${progress.hammers??0} Hammer</p><div class="store-tabs night-worlds">${NIGHT_WORLDS.map((w,i)=>`<button data-night-world="${i}" class="${world===i?"selected":""}">${w}</button>`).join("")}</div><div class="night-level-grid">${Array.from({length:20},(_,i)=>world*20+i+1).map(n=>`<button data-night-level="${n}" ${n>unlocked?'disabled class="item-locked"':""}><b>${n}</b><small>${n>unlocked?"":(claims.includes("finish-"+n)?1:0)+(claims.includes("hammer-"+n)?1:0)+"/2 🔨"}</small></button>`).join("")}</div><p>1 Hammer saat finish pertama, +1 Hammer jika dikumpulkan di lintasan. Hadiah tiap level hanya sekali.</p><button id="night-home" class="secondary">MAIN MENU</button>`);
+ dialog("NIGHT ADVENTURE",`<p>🎟️ ${nightTickets()}/5 tickets · Refill at midnight</p><p>Tarik Gimiy seperti ketapel, lepaskan untuk melompat. Peluk batang vertikal, hindari owl dan kelelawar, lalu pulang ke sarang di ujung track. 🔨 ${progress.hammers??0} Hammer</p><div class="store-tabs night-worlds">${NIGHT_WORLDS.map((w,i)=>`<button data-night-world="${i}" class="${world===i?"selected":""}">${w}</button>`).join("")}</div><div class="night-level-grid">${Array.from({length:20},(_,i)=>world*20+i+1).map(n=>`<button data-night-level="${n}" ${n>unlocked||nightTickets()===0?'disabled class="item-locked"':""}><b>${n}</b><small>${n>unlocked?"":(claims.includes("finish-"+n)?1:0)+(claims.includes("hammer-"+n)?1:0)+"/2 🔨"}</small></button>`).join("")}</div><p>1 Hammer saat finish pertama, +1 Hammer jika dikumpulkan di lintasan. Hadiah tiap level hanya sekali.</p><button id="night-home" class="secondary">MAIN MENU</button>`);
  modal.querySelectorAll<HTMLButtonElement>("[data-night-world]").forEach(b=>b.onclick=()=>openNightLevels(Number(b.dataset.nightWorld)));
  modal.querySelectorAll<HTMLButtonElement>("[data-night-level]").forEach(b=>b.onclick=()=>startNight(Number(b.dataset.nightLevel)));
  $("#night-home").onclick=()=>modal.close();
 }
 function startNight(level:number){
  if(state!=="home"||level<1||level>(progress.nightUnlocked??1)||level>NIGHT_LEVELS)return;
+ if(!spendNightTicket()){toast("No tickets left. Refill at midnight.");openNightLevels(Math.floor((level-1)/20));return;}refreshWallet(false);
  closeNightRun();modal.classList.add("night-dialog");
  dialog("NIGHT ADVENTURE · LEVEL "+level,`<div class="night-game"><canvas id="night-canvas" aria-label="Vertical trunk jumping adventure"></canvas><div id="night-status" role="status">Drag and release</div><button id="night-back" class="secondary">LEVELS</button></div>`);
  $("#night-back").onclick=()=>openNightLevels(Math.floor((level-1)/20));
@@ -647,7 +652,7 @@ function showBugPopup(i:number){
   if(bugAnimations[key])loadBugFrames(key);
   function render(){
     const n=bugCount(key),m=masteryFor(key),wallet=progress.coins??0,available=m.canUpgrade&&m.cost!==null&&wallet>=m.cost;
-    popup.innerHTML=`<button class="close round-button" data-popup-close aria-label="Tutup">×</button><div class="bug-popup-layout"><div class="bug-preview-art ${n>0?"":"item-locked"}"><img class="bug-popup-art" style="${key==="termite"||key==="caterpillar"?"transform:scale(.55)":""}" src="${bugPreviewSrc(key)}" alt="${name}"/><strong style="display:block;text-align:center;font-size:1.4em">LEVEL ${m.level}</strong>${key==="stinkbug"?stinkEffect():""}</div><div class="bug-popup-info"><h2>${name} · Lv. ${m.level}/10</h2>${false?`<small>Coming soon · Gameplay belum tersedia</small>`:""}<section class="bug-fact"><b>TAHUKAH KAMU?</b><p>${bugFacts[key]??""}</p></section><small>🪙 ${wallet.toLocaleString("en-US")}</small><p>${m.next===null?n+" collected · MAX":n+" / "+m.next+" collected"}</p><div class="mastery-track"><i style="width:${m.progress*100}%"></i></div><div class="mastery-bonuses"><span><small>COIN POINT</small>🪙 +${m.coinPercent}% ${m.next!==null?'<b style="color:#8ee678">↑ +10%</b>':""}</span><span><small>EXP POINT</small>⭐ +${m.scorePercent}% ${m.next!==null?'<b style="color:#8ee678">↑ +15%</b>':""}</span><span><small>SLEEP METER</small>☾ +${m.sleep.toFixed(1)} ${m.next!==null?'<b style="color:#8ee678">↑ +0.2</b>':""}</span></div>${m.cost===null?'<strong>MAX LEVEL</strong>':`<div class="upgrade-info"><b>UPGRADE TO LEVEL ${m.level+1}</b><small>${!m.canUpgrade?"Need "+Math.max(0,(m.next??0)-n)+" more bugs":wallet<m.cost?"Need "+(m.cost-wallet)+" more Coins":"Ready to upgrade"}</small><button id="bug-upgrade" class="primary" ${available?"":"disabled"}>UPGRADE · 🪙 ${m.cost.toLocaleString("en-US")}</button></div>`}</div></div>`;
+    popup.innerHTML=`<button class="close round-button" data-popup-close aria-label="Tutup">×</button><div class="bug-popup-layout"><div class="bug-preview-art ${n>0?"":"item-locked"}"><img class="bug-popup-art" style="${key==="termite"||key==="caterpillar"?"transform:scale(.55)":""}" src="${bugPreviewSrc(key)}" alt="${name}"/><strong style="display:block;text-align:center;font-size:1.4em">LEVEL ${m.level}</strong>${key==="stinkbug"?stinkEffect():""}</div><div class="bug-popup-info"><h2>${name} · Lv. ${m.level}/10</h2>${false?`<small>Coming soon · Gameplay belum tersedia</small>`:""}<section class="bug-fact"><b>TAHUKAH KAMU?</b><p>${bugFacts[key]??""}</p></section><small>🪙 ${wallet.toLocaleString("en-US")}</small><p>${m.next===null?n+" collected · MAX":n+" / "+m.next+" collected"}</p><div class="mastery-track labeled-track"><i style="width:${m.progress*100}%"></i><em>${n} / ${m.next??"MAX"}</em></div><div class="mastery-bonuses"><span><small>COIN POINT</small>🪙 +${m.coinPercent}% ${m.next!==null?'<b style="color:#8ee678">↑ +10%</b>':""}</span><span><small>EXP POINT</small>⭐ +${m.scorePercent}% ${m.next!==null?'<b style="color:#8ee678">↑ +15%</b>':""}</span><span><small>SLEEP METER</small>☾ +${m.sleep.toFixed(1)} ${m.next!==null?'<b style="color:#8ee678">↑ +0.2</b>':""}</span></div>${m.cost===null?'<strong>MAX LEVEL</strong>':`<div class="upgrade-info"><b>UPGRADE TO LEVEL ${m.level+1}</b><small>${!m.canUpgrade?"Need "+Math.max(0,(m.next??0)-n)+" more bugs":wallet<m.cost?"Need "+(m.cost-wallet)+" more Coins":"Ready to upgrade"}</small><button id="bug-upgrade" class="primary" ${available?"":"disabled"}>UPGRADE · 🪙 ${m.cost.toLocaleString("en-US")}</button></div>`}</div></div>`;
     popup.querySelector<HTMLButtonElement>("[data-popup-close]")!.onclick=()=>popup.close();
     const button=popup.querySelector<HTMLButtonElement>("#bug-upgrade");
     if(button)button.onclick=()=>{if(state!=="home")return;const purchase=purchaseBugUpgrade(bugCount(key),masteryFor(key).level,progress.coins??0);if(!purchase)return;progress.coins=purchase.coins;(progress.bugLevels??={})[key]=purchase.level;save();refreshWallet();book();render();rewardPopup("LEVEL UP",`<img src="${bugPreviewSrc(key)}" alt=""/>`,`${name} · <strong>LEVEL ${purchase.level}</strong>`);};
@@ -843,7 +848,7 @@ function start(level = selected) {
   $("#toast").classList.remove("show");
   selected = Math.min(levelFor(progress.xp), Math.max(1, level));
   clearEntities();
-  testBugCursor=0;branchY=32+Math.random()*36;
+  runLoot={};testBugCursor=0;branchY=32+Math.random()*36;
   for(const x of [18,82]){const b=document.createElement("span");b.className="fixed-side-branch";b.style.left=x+"%";b.style.top=(branchY+3)+"%";$("#objects").append(b);}
   runId = crypto.randomUUID();
   run = new CountdownRun(selected, bank, true);
@@ -955,6 +960,7 @@ function results() {
   const difficulty = run.seconds < 60 ? "Easy" : run.seconds < 120 ? "Normal" : run.seconds < 180 ? "Hard" : run.seconds < 300 ? "Expert" : "Nightmare";
   const stats = [["Survival Time",format(run.seconds)],["Bugs Caught",caught],["Best Combo","×"+bestCombo],["Difficulty",difficulty],["Disturbances Cleared",cleared],["XP Earned","+"+run.points],["Coins Earned","+"+sessionCoins]];
   dialog("LET ME SLEEP!", `<div class="end-summary"><p>You woke up Gimiy.</p><small>FINAL SCORE</small><strong class="final-score">${finalScore.toLocaleString("en-US")}</strong>${record?'<span class="new-record">NEW HIGH SCORE</span>':""}<div class="end-stats">${stats.map(([label,value])=>`<div><small>${label}</small><strong>${value}</strong></div>`).join("")}</div><button id="again" class="primary">PLAY AGAIN</button><button id="back-home" class="secondary">MAIN MENU</button></div>`);
+  const loot=document.createElement("section");loot.innerHTML=`<h3>ITEMS COLLECTED</h3><div class="run-loot">${Object.entries(runLoot).map(([key,count])=>`<div><img src="${bugPreviewSrc(key)}" alt=""/><small>${BUG_CARDS[bugKeys.indexOf(key as typeof bugKeys[number])]?.[0]??key}</small><strong>×${count}</strong></div>`).join("")}<div>${uiIcon("coin")}<small>Coins</small><strong>×${sessionCoins}</strong></div></div><button class="primary" id="loot-next">NEXT</button>`;const summary=modal.querySelector<HTMLElement>(".end-summary")!;summary.hidden=true;summary.before(loot);loot.querySelector<HTMLButtonElement>("#loot-next")!.onclick=()=>{loot.remove();summary.hidden=false;};
   modal.classList.add("end-dialog");
   modal.addEventListener("close",()=>modal.classList.remove("end-dialog"),{once:true});
   $("#again").onclick = () => { modal.classList.remove("end-dialog"); modal.close(); start(run.level); };
@@ -1222,7 +1228,7 @@ function simulate(dt: number) {
           e.x = e.startX + (e.startX<50?7:-7)*t; e.y = e.startY;
         } else if (e.type === "grasshopper") {
           e.x = e.startX + (e.startX<50?7:-7)*t; e.y = e.startY - Math.abs(Math.sin(t * Math.PI * 4)) * 8;
-        } else if (e.type === "cricket" || e.type === "stinkbug") {
+        } else if(e.type==="mosquito"){e.x=e.startX+Math.sin(t*24)*6;e.y=e.startY+Math.cos(t*19)*7;} else if(e.type==="gecko"){e.x=e.startX;e.y=e.startY-20+Math.min(1,t*3)*20;} else if(e.type==="snail"||e.type==="stag"){e.x=e.startX+(e.startX<50?1:-1)*t*5;e.y=e.startY;} else if (e.type === "cricket" || e.type === "stinkbug") {
           e.x = e.startX;
           e.y = e.startY;
         } else if (e.type !== "frog")
