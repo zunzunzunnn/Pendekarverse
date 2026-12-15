@@ -1873,3 +1873,28 @@ button.continue-text:focus-visible{outline:2px solid #ffedc5;outline-offset:3px;
 .run-loot strong{position:absolute;right:5px;bottom:5px;color:#ffdf91}
 .run-loot small{display:block;padding-bottom:18px}
 @media(prefers-reduced-motion:reduce){.mastery-bonuses>span b:after,.mission-notice{animation:none}}
+
+.bug-progress-row{display:flex;align-items:center;gap:4px;width:100%;position:relative}
+.bug-progress-row .labeled-track{flex:1;min-width:0;margin:4px 0}
+.upgrade-ready-arrow{color:#9ce883;font-size:20px;font-weight:400;animation:upgrade-bob 1.2s ease-in-out infinite}
+@keyframes upgrade-bob{50%{transform:translateY(-4px)}}
+.mastery-bonuses>span .bonus-inline{display:flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;position:relative;overflow:hidden;font-size:clamp(10px,1.7vw,15px)}
+.mastery-bonuses>span .bonus-inline b{color:#8ee678;padding:2px 0;font-size:inherit}
+.mastery-bonuses>span .bonus-inline b:after{display:none}
+.bonus-inline:after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent,#b5ff9055,transparent);transform:translateX(-120%);animation:bonus-sweep 2s infinite;pointer-events:none}
+#objects .entity.gecko{scale:1.6}
+#objects .entity.snail{scale:1.18}
+#objects .entity.fly{pointer-events:none}
+#objects .entity.mosquito:not(.mosquito-landed){pointer-events:none}
+#objects .entity.mosquito.mosquito-landed{z-index:15;pointer-events:auto}
+.night-ticket-preview{text-align:center;display:grid;gap:8px;max-width:320px;margin:auto}
+.mission-chain-track{position:relative;height:24px;background:#14291e;border:1px solid #84986d;border-radius:12px;margin:50px 16px 65px}
+.mission-chain-track>i{position:absolute;inset:0 auto 0 0;background:#8cb767;border-radius:10px}
+.mission-chain-track>button{position:absolute;top:50%;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:2px;background:#304c3d;border:1px solid #b7a674;color:#ffedc5;border-radius:9px;width:78px;padding:4px;font-size:10px}
+.mission-chain-track>button img{width:40px;height:40px;object-fit:contain}
+.mission-chain-track>button:disabled{opacity:.85}
+.mission-panel-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 12px;align-items:center}
+.mission-panel-row .mission-row-copy{min-width:0}
+.mission-panel-row .labeled-track{max-width:240px;margin:5px 0}
+.mission-panel-row button{margin:0;min-width:80px}
+@media(prefers-reduced-motion:reduce){.upgrade-ready-arrow,.bonus-inline:after{animation:none}}
