@@ -1826,3 +1826,13 @@ button.continue-text:hover,button#chest-next.continue-text:hover{color:#fff!impo
 button.continue-text:focus-visible{outline:2px solid #ffedc5;outline-offset:3px;}
 
 #objects .entity:has(.branch-walkers){scale:1.35;width:clamp(105px,19vw,210px);height:clamp(50px,9vw,95px);overflow:visible}.side-branch{position:absolute;left:-15%;right:-15%;height:16%;top:66%;background:linear-gradient(#98754c,#503a27);border-radius:45% 20% 35% 20%;box-shadow:0 3px 2px #301c1744;pointer-events:none}.branch-walkers{position:absolute;inset:0 0 27%;display:flex;align-items:flex-end;justify-content:center;pointer-events:none}.branch-walkers .bug-art{width:25%;height:100%;object-fit:contain}.entity.caterpillar .branch-walkers .bug-art{width:60%}.branch-fall{pointer-events:none!important;animation:branch-drop .4s ease-in forwards}.branch-fall .side-branch{visibility:hidden}@keyframes branch-drop{to{translate:0 120px;opacity:0;rotate:15deg}}
+
+/* Standalone branch never follows a dragged insect. */
+.fixed-side-branch{position:absolute;width:clamp(180px,33vw,370px);height:clamp(12px,2.2vw,24px);transform:translate(-50%,-50%);background:linear-gradient(180deg,#a17b4d,#745033 50%,#44301e);border-radius:50% 18% 35% 24%;box-shadow:0 4px 3px #301c1744;pointer-events:none;z-index:0;}
+#objects .entity:has(.branch-walkers){z-index:1;}
+.branch-fall .branch-walkers .bug-art{animation:walker-tumble .42s ease-in forwards;}
+.branch-fall .branch-walkers .bug-art:nth-child(2){animation-delay:25ms}.branch-fall .branch-walkers .bug-art:nth-child(3){animation-delay:50ms}.branch-fall .branch-walkers .bug-art:nth-child(4){animation-delay:75ms}
+@keyframes walker-tumble{to{translate:0 25px;rotate:45deg;opacity:0}}
+.bug-card-grid .bug-card .collection-bug-sprite{object-fit:contain;width:100%;height:clamp(65px,16dvh,145px);padding:5px;box-sizing:border-box;}
+.bug-card-grid .bug-card{background:#304c3d;border:1px solid #84986d;border-radius:12px;aspect-ratio:auto;}
+.bug-fact{background:#304c3d;padding:8px 10px;border-radius:8px;margin:8px 0;color:#f6e5b9;font-size:12px}.bug-fact p{margin:5px 0 0;line-height:1.4;}
