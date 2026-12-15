@@ -75,6 +75,18 @@ const BUG_CARDS = [
   ["Ngengat", "Asset2_0000s_0001s_0005_Ngengat.webp"],
   ["Jangkrik", "Asset2_0000s_0001s_0006_Jangkrik.webp"],
   ["Kecoa", "Asset2_0000s_0001s_0007_Kecoa.webp"],
+  ["Kumbang Rusa", "stag.png"],
+  ["Siput", "snail.png"],
+  ["Lalat", "fly.png"],
+  ["Belalang Sembah", "mantis.png"],
+  ["Nyamuk", "mosquito.png"],
+  ["Walang Sangit", "stinkbug.png"],
+  ["Kunang-kunang", "firefly.png"],
+  ["Capung", "dragonfly.png"],
+  ["Tawon", "wasp.png"],
+  ["Lebah", "bee.png"],
+  ["Kodok", "frog.png"],
+  ["Tokek", "gecko.png"],
 ] as const;
 const SKIN_CARDS = [
   ["Merah", "Asset2_0000s_0002s_0009_Merah.webp"],
@@ -224,7 +236,7 @@ function currentBedLevel(id:BedId){return bedLevel(progress.bedLevels?.[id]);}
 function sleepStats(){const selected=progress.selectedBed??"daun",owned=bedsOwned().includes(selected),bed=owned?selected:"daun";return equipmentStats(bed,owned?currentBedLevel(bed):1,progress.selectedMap??"forest",accessoriesOwned(),equipped());}
 function healSleep(amount:number){run.change(amount*sleepStats().heal);}
 function loadout(){return progress.aidLoadout??={nectar:1,fan:1,shield:1};}
-const bugKeys=["grasshopper","caterpillar","ant","termite","spider","beetle","moth","cricket","cockroach"] as const;
+const bugKeys=["grasshopper","caterpillar","ant","termite","spider","beetle","moth","cricket","cockroach","stag","snail","fly","mantis","mosquito","stinkbug","firefly","dragonfly","wasp","bee","frog","gecko"] as const;
 function bugCount(key:string){return key in progress.bugs ? progress.bugs[key as Bug] : (progress.extraBugs?.[key]??0);}
 function recordBug(key:Kind,amount=1,gameplay=true){if(!(bugKeys as readonly string[]).includes(key))return;if(key in progress.bugs){progress.bugs[key as Bug]+=amount;}else{const extra=progress.extraBugs??={};extra[key]=(extra[key]??0)+amount;}if(gameplay){const counts=progress.missionBugCounts??={};counts[key]=(counts[key]??0)+amount;}}
 function masteryFor(key:string){return bugMastery(bugCount(key),progress.bugLevels?.[key]??1);}
@@ -613,11 +625,13 @@ moth:"Banyak ngengat aktif pada malam hari. Beberapa jenis membantu penyerbukan 
 cricket:"Jangkrik jantan pada banyak spesies menghasilkan suara dengan menggesekkan sayap depannya.",
 cockroach:"Kecoak umumnya aktif pada malam hari dan banyak jenisnya membantu menguraikan bahan organik."
 };
-function bugPreviewSrc(key:string){return bugAnimations[key]?base+"gimmy/bug-frames/"+key+"/1.png":base+"gimmy/bugs/"+key+".webp";}
+const newCollectionKeys=new Set<string>(["stag","snail","fly","mantis","mosquito","stinkbug","firefly","dragonfly","wasp","bee","frog","gecko"]);
+Object.assign(bugFacts,{"stag":"Kumbang rusa jantan memiliki rahang besar yang menyerupai tanduk.","snail":"Siput bergerak menggunakan kaki berotot dan menghasilkan lendir.","fly":"Lalat memiliki sepasang sayap utama dan mata majemuk.","mantis":"Belalang sembah menggunakan kaki depan untuk menangkap mangsa.","mosquito":"Nyamuk berkembang dari larva yang hidup di air. Banyak nyamuk dewasa memakan nektar.","stinkbug":"Walang sangit dapat mengeluarkan bau khas dan sering ditemukan pada tanaman padi.","firefly":"Kunang-kunang menghasilkan cahaya melalui bioluminesensi.","dragonfly":"Capung adalah penerbang lincah dan larvanya hidup di air.","wasp":"Banyak tawon memangsa serangga lain atau membantu penyerbukan.","bee":"Lebah mengumpulkan nektar dan serbuk sari serta membantu penyerbukan.","frog":"Kodok adalah amfibi. Banyak jenisnya memakan serangga.","gecko":"Tokek adalah reptil yang umumnya aktif pada malam hari dan memakan serangga."});
+function bugPreviewSrc(key:string){if(newCollectionKeys.has(key))return base+"gimmy/collection-bugs/"+key+".png";return bugAnimations[key]?base+"gimmy/bug-frames/"+key+"/1.png":base+"gimmy/bugs/"+key+".webp";}
 function book() {
   const total=totalBugLevel(),claims=progress.masteryClaims??=[];
   const milestones=masteryMilestones.map(m=>`<button class="mastery-reward" data-mastery-claim="${m.level}" ${total<m.level||claims.includes(m.level)?"disabled":""}><b>Lv. ${m.level}</b><small>${m.label}</small><small>${claims.includes(m.level)?"Claimed":total>=m.level?"Claim":"Locked"}</small></button>`).join("");
-  collectionDialog("bugs",`<section class="mastery-overview"><b>TOTAL BUG LEVEL · ${total}/90</b><small>🪙 ${(progress.coins??0).toLocaleString("en-US")}</small><div class="mastery-track"><i style="width:${total/90*100}%"></i></div><div class="mastery-rewards">${milestones}</div></section><p class="mastery-detail">Pilih kartu serangga untuk membuka popup upgrade.</p><div class="bug-card-grid">${BUG_CARDS.map(([name,file],i)=>{const key=bugKeys[i],n=bugCount(key),m=masteryFor(key);return `<button class="bug-card bug-count-card ${n>0?"":"item-locked"}" data-bug-index="${i}" aria-label="${name}: level ${m.level}, ${n} tercatat"><img class="collection-bug-sprite" src="${bugPreviewSrc(key)}" alt="${name}"/><span>Lv. ${m.level} · ${n}/${m.next??"MAX"}${m.canUpgrade?" · ↑":""}<i class="mastery-track"><i style="width:${m.progress*100}%"></i></i></span></button>`;}).join("")}</div>`,`${bugKeys.filter(k=>bugCount(k)>0).length}/${bugKeys.length}`);
+  collectionDialog("bugs",`<section class="mastery-overview"><b>TOTAL BUG LEVEL · ${total}/${bugKeys.length*10}</b><small>🪙 ${(progress.coins??0).toLocaleString("en-US")}</small><div class="mastery-track"><i style="width:${total/(bugKeys.length*10)*100}%"></i></div><div class="mastery-rewards">${milestones}</div></section><p class="mastery-detail">Pilih kartu serangga untuk membuka popup upgrade.</p><div class="bug-card-grid">${BUG_CARDS.map(([name,file],i)=>{const key=bugKeys[i],n=bugCount(key),m=masteryFor(key);return `<button class="bug-card bug-count-card ${n>0?"":"item-locked"}" data-bug-index="${i}" aria-label="${name}: level ${m.level}, ${n} tercatat"><img class="collection-bug-sprite" src="${bugPreviewSrc(key)}" alt="${name}"/><span><b>${name}</b><br/>Lv. ${m.level} · ${n}/${m.next??"MAX"}${m.canUpgrade?" · ↑":""}<i class="mastery-track"><i style="width:${m.progress*100}%"></i></i></span></button>`;}).join("")}</div>`,`${bugKeys.filter(k=>bugCount(k)>0).length}/${bugKeys.length}`);
   modal.querySelectorAll<HTMLButtonElement>("[data-mastery-claim]").forEach(b=>b.onclick=()=>claimMastery(Number(b.dataset.masteryClaim)));
   modal.querySelectorAll<HTMLButtonElement>("[data-bug-index]").forEach(button=>button.onclick=()=>showBugPopup(Number(button.dataset.bugIndex)));
 }
@@ -630,7 +644,7 @@ function showBugPopup(i:number){
   if(bugAnimations[key])loadBugFrames(key);
   function render(){
     const n=bugCount(key),m=masteryFor(key),wallet=progress.coins??0,available=m.canUpgrade&&m.cost!==null&&wallet>=m.cost;
-    popup.innerHTML=`<button class="close round-button" data-popup-close aria-label="Tutup">×</button><div class="bug-popup-layout"><div class="bug-preview-art ${n>0?"":"item-locked"}"><img class="bug-popup-art" src="${bugPreviewSrc(key)}" alt="${name}"/></div><div class="bug-popup-info"><h2>${name} · Lv. ${m.level}/10</h2><section class="bug-fact"><b>TAHUKAH KAMU?</b><p>${bugFacts[key]??""}</p></section><small>🪙 ${wallet.toLocaleString("en-US")}</small><p>${m.next===null?n+" collected · MAX":n+" / "+m.next+" collected"}</p><div class="mastery-track"><i style="width:${m.progress*100}%"></i></div><div class="mastery-bonuses"><span>🪙 +${m.coinPercent}%</span><span>⭐ +${m.scorePercent}%</span><span>☾ +${m.sleep.toFixed(1)}</span></div>${m.cost===null?'<strong>MAX LEVEL</strong>':`<div class="upgrade-info"><b>UPGRADE TO LEVEL ${m.level+1}</b><small>+10% Coin · +15% Score · +0.2 Sleep</small><small>${!m.canUpgrade?"Need "+Math.max(0,(m.next??0)-n)+" more bugs":wallet<m.cost?"Need "+(m.cost-wallet)+" more Coins":"Ready to upgrade"}</small><button id="bug-upgrade" class="primary" ${available?"":"disabled"}>UPGRADE · 🪙 ${m.cost.toLocaleString("en-US")}</button></div>`}</div></div>`;
+    popup.innerHTML=`<button class="close round-button" data-popup-close aria-label="Tutup">×</button><div class="bug-popup-layout"><div class="bug-preview-art ${n>0?"":"item-locked"}"><img class="bug-popup-art" src="${bugPreviewSrc(key)}" alt="${name}"/></div><div class="bug-popup-info"><h2>${name} · Lv. ${m.level}/10</h2>${newCollectionKeys.has(key)&&key!=="frog"?`<small>Coming soon · Gameplay belum tersedia</small>`:""}<section class="bug-fact"><b>TAHUKAH KAMU?</b><p>${bugFacts[key]??""}</p></section><small>🪙 ${wallet.toLocaleString("en-US")}</small><p>${m.next===null?n+" collected · MAX":n+" / "+m.next+" collected"}</p><div class="mastery-track"><i style="width:${m.progress*100}%"></i></div><div class="mastery-bonuses"><span>🪙 +${m.coinPercent}%</span><span>⭐ +${m.scorePercent}%</span><span>☾ +${m.sleep.toFixed(1)}</span></div>${m.cost===null?'<strong>MAX LEVEL</strong>':`<div class="upgrade-info"><b>UPGRADE TO LEVEL ${m.level+1}</b><small>+10% Coin · +15% Score · +0.2 Sleep</small><small>${!m.canUpgrade?"Need "+Math.max(0,(m.next??0)-n)+" more bugs":wallet<m.cost?"Need "+(m.cost-wallet)+" more Coins":"Ready to upgrade"}</small><button id="bug-upgrade" class="primary" ${available?"":"disabled"}>UPGRADE · 🪙 ${m.cost.toLocaleString("en-US")}</button></div>`}</div></div>`;
     popup.querySelector<HTMLButtonElement>("[data-popup-close]")!.onclick=()=>popup.close();
     const button=popup.querySelector<HTMLButtonElement>("#bug-upgrade");
     if(button)button.onclick=()=>{if(state!=="home")return;const purchase=purchaseBugUpgrade(bugCount(key),masteryFor(key).level,progress.coins??0);if(!purchase)return;progress.coins=purchase.coins;(progress.bugLevels??={})[key]=purchase.level;save();refreshWallet();book();render();rewardPopup("LEVEL UP",`<img src="${base}gimmy/bug-cards/${file}" alt=""/>`,`${name} · Level ${purchase.level}`);};
