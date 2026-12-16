@@ -1913,3 +1913,11 @@ button.continue-text:focus-visible{outline:2px solid #ffedc5;outline-offset:3px;
 .end-loot-section .run-loot>div{backface-visibility:hidden;min-height:100px}
 .end-loot-section .run-loot>div>svg{width:48px;height:48px}
 .end-dialog .end-summary{max-height:none}
+
+#objects .entity.gecko{scale:2.85}
+.end-summary .compact-end-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:8px 0}
+.end-summary .compact-end-stats>div{padding:6px 2px;min-width:0}
+.end-summary .compact-end-stats small{font-size:clamp(9px,1.6vw,12px)}
+.end-summary .compact-end-stats strong{font-size:clamp(13px,2vw,19px);font-variant-numeric:tabular-nums}
+.end-summary .final-score{font-variant-numeric:tabular-nums}
+.end-summary .result-time{font-size:12px;margin:4px 0 8px}
