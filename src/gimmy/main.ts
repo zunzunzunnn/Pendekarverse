@@ -978,10 +978,10 @@ function results() {
   progress.bestScore = Math.max(progress.bestScore ?? 0, finalScore);
   progress.runsFinished=(progress.runsFinished??0)+1;progress.recordCombo=Math.max(progress.recordCombo??0,bestCombo);
   save();
-  const difficulty = run.seconds < 60 ? "Easy" : run.seconds < 120 ? "Normal" : run.seconds < 180 ? "Hard" : run.seconds < 300 ? "Expert" : "Nightmare";
-  const stats = [["Survival Time",format(run.seconds)],["Bugs Caught",caught],["Best Combo","×"+bestCombo],["Difficulty",difficulty],["Disturbances Cleared",cleared],["XP Earned","+"+run.points],["Coins Earned","+"+sessionCoins]];
-  dialog("LET ME SLEEP!", `<div class="end-summary"><p>You woke up Gimiy.</p><small>FINAL SCORE</small><strong class="final-score">${finalScore.toLocaleString("en-US")}</strong>${record?'<span class="new-record">NEW HIGH SCORE</span>':""}<div class="end-stats">${stats.map(([label,value])=>`<div><small>${label}</small><strong>${value}</strong></div>`).join("")}</div><button id="again" class="primary">PLAY AGAIN</button><button id="back-home" class="secondary">MAIN MENU</button></div>`);
+  const stats = [{label:"Best Combo",value:bestCombo,prefix:"×"},{label:"XP",value:run.points,prefix:"+"},{label:"Coin",value:sessionCoins,prefix:"+"},{label:"Disturb",value:cleared,prefix:""}];
+  dialog("LET ME SLEEP!", `<div class="end-summary"><p>You woke up Gimiy.</p><small>FINAL SCORE</small><strong class="final-score" data-count="${finalScore}">${finalScore.toLocaleString("en-US")}</strong><p class="result-time">Survival Time · ${format(run.seconds)}</p>${record?'<span class="new-record">NEW HIGH SCORE</span>':""}<div class="end-stats compact-end-stats">${stats.map(({label,value,prefix})=>`<div><small>${label}</small><strong data-count="${value}" data-prefix="${prefix}">${prefix}${value}</strong></div>`).join("")}</div><button id="again" class="primary">PLAY AGAIN</button><button id="back-home" class="secondary">MAIN MENU</button></div>`);
   const loot=document.createElement("section");loot.className="end-loot-section";loot.innerHTML=`<h3>ITEMS COLLECTED</h3><div class="run-loot">${Object.entries(runLoot).map(([key,count])=>`<div><img src="${bugPreviewSrc(key)}" alt=""/><small>${BUG_CARDS[bugKeys.indexOf(key as typeof bugKeys[number])]?.[0]??key}</small><strong>×${count}</strong></div>`).join("")}<div>${uiIcon("coin")}<small>Coins</small><strong>×${sessionCoins}</strong></div></div>`;const summary=modal.querySelector<HTMLElement>(".end-summary")!;summary.querySelector("#again")?.before(loot);const cards=loot.querySelectorAll<HTMLElement>(".run-loot>div");if(!progress.reduced)cards.forEach((card,i)=>{card.animate([{opacity:0,transform:"perspective(500px) rotateY(-90deg) scale(.8)"},{opacity:1,transform:"perspective(500px) rotateY(12deg) scale(1.06)",offset:.75},{opacity:1,transform:"perspective(500px) rotateY(0deg) scale(1)"}],{duration:450,delay:i*180,fill:"both",easing:"ease-out"});});
+  if(!progress.reduced){const start=performance.now();const counters=Array.from(modal.querySelectorAll<HTMLElement>("[data-count]"));counters.forEach(el=>el.textContent=(el.dataset.prefix??"")+"0");function countFrame(now:number){if(!modal.open||state!=="result")return;const t=Math.min(1,(now-start)/1200),ease=1-Math.pow(1-t,3);for(const el of counters)el.textContent=(el.dataset.prefix??"")+Math.round(Number(el.dataset.count)*ease).toLocaleString("en-US");if(t<1)requestAnimationFrame(countFrame);}requestAnimationFrame(countFrame);}
   modal.classList.add("end-dialog");
   modal.addEventListener("close",()=>modal.classList.remove("end-dialog"),{once:true});
   $("#again").onclick = () => { modal.classList.remove("end-dialog"); modal.close(); start(run.level); };
@@ -1008,7 +1008,7 @@ function updateHUD() {
 }
 function mosquitoLanded(e:Entity){return (run.seconds-e.born)/e.max>=.56;}
 function spawn(type: Kind, lifetime = 6, lane = Math.floor(Math.random() * 3)) {
-  if(type==="snail")lifetime*=2;else if(type==="stag")lifetime*=1.8;
+  if(type==="snail")lifetime*=2;else if(type==="stag")lifetime=Math.max(18,lifetime*3.4);
   const side=preferredSide(lane,entities),same=entities.filter(e=>(e.startX<50?-1:1)===side);
   const x=type==="gecko"?50:side<0?18:82;
   const nominalY=type==="spider"?16:type==="ant"||type==="termite"?78:type==="grasshopper"||type==="frog"?61:type==="caterpillar"?28:34;
@@ -1211,10 +1211,12 @@ function simulate(dt: number) {
         (e.type in damageFor ? damageFor[e.type as keyof typeof damageFor] : isDisturbance(e.type)?10:0),
       0,
     );
+    const stagPinch=impacts.some(e=>e.type==="stag");
     for (const e of impacts) remove(e);
     const protectedNow = run.seconds < shieldUntil;
     const weatherDamage = weather === "rain" ? 1.2 : weather === "thunder" ? 2.6 : 0;
     run.step(step, protectedNow ? 0 : damage*stats.damage + step*(weatherDamage*stats.weather + (noise > 70 ? 0.9 : 0)),stats.drain);
+    if(stagPinch&&!protectedNow){run.change(-100);toast("Kumbang rusa mencapit! Gimiy bangun.");}
     remaining -= step;
     idle += step;
     noise = Math.max(0, noise - step * 1.7);
@@ -1251,13 +1253,13 @@ function simulate(dt: number) {
           e.x = e.startX + (e.startX<50?7:-7)*t; e.y = e.startY;
         } else if (e.type === "grasshopper") {
           e.x = e.startX + (e.startX<50?7:-7)*t; e.y = e.startY - Math.abs(Math.sin(t * Math.PI * 4)) * 8;
-        } else if(e.type==="mosquito"){if(mosquitoLanded(e)){e.x=50;e.y=52;}else{const p=t/.56;e.x=e.startX+(50-e.startX)*p+Math.sin(t*53)*9*(1-p);e.y=e.startY+(52-e.startY)*p+Math.sin(t*77)*8*(1-p);}} else if(e.type==="gecko"){e.x=50;e.y=10+Math.min(1,t*4)*12;} else if(e.type==="snail"){e.x=e.startX+(e.startX<50?1:-1)*t*3;e.y=branchY;} else if(e.type==="stag"){e.x=e.startX+(e.startX<50?1:-1)*Math.floor(t*8)/8*2;e.y=e.startY;} else if(e.type==="fly"){e.x=50+Math.sin(t*40)*32;e.y=40+Math.cos(t*57)*20;} else if (e.type === "cricket" || e.type === "stinkbug") {
+        } else if(e.type==="mosquito"){if(mosquitoLanded(e)){e.x=50;e.y=52;}else{const p=t/.56;e.x=e.startX+(50-e.startX)*p+Math.sin(t*53)*9*(1-p);e.y=e.startY+(52-e.startY)*p+Math.sin(t*77)*8*(1-p);}} else if(e.type==="gecko"){e.x=50;e.y=10+Math.min(1,t*4)*12;} else if(e.type==="snail"){e.x=e.startX+(e.startX<50?1:-1)*t*3;e.y=branchY;} else if(e.type==="stag"){const creep=Math.min(1,Math.floor(t*45)/44);e.x=e.startX+(50-e.startX)*creep;e.y=e.startY+(55-e.startY)*creep+Math.sin(t*90)*.35;} else if(e.type==="fly"){const s=run.seconds-e.born;e.x=50+Math.sin(s*4.6+Math.sin(s*2.1))*29;e.y=39+Math.cos(s*6.1)*17;} else if(e.type==="bee"){const s=run.seconds-e.born;e.x=e.startX+(e.startX<50?1:-1)*Math.min(20,s*3)+Math.sin(s*5)*3;e.y=e.startY+Math.sin(s*7)*3+Math.cos(s*2)*4;} else if(e.type==="wasp"){const s=run.seconds-e.born;e.x=e.startX+(e.startX<50?1:-1)*12+Math.sin(s*2.8)*10;e.y=e.startY+Math.sin(s*5.3)*5;} else if(e.type==="dragonfly"){const s=run.seconds-e.born;const p=(s*.58)%2;const glide=p<1?p:2-p;e.x=14+72*glide;e.y=e.startY+Math.sin(s*1.7)*4;} else if(e.type==="firefly"){const s=run.seconds-e.born;e.x=e.startX+Math.sin(s*1.4)*7;e.y=e.startY+Math.cos(s*1.1)*6;e.el.style.opacity=String(.7+.3*Math.sin(s*3)**2);} else if (e.type === "cricket" || e.type === "stinkbug") {
           e.x = e.startX;
           e.y = e.startY;
         } else if (e.type !== "frog")
           e.x = e.startX + Math.sin((run.seconds - e.born) * Math.min(7, 1.5 + run.seconds / 35) + e.id) * 3;
       }
-      if(drag?.entity!==e){if(!["mosquito","gecko","fly"].includes(e.type))e.x=peripheralX(e.startX<50?-1:1,e.x);e.y=Math.max(10,Math.min(e.type==="frog"?86:76,e.y));}e.el.classList.toggle("mosquito-landed",e.type==="mosquito"&&mosquitoLanded(e));
+      if(drag?.entity!==e){if(!["mosquito","gecko","fly","stag","bee","wasp","dragonfly","firefly"].includes(e.type))e.x=peripheralX(e.startX<50?-1:1,e.x);e.y=Math.max(10,Math.min(e.type==="frog"?86:76,e.y));}e.el.classList.toggle("mosquito-landed",e.type==="mosquito"&&mosquitoLanded(e));
       position(e);
     }
     if (run.outcome !== "playing") {
