@@ -1,17 +1,38 @@
-// Skill tiap bed (aktif otomatis tiap 6 tangkapan) dan resep combo serangga.
-export type Power = { name: string; icon: string; heal?: number; shield?: number; coins?: number; sweep?: number; fever?: number; move: "bounce" | "swing" | "spin" | "pulse" };
-export const BED_POWERS: Record<string, Power> = {
-  daun: { name: "Embun Pagi", icon: "💧", heal: 5, move: "bounce" },
-  daun2: { name: "Daun Peluk", icon: "🍃", heal: 9, move: "pulse" },
-  ranting: { name: "Sabet Ranting", icon: "🌿", sweep: 1, move: "swing" },
-  goa: { name: "Kubah Goa", icon: "🪨", shield: 5, move: "pulse" },
-  kasur: { name: "Tidur Pulas", icon: "💤", heal: 14, move: "bounce" },
-  hamok: { name: "Ayunan", icon: "🌀", shield: 3, heal: 4, move: "swing" },
-  bunga: { name: "Serbuk Emas", icon: "🌸", coins: 15, move: "spin" },
-  kelapa: { name: "Lempar Kelapa", icon: "🥥", sweep: 2, move: "bounce" },
-  jamur: { name: "Spora Pesta", icon: "🍄", fever: 6, move: "spin" },
-  pohon: { name: "Amukan Pohon", icon: "🌳", sweep: 99, shield: 4, move: "swing" },
+// Skill pasif tiap bed: selalu aktif, mengusir pengganggu tertentu. Plus resep combo.
+export type Guard = { name: string; icon: string; blocks: string[]; story: string };
+export const BED_GUARDS: Record<string, Guard> = {
+  daun: { name: "Kipas Daun", icon: "🍃", blocks: ["leaf"], story: "Menepis daun jatuh sebelum kena Gimiy." },
+  daun2: { name: "Daun Rimbun", icon: "🌿", blocks: ["leaf", "mosquito"], story: "Menghalau daun dan nyamuk." },
+  ranting: { name: "Sabetan Ranting", icon: "🪵", blocks: ["spider", "leaf"], story: "Menyapu laba-laba dan daun." },
+  goa: { name: "Gema Goa", icon: "🔊", blocks: ["frog", "mosquito"], story: "Gema goa bikin katak dan nyamuk kabur." },
+  kasur: { name: "Selimut Wangi", icon: "🌼", blocks: ["ant", "termite", "mosquito"], story: "Semut, rayap, dan nyamuk nggak berani dekat." },
+  hamok: { name: "Ayunan", icon: "💨", blocks: ["caterpillar", "grasshopper", "ant"], story: "Ayunan melempar ulat, belalang, dan semut." },
+  bunga: { name: "Madu Bunga", icon: "🍯", blocks: ["bee", "wasp", "leaf"], story: "Lebah dan tawon sibuk minum madu." },
+  kelapa: { name: "Batok Kelapa", icon: "🥥", blocks: ["gecko", "snail", "spider", "leaf"], story: "Batok keras menahan cicak, siput, dan laba-laba." },
+  jamur: { name: "Spora Jamur", icon: "🍄", blocks: ["fly", "stinkbug", "bee", "wasp", "mosquito"], story: "Spora mengusir serangga bersayap yang bau dan bising." },
+  pohon: { name: "Penjaga Pohon", icon: "🌳", blocks: ["stag", "mantis", "dragonfly", "frog", "spider", "leaf"], story: "Pohon tua menjaga Gimiy dari pengganggu besar." },
 };
+const seen = new WeakMap<object, number>();
+// Pengganggu dibiarkan terlihat 0,8 detik dulu supaya aksi bed-nya kelihatan.
+export function shouldRepel(bed: string, entity: { type: string }, now: number) {
+  if (!BED_GUARDS[bed]?.blocks.includes(entity.type)) return false;
+  const first = seen.get(entity);
+  if (first === undefined) seen.set(entity, now);
+  return first !== undefined && now - first >= 0.8;
+}
+export function repelFx(icon: string, target: Element, calm: boolean) {
+  const from = document.querySelector("#character-anchor")?.getBoundingClientRect(), to = target.getBoundingClientRect();
+  if (calm || !from) return;
+  const el = document.createElement("i");
+  el.textContent = icon;
+  el.style.cssText = "position:fixed;left:0;top:0;z-index:57;pointer-events:none;font-style:normal;font-size:40px";
+  document.body.appendChild(el);
+  el.animate([
+    { translate: `${from.left + from.width / 2 - 20}px ${from.top + from.height / 2}px`, scale: 0.5, rotate: "0deg" },
+    { translate: `${to.left}px ${to.top}px`, scale: 1.5, rotate: "360deg", offset: 0.7 },
+    { translate: `${to.left}px ${to.top - 40}px`, scale: 2, opacity: 0 },
+  ], { duration: 500 }).onfinish = () => el.remove();
+}
 export function recipe(last: string[]) {
   if (last.length < 3) return null;
   const kinds = new Set(last).size;
@@ -19,42 +40,10 @@ export function recipe(last: string[]) {
   if (kinds === 1) return { name: "Triple! 3 jenis sama", heal: 0, coins: 12 };
   return null;
 }
-const MOVES = {
-  bounce: ["translateY(0)", "translateY(-28px)", "translateY(0)"],
-  swing: ["rotate(0)", "rotate(-12deg)", "rotate(10deg)", "rotate(0)"],
-  spin: ["rotate(0)", "rotate(360deg)"],
-  pulse: ["scale(1)", "scale(1.18)", "scale(1)"],
-};
 export function banner(text: string, top = 30) {
   const el = document.createElement("div");
   el.textContent = text;
   el.style.cssText = `position:fixed;left:50%;top:${top}%;translate:-50% 0;z-index:58;pointer-events:none;white-space:nowrap;padding:5px 16px;border-radius:99px;background:#4a2b16e6;border:2px solid #ffdc8a;color:#fff2cf;font:700 16px Fredoka,system-ui`;
   document.body.appendChild(el);
   el.animate([{ opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1.08, offset: 0.15 }, { opacity: 1, scale: 1, offset: 0.8 }, { opacity: 0 }], { duration: 1600 }).onfinish = () => el.remove();
-}
-export function moveBed(move: Power["move"], calm: boolean) {
-  if (!calm) document.querySelector("#character-anchor")?.animate(MOVES[move].map((transform) => ({ transform })), { duration: 700, composite: "add" });
-}
-
-// Animasi satu layar untuk tiap skill.
-export function bedFx(p: Power, calm: boolean) {
-  if (calm) return;
-  const make = (css: string, text: string, frames: Keyframe[], duration: number, delay = 0) => {
-    const el = document.createElement("i");
-    el.textContent = text;
-    el.style.cssText = "position:fixed;pointer-events:none;z-index:57;font-style:normal;" + css;
-    document.body.appendChild(el);
-    el.animate(frames, { duration, delay, fill: "both", easing: "ease-in-out" }).onfinish = () => el.remove();
-  };
-  if (p.shield) make("left:50%;top:58%;width:40vmin;height:40vmin;margin:-20vmin;border-radius:50%;border:5px solid #9fe8ff;box-shadow:0 0 30px #9fe8ff,inset 0 0 30px #9fe8ff", "",
-    [{ scale: 0.2, opacity: 0 }, { scale: 1.15, opacity: 1 }, { scale: 1, opacity: 0 }], 1200);
-  for (let i = 0; i < 14; i++) {
-    const x = Math.random() * 100, d = i * 45;
-    if (p.sweep) make(`left:0;top:${20 + i * 4}%;font-size:34px`, p.icon,
-      [{ translate: "-60px 0", rotate: "0deg" }, { translate: "110vw -40px", rotate: "720deg" }], 800, d);
-    else if (p.heal) make(`left:${x}%;top:100%;font-size:28px`, p.icon,
-      [{ translate: "0 0", opacity: 1 }, { translate: `${Math.sin(i) * 60}px -75vh`, opacity: 0 }], 1300, d);
-    else make(`left:${x}%;top:-40px;font-size:30px`, p.icon,
-      [{ translate: "0 0", rotate: "0deg" }, { translate: "0 110vh", rotate: "360deg" }], 1200, d);
-  }
 }

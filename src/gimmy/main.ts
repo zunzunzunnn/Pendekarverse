@@ -1,7 +1,7 @@
 import "./style.css";
 import "./theme.css";
 import { celebrate } from "./celebrate";
-import { BED_POWERS, recipe, banner, moveBed, bedFx } from "./powers";
+import { BED_GUARDS, shouldRepel, repelFx, recipe, banner } from "./powers";
 import { stageOf, showEvolution } from "./evolve";
 import { hitFx, comboBar, hurtFx } from "./fx";
 import { uiSrc,uiIcon,paintCurrency,flyReward,type Currency } from "./custom-ui";
@@ -234,7 +234,7 @@ let scene: GimmyScene | undefined,
   serial = 0;
 let hitTimes: number[] = [];
 let combo = 0, lastFeedAt = -100, calmCooldown = 0, feverUntil = 0;
-let powerCharge = 0, lastKinds: string[] = [];
+let lastKinds: string[] = [];
 let noise = 0;
 let caught = 0, cleared = 0, bestCombo = 0, score = 0;
 let aidStock: Record<Aid, number> = {nectar:1,fan:1,shield:1};
@@ -257,16 +257,7 @@ function bedPower(kind:string){
   const r=recipe(lastKinds.slice(-3));
   if(r){lastKinds=[];healSleep(r.heal);earnCoins(r.coins);banner(`${r.name} +${r.coins} koin`,40);}
   else lastKinds=lastKinds.slice(-2);
-  const selected=progress.selectedBed??"daun",bed=bedsOwned().includes(selected)?selected:"daun",p=BED_POWERS[bed];
-  if(!p)return;
-  if(++powerCharge<6){banner(`${p.icon} ${p.name} ${powerCharge}/6`,82);return;}
-  powerCharge=0;
-  if(p.heal)healSleep(p.heal);
-  if(p.coins)earnCoins(p.coins);
-  if(p.shield){shieldUntil=Math.max(shieldUntil,run.seconds+p.shield);$("#shield-fx").hidden=false;}
-  if(p.fever)feverUntil=Math.max(feverUntil,run.seconds+p.fever);
-  if(p.sweep)for(const x of entities.filter(x=>isDisturbance(x.type)).slice(0,p.sweep))remove(x);
-  banner(`${p.icon} ${p.name}!`);moveBed(p.move,!!progress.reduced);bedFx(p,!!progress.reduced);tone(880);
+
 }
 function rewardBug(key:Kind,baseCoins:number,baseScore:number,extraCoins=0){
   const isBug=(bugKeys as readonly string[]).includes(key);
@@ -825,9 +816,9 @@ function bedPopup(id:BedId){
  const popup=document.createElement("dialog");popup.className="bug-upgrade-popup";document.body.append(popup);popup.addEventListener("close",()=>popup.remove(),{once:true});
  function render(){
   const owned=bedsOwned().includes(id),lv=currentBedLevel(id),cost=BED_COSTS[lv],coins=progress.coins??0,hammers=progress.hammers??0,hammerCost=HAMMER_COSTS[lv];
-  popup.innerHTML=`<button class="close round-button" id="bed-close" aria-label="Tutup">×</button><div class="bug-popup-layout"><img class="bug-popup-art" src="${rootAsset(BED_CARDS[id]??BED_CARDS.daun!)}" alt="${bed!.name}"/><div class="bug-popup-info"><h2>${bed!.name} · Lv. ${lv}/5</h2><p>🪙 ${coins} · 🔨 ${hammers} · −${(lv-1)*5}% Sleep drain dari upgrade</p>${owned?`<button class="primary" id="bed-equip">${progress.selectedBed===id?"EQUIPPED":"EQUIP"}</button>${cost===undefined?"<p>MAX LEVEL</p>":`<button class="secondary" id="bed-upgrade" ${coins<cost||hammers<(hammerCost??0)?"disabled":""}>UPGRADE · 🪙 ${cost} + 🔨 ${hammerCost}</button><small>Hammer: ${hammers}/${hammerCost} · Coins: ${coins}/${cost}</small><small>−5% Sleep drain tambahan · Hammer dari Night Adventure</small>`}`:`<button class="primary" id="bed-buy" ${hammers<bedPrices[id]?"disabled":""}>UNLOCK · 🔨 ${bedPrices[id]}</button>`}</div></div>`;
+  popup.innerHTML=`<button class="close round-button" id="bed-close" aria-label="Tutup">×</button><div class="bug-popup-layout"><img class="bug-popup-art" src="${rootAsset(BED_CARDS[id]??BED_CARDS.daun!)}" alt="${bed!.name}"/><div class="bug-popup-info"><h2>${bed!.name} · Lv. ${lv}/5</h2><p><b>${BED_GUARDS[id]?.icon??""} ${BED_GUARDS[id]?.name??""}</b> (selalu aktif): ${BED_GUARDS[id]?.story??""}</p><p>🪙 ${coins} · 🔨 ${hammers} · −${(lv-1)*5}% Sleep drain dari upgrade</p>${owned?`<button class="primary" id="bed-equip">${progress.selectedBed===id?"EQUIPPED":"EQUIP"}</button>${cost===undefined?"<p>MAX LEVEL</p>":`<button class="secondary" id="bed-upgrade" ${coins<cost||hammers<(hammerCost??0)?"disabled":""}>UPGRADE · 🪙 ${cost} + 🔨 ${hammerCost}</button><small>Hammer: ${hammers}/${hammerCost} · Coins: ${coins}/${cost}</small><small>−5% Sleep drain tambahan · Hammer dari Night Adventure</small>`}`:`<button class="primary" id="bed-buy" ${hammers<bedPrices[id]?"disabled":""}>UNLOCK · 🔨 ${bedPrices[id]}</button>`}</div></div>`;
   popup.querySelector<HTMLButtonElement>("#bed-close")!.onclick=()=>popup.close();
-  const buy=popup.querySelector<HTMLButtonElement>("#bed-buy");if(buy)buy.onclick=()=>{if(bedsOwned().includes(id)||(progress.hammers??0)<bedPrices[id])return;progress.hammers=(progress.hammers??0)-bedPrices[id];bedsOwned().push(id);rewardPopup("BED BARU!",popup.querySelector("img")?.outerHTML??"🛏️","Skill baru terbuka");progress.selectedBed=id;refreshWorld();layoutScene();save();refreshWallet();chooseBed();render();};
+  const buy=popup.querySelector<HTMLButtonElement>("#bed-buy");if(buy)buy.onclick=()=>{if(bedsOwned().includes(id)||(progress.hammers??0)<bedPrices[id])return;progress.hammers=(progress.hammers??0)-bedPrices[id];bedsOwned().push(id);rewardPopup("BED BARU!",popup.querySelector("img")?.outerHTML??"🛏️","Penjaga baru terbuka");progress.selectedBed=id;refreshWorld();layoutScene();save();refreshWallet();chooseBed();render();};
   const equip=popup.querySelector<HTMLButtonElement>("#bed-equip");if(equip)equip.onclick=()=>{if(!bedsOwned().includes(id))return;progress.selectedBed=id;save();refreshWorld();layoutScene();chooseBed();render();equipPulse(popup.querySelector("#bed-equip"));};
   const upgrade=popup.querySelector<HTMLButtonElement>("#bed-upgrade");if(upgrade)upgrade.onclick=()=>{if(!bedsOwned().includes(id))return;const lv=currentBedLevel(id),cost=BED_COSTS[lv];if(cost===undefined)return;const result=hammerUpgrade(lv,progress.coins??0,progress.hammers??0,cost);if(!result)return;progress.coins=result.coins;progress.hammers=result.hammers;(progress.bedLevels??={})[id]=result.level;save();refreshWallet();chooseBed();render();rewardPopup("LEVEL UP",`<img src="${rootAsset(BED_CARDS[id]??BED_CARDS.daun!)}" alt=""/>`,`${bed!.name} · Level ${result.level}`);};
  }
@@ -909,7 +900,7 @@ function start(level = selected) {
   idle = 0;
   wakeTime = 0;
   hitTimes = [];
-  combo = 0; lastFeedAt = -100; calmCooldown = 0; noise = 0; feverUntil = 0; powerCharge = 0; lastKinds = []; comboBar(0,false);
+  combo = 0; lastFeedAt = -100; calmCooldown = 0; noise = 0; feverUntil = 0; lastKinds = []; comboBar(0,false);
   caught = 0; cleared = 0; bestCombo = 0; score = 0; sessionCoins=0;
   resetEvents();
   document.body.classList.remove("awake");
@@ -1238,6 +1229,8 @@ function simulate(dt: number) {
       0,
       Math.min(remaining, 1 / 60, due - run.seconds, run.remaining),
     );
+    const picked=progress.selectedBed??"daun",bed=bedsOwned().includes(picked)?picked:"daun";
+    for(const x of [...entities])if(shouldRepel(bed,x,run.seconds)){repelFx(BED_GUARDS[bed]!.icon,x.el,!!progress.reduced);remove(x);}
     const end = run.seconds + step;
     const impacts = entities.filter((e) => e.due <= end + 1e-8);
     const damage = impacts.reduce(
