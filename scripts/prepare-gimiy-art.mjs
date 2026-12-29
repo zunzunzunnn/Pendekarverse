@@ -32,7 +32,7 @@ async function optimize(dir,limit){
   }
  }
 }
-if(process.env.CI && process.env.npm_lifecycle_event==="prebuild")for(const [dir,limit] of [["bug-frames",128],["collection-bugs",384],["skins",512],["custom-ui",640],["ui",768],["ui/avatar",128],["collection-ui",1024],["beds",1024],["maps",1280]]){
+if(process.env.GIMIY_OPTIMIZE_SOURCE==="1" || (process.env.CI && process.env.npm_lifecycle_event==="prebuild"))for(const [dir,limit] of [["bug-frames",128],["collection-bugs",256],["skins",256],["custom-ui",384],["ui",512],["ui/avatar",128],["collection-ui",768],["beds",768],["maps",1280]]){
  await optimize(path.join(publicDir,dir),limit);
 }
 
@@ -46,3 +46,17 @@ for(const name of incomingFiles){
  await sharp(path.join(incoming,name)).resize({width:128,height:128,fit:"contain",withoutEnlargement:true,background:{r:0,g:0,b:0,alpha:0}}).webp({quality:80,alphaQuality:95}).toFile(path.join(previewDir,"bug-"+index+".webp"));
 }
 console.log("Generated "+incomingFiles.length+" coming-soon previews");
+
+// Root public scene layers: preserve original canvas aspect and transparency.
+if(process.env.GIMIY_OPTIMIZE_SOURCE==="1" || (process.env.CI && process.env.npm_lifecycle_event==="prebuild")) {
+ for(const name of await fs.readdir("public")) {
+  if(!/^Asset.*\.webp$/i.test(name))continue;
+  const file=path.join("public",name);
+  try {
+   const meta=await sharp(file).metadata();
+   const original=await fs.stat(file);
+   const bytes=await sharp(file).resize({width:1280,height:720,fit:"inside",withoutEnlargement:true}).webp({quality:78,alphaQuality:95}).toBuffer();
+   if(bytes.length<original.size && meta.width && meta.height)await fs.writeFile(file,bytes);
+  }catch(error){console.warn("Skipping scene asset:",file,error.message);}
+ }
+}
