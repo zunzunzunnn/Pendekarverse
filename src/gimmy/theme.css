@@ -175,3 +175,14 @@ button.kx-soon { cursor: pointer; padding: 0; }
 .kx-soon.kx-open i { display:none; }
 .album-symbol { display:grid;place-items:center;height:90px;color:#c8eaff;font-size:48px; }
 .kx-soon .album-symbol { position:absolute;inset:8% 10% 25%;height:auto;font-size:30px; }
+
+/* V16 travel road and uncluttered gameplay HUD. */
+.road { display:flex;gap:10px;overflow-x:auto;padding:14px 4px;align-items:center; }
+.road button { flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;border:3px solid #101a33;border-radius:16px;color:#fff;background:#2a6fb8;padding:8px;text-shadow:0 1px 3px #000; }
+.road-map { width:170px;height:130px;background-size:cover!important;background-position:center!important; }
+.road-map.picked { border-color:#c8f23c; }
+.road-map:disabled { filter:grayscale(1) brightness(.6); }
+.road-gift { width:82px;height:96px; }
+.road-gift span { font-size:34px; }
+.road-gift:disabled { opacity:.6; }
+body.in-game #coin-wallet,body.in-game #profile,body.in-game #run-points,body.in-game #best { display:none!important; }

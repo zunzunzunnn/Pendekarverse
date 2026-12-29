@@ -1,6 +1,6 @@
 // Efek visual: partikel, angka melayang, getaran, meter combo, Fever.
 let px = innerWidth / 2, py = innerHeight / 2;
-addEventListener("pointerdown", (e) => { px = e.clientX; py = e.clientY; }, true);
+for (const type of ["pointerdown", "pointermove", "pointerup"] as const) addEventListener(type, (e) => { px = e.clientX; py = e.clientY; }, true);
 
 function spawn(css: string, frames: Keyframe[], ms: number, text = "") {
   const el = document.createElement("i");
@@ -17,7 +17,17 @@ export function hitFx(label: string, combo: number, fever: boolean, calm: boolea
     { transform: "translate(-50%,-220%) scale(1.2)", opacity: 0 },
   ], 850, label);
   if (calm) return;
-  const count = document.body.dataset.quality==="low" ? 4 : Math.min(6 + combo, 12);
+  // Keep the V16 splash within the existing mobile performance budget.
+  const low=document.body.dataset.quality==="low";
+  for (let i=0;i<(low?3:7);i++){
+    const a=Math.random()*Math.PI*2,d=25+Math.random()*55,size=8+Math.random()*14;
+    spawn(at+`width:${size}px;height:${size}px;border-radius:50% 50% 45% 55%;background:${i%3?"#9be23c":"#d6f56a"}`,[
+      {transform:"translate(-50%,-50%) scale(.4)",opacity:1},
+      {transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d}px) scale(1)`,opacity:1,offset:.4},
+      {transform:`translate(${Math.cos(a)*d*1.2}px,${Math.sin(a)*d+60}px) scaleY(1.6) scaleX(.5)`,opacity:0}
+    ],650);
+  }
+  const count = low ? 1 : Math.min(6 + combo, 5);
   for (let i = 0; i < count; i++) {
     const a = (i / count) * Math.PI * 2, d = 40 + Math.random() * 50;
     const color = fever ? `hsl(${i * 40},90%,65%)` : i % 2 ? "#ffe08a" : "#9ff0c0";

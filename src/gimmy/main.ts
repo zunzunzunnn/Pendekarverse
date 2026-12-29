@@ -1,5 +1,6 @@
 import "./style.css";
 import "./theme.css";
+import { addPoints, currentRoadMap, roadHtml, bindRoad } from "./maps";
 import { initSwipe } from "./swipe";
 import { openAlbumChest } from "./album";
 import { dailyHtml, bindDaily, extraTickets, useExtraTicket } from "./daily";
@@ -397,7 +398,7 @@ function refreshWallet(animate=true){
  for(const key of walletKeys){
   $(`#${key}-balance`).textContent=next[key].toLocaleString("en-US");
   document.querySelectorAll<HTMLElement>(`[data-wallet-value="${key}"]`).forEach(el=>el.textContent=next[key].toLocaleString("en-US"));
-  const gain=next[key]-previous[key];if(animate&&gain>0)requestAnimationFrame(()=>flyReward(key,gain,progress.reduced));
+  const gain=next[key]-previous[key];if(animate&&gain>0&&state==="home")requestAnimationFrame(()=>flyReward(key,gain,progress.reduced));
  }
  $("#session-coins").textContent="+"+sessionCoins+" Coin";
 }
@@ -585,7 +586,7 @@ function refreshProfile() {
   $("#best").textContent =
     `${progress.xp} POIN`;
   $("#level-choice").textContent =
-    `Level ${selected} · ${"Endless"} · Pilih tantangan ↗`;
+    "🗺️ Peta Perjalanan ↗";
 }
 function bank(_points: number, milestone: number) {
   const prev = levelFor(progress.xp);
@@ -606,7 +607,7 @@ function bank(_points: number, milestone: number) {
 function dialog(title: string, body: string) {
   modal.innerHTML = `<button class="close round-button" aria-label="Tutup">×</button><span class="eyebrow">GIMIY · THE LITTLE TARSIUS</span><h2 id="dialog-title">${title}</h2>${body}`;
   paintCurrency(modal);
-  if(!modal.classList.contains("night-dialog")){const wallet=document.createElement("div");wallet.className="dialog-wallet";wallet.innerHTML=walletMarkup(true);modal.querySelector("#dialog-title")?.after(wallet);}
+  if(state==="home"&&!modal.classList.contains("night-dialog")){const wallet=document.createElement("div");wallet.className="dialog-wallet";wallet.innerHTML=walletMarkup(true);modal.querySelector("#dialog-title")?.after(wallet);}
   modal.querySelector(".close")!.addEventListener("click", () => modal.close());
   if (!modal.open) modal.showModal();
 }
@@ -643,18 +644,21 @@ function collectionDialog(kind: "beds" | "skins" | "bugs", body: string, total: 
   if (!modal.open) modal.showModal();
 }
 function chooseLevel() {
-  dialog(
-    "Pilih mimpi berikutnya",
-    `<p>Level terbuka dari total poin. Poin tidak habis saat naik level.</p><div class="levels">${LEVELS.map((c) => `<button data-level="${c.level}" ${c.level > levelFor(progress.xp) ? "disabled" : ""} class="${c.level === selected ? "selected" : ""}"><strong>Level ${c.level}</strong><b>${"Endless"}</b><small>${c.level > levelFor(progress.xp) ? `${progress.xp}/${c.threshold} poin` : progress.completed?.includes(c.level) ? "✓ Pernah berhasil" : "Terbuka"}${c.level === 5 ? " · Ekstra sulit" : ""}</small></button>`).join("")}</div>`,
-  );
-  modal.querySelectorAll<HTMLButtonElement>("[data-level]").forEach(
-    (b) =>
-      (b.onclick = () => {
-        selected = Number(b.dataset.level);
-        refreshProfile();
-        modal.close();
-      }),
-  );
+  if(state!=="home"||!ready)return;
+  modal.classList.remove("collection-dialog");
+  dialog("Peta Perjalanan", roadHtml(base));
+  bindRoad(modal, (id)=>{
+    progress.selectedMap=id;
+    save();
+    refreshWorld();
+    chooseLevel();
+  }, (gift, amount) => {
+    if(gift==="chest"){grantChest(0);save();refreshWallet(false);revealChest(0,chooseLevel);return;}
+    if(gift==="coin"){progress.coins=(progress.coins??0)+amount;progress.lifetimeCoins=(progress.lifetimeCoins??0)+amount;}
+    else progress.gems=(progress.gems??0)+amount;
+    save();refreshWallet(false);chooseLevel();
+    rewardPopup("HADIAH!",gift==="coin"?"🪙":"💎",`+${amount}`);
+  });
 }
 function settings(preSleep = false) {
   if (state === "playing" || state === "ready") freeze();
@@ -812,6 +816,7 @@ function openInventory(tab:"items"|"equipment"="items"){
  const skins=modal.querySelector<HTMLButtonElement>("#inv-skins");if(skins)skins.onclick=()=>skinsCollection();
 }
 function refreshWorld() {
+  progress.selectedMap=currentRoadMap();
   const map = MAPS.find((m) => m.id === (progress.selectedMap ?? "forest"))!;
   $("#map-select").innerHTML =
     `<img src="${base}gimmy/maps/${map.id}.webp" alt=""/><span>${map.name}<small>AKTIF</small></span>`;
@@ -858,41 +863,7 @@ function bedPopup(id:BedId){
  }
  render();popup.showModal();
 }
-function chooseMap() {
-  if (state !== "home" || !ready) return;
-  dialog(
-    "Dunia Gimiy",
-    `<p>Pilih suasana mimpi. Setiap dunia mempunyai kondisi cuaca dan bonus berbeda.</p><div class="collection-grid">${MAPS.map((m) => `<button data-map="${m.id}" class="${progress.selectedMap === m.id ? "selected" : ""}"><img src="${base}gimmy/maps/${m.id}.webp" alt="${m.name}"/><strong>${m.name}</strong><small>${MAP_TRAITS[m.id].label}</small><small>${progress.selectedMap === m.id ? "✓ Aktif" : "Pakai"}</small></button>`).join("")}</div><p id="collection-status" role="status"></p>`,
-  );
-  modal.querySelectorAll<HTMLButtonElement>("[data-map]").forEach(
-    (b) =>
-      (b.onclick = async () => {
-        if (!ready) return;
-        const id = b.dataset.map as WorldId;
-        collectionLoading(true);
-        modal
-          .querySelectorAll<HTMLButtonElement>("[data-map]")
-          .forEach((x) => (x.disabled = true));
-        $("#collection-status").textContent = "Memuat dunia…";
-        try {
-          const img = new Image();
-          img.src = `${base}gimmy/maps/${id}.webp`;
-          await img.decode();
-          progress.selectedMap = id;
-          save();
-          refreshWorld();
-          layoutScene();
-          collectionLoading(false);
-          chooseMap();
-        } catch {
-          collectionLoading(false);
-          chooseMap();
-          $("#collection-status").textContent =
-            "Dunia gagal dimuat. Pilih lagi untuk mencoba.";
-        }
-      }),
-  );
-}
+function chooseMap() { chooseLevel(); }
 function remove(e: Entity) {
   e.used = true;
   document.querySelector(`[data-leaf-actions="${e.id}"]`)?.remove();
@@ -923,7 +894,9 @@ function start(level = selected) {
   if (!ready) return;
   clearTimeout(toastTimer);
   $("#toast").classList.remove("show");
-  selected = Math.min(levelFor(progress.xp), Math.max(1, level));
+  selected = 1; void level;
+  progress.selectedMap=currentRoadMap();
+  refreshWorld();
   clearEntities();
   runLoot={};testBugCursor=0;branchY=32+Math.random()*36;
   for(const x of [18,82]){const b=document.createElement("span");b.className="fixed-side-branch";b.style.left=x+"%";b.style.top=(branchY+3)+"%";$("#objects").append(b);}
@@ -1027,6 +1000,7 @@ function finish() {
   }
 }
 function results() {
+  if(state==="result")return;
   state = "result";
   const finalScore = score + Math.floor(run.seconds)*10;
   const record = finalScore > (progress.bestScore ?? 0);
@@ -1035,6 +1009,7 @@ function results() {
   progress.best = Math.max(progress.best, Math.floor(run.seconds));
   progress.bestScore = Math.max(progress.bestScore ?? 0, finalScore);
   progress.runsFinished=(progress.runsFinished??0)+1;progress.recordCombo=Math.max(progress.recordCombo??0,bestCombo);
+  addPoints(finalScore);
   save();
   const stats = [{label:"Best Combo",value:bestCombo,prefix:"×"},{label:"XP",value:run.points,prefix:"+"},{label:"Coin",value:sessionCoins,prefix:"+"},{label:"Disturb",value:cleared,prefix:""}];
   dialog("LET ME SLEEP!", `<div class="end-summary"><p>You woke up Gimiy.</p><small>FINAL SCORE</small><strong class="final-score" data-count="${finalScore}">${finalScore.toLocaleString("en-US")}</strong><p class="result-time">Survival Time · ${format(run.seconds)}</p>${record?'<span class="new-record">NEW HIGH SCORE</span>':""}<div class="end-stats compact-end-stats">${stats.map(({label,value,prefix})=>`<div><small>${label}</small><strong data-count="${value}" data-prefix="${prefix}">${prefix}${value}</strong></div>`).join("")}</div><button id="again" class="primary">PLAY AGAIN</button><button id="back-home" class="secondary">MAIN MENU</button></div>`);
