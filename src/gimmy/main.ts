@@ -1,4 +1,5 @@
 import "./style.css";
+import "./theme.css";
 import { hitFx, comboBar, hurtFx } from "./fx";
 import { uiSrc,uiIcon,paintCurrency,flyReward,type Currency } from "./custom-ui";
 import { gestureFor, gestureMatches, gestureLabels } from "./gestures";

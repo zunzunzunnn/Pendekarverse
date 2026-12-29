@@ -1,0 +1,31 @@
+@import "@fontsource/fredoka/500.css";
+@import "@fontsource/fredoka/700.css";
+@import "@fontsource/nunito/600.css";
+@import "@fontsource/nunito/800.css";
+
+body, button, input, select, dialog { font-family: Nunito, system-ui, sans-serif !important; }
+h1, h2, h3, button, button *, .fx-combo { font-family: Fredoka, system-ui, sans-serif !important; letter-spacing: .02em; }
+
+/* Tombol ala permen kayu */
+button.primary, button.secondary {
+  border: 2px solid #4a2b16 !important; border-radius: 999px !important; font-weight: 700;
+  color: #3b220f !important; text-shadow: 0 1px 0 #fff6;
+  background: url("./ui-shine.svg") center/100% 100% no-repeat, linear-gradient(#ffe08a, #e89b32) !important;
+  box-shadow: 0 4px 0 #7a4a20, 0 7px 12px #0006, inset 0 0 0 2px #fff4 !important;
+}
+button.secondary { background: url("./ui-shine.svg") center/100% 100% no-repeat, linear-gradient(#bfe8a8, #5fa46c) !important; }
+button.primary:active:not(:disabled), button.secondary:active:not(:disabled) { translate: 0 3px; box-shadow: 0 1px 0 #7a4a20 !important; }
+button:disabled { filter: grayscale(.7) brightness(.85); }
+button.round-button { border: 2px solid #f0c673 !important; background: radial-gradient(circle at 35% 30%, #3d7565, #142f2c) !important; color: #fff2cf !important; box-shadow: 0 3px 8px #0007 !important; }
+
+/* Panel popup berbingkai daun */
+dialog { border: 3px solid #d9a657 !important; border-radius: 26px !important; color: #fff2cf;
+  background: url("./ui-leaf.svg") left top/90px no-repeat, linear-gradient(160deg, #24524a, #0f2530) !important;
+  box-shadow: 0 0 0 5px #4a2b16, 0 20px 50px #000a !important; }
+dialog::backdrop { background: #06141acc !important; backdrop-filter: blur(4px); }
+dialog h2 { color: #ffdc8a; text-shadow: 0 3px 0 #4a2b16; }
+
+progress { appearance: none; border: 2px solid #4a2b16; border-radius: 99px; overflow: hidden; background: #0d2227; }
+progress::-webkit-progress-bar { background: #0d2227; }
+progress::-webkit-progress-value { background: linear-gradient(#b9f29b, #3f9e6a); border-radius: 99px; }
+progress::-moz-progress-bar { background: #6cc47f; }
