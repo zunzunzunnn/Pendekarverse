@@ -29,7 +29,10 @@ function deals(catalog:Catalog):Deal[]{
  out.push(bed?{kind:"bed",id:bed.id,name:bed.name,art:bed.art,amount:1,pay:"gem",price:bed.price??10}:bug("gem",25,5));
  return out;
 }
-const card=(title:string,art:string,qty:string,button:string)=>`<div class="kx-offer"><b>${title}</b><span class="deal-art">${art}</span><em>${qty}</em>${button}</div>`;
+const card=(title:string,art:string,qty:string,button:string)=>{
+ const isCount=/^[×x]\d+$/.test(qty);
+ return `<div class="kx-offer"><b>${title}</b><span class="deal-art">${art}${isCount?`<span class="asset-count">${qty.replace(/^×/,"x")}</span>`:""}</span>${isCount?"":`<em>${qty}</em>`}${button}</div>`;
+};
 const section=(title:string,tone:string,cards:string,note="")=>`<section class="kx-box kx-${tone}-box"><h3>${title}</h3>${note?`<p>${note}</p>`:""}<div class="kx-offers">${cards}</div></section>`;
 export function dailyHtml(catalog:Catalog){
  const list=deals(catalog),s=load();
