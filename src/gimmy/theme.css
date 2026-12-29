@@ -300,3 +300,9 @@ ol.road { display: flex; flex-direction: column; gap: 0; list-style: none; margi
 #mission-panel .mission-heading h3{display:flex;align-items:center;gap:5px;margin:0;min-width:0;}
 .mission-heading .custom-icon{width:clamp(23px,4.5dvh,38px);height:clamp(23px,4.5dvh,38px);object-fit:contain;}
 #daily-gift-open{border:0;background:none;padding:0;cursor:pointer;display:grid;place-items:center;flex:none;}
+
+/* V17.5.1: use the newly imported owner artwork in both home and collection headers. */
+.collection-title.collection-title-new{display:flex;align-items:center;justify-content:center;gap:clamp(5px,1vw,12px);width:min(52%,480px);height:16%;top:2.5%;color:#fff;}
+.collection-title-new img{width:auto;height:100%;max-width:28%;object-fit:contain;flex-shrink:0;}
+.collection-title-new strong{font:900 clamp(13px,3vw,32px)/1.1 Fredoka,Arial,sans-serif;text-align:center;-webkit-text-stroke:3px #101a33;paint-order:stroke fill;text-shadow:2px 3px 0 #101a33;}
+@media(max-height:440px){.collection-title-new strong{font-size:clamp(12px,2.6vw,23px);}}
