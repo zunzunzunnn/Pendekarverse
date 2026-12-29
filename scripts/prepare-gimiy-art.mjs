@@ -32,7 +32,7 @@ async function optimize(dir,limit){
   }
  }
 }
-if(process.env.CI && process.env.npm_lifecycle_event==="prebuild")for(const [dir,limit] of [["bug-frames",256],["collection-bugs",384],["bug-cards",384],["skins",512],["custom-ui",640],["ui",768],["collection-ui",1024],["beds",1024],["maps",1280]]){
+if(process.env.CI && process.env.npm_lifecycle_event==="prebuild")for(const [dir,limit] of [["bug-frames",256],["collection-bugs",384],["skins",512],["custom-ui",640],["ui",768],["collection-ui",1024],["beds",1024],["maps",1280]]){
  await optimize(path.join(publicDir,dir),limit);
 }
 
