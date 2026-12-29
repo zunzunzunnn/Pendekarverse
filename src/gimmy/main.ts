@@ -3,7 +3,7 @@ import "./theme.css";
 import { addPoints, currentRoadMap, roadHtml, bindRoad } from "./maps";
 import { initSwipe } from "./swipe";
 import { openAlbumChest, unlockNext } from "./album";
-import { dailyHtml, bindDaily, extraTickets, useExtraTicket } from "./daily";
+import { dailyHtml, ticketHtml, bindDaily, extraTickets, useExtraTicket, type Catalog } from "./daily";
 import { lockedGroups, BUG_GROUPS, BED_GROUPS, SKIN_GROUPS } from "./locked";
 import { dropCard, countUp } from "./drop";
 import { celebrate } from "./celebrate";
@@ -413,13 +413,28 @@ function openShop(tab:ShopTab="items"){
   sec.chests=chestOffers.slice(0,3).map((c,i)=>`<div class="shop-item chest-shop-item"><span class="shop-icon chest-icon"><img loading="lazy" decoding="async" src="${uiSrc(c.art)}" alt="${c.name}"/></span><div><b>${c.name}</b><small>Guaranteed: ${c.coins} Coin + ${c.stock} of each power-up · ${c.bugs.map(b=>b.count+" "+b.name).join(" + ")}</small></div><button data-chest="${i}" ${(progress.gems??0)<c.price?"disabled":""}>${uiIcon("gem")} ${c.price} · OPEN</button></div>`).join("");
   sec.coins=coinOffers.map((c,i)=>`<div class="shop-item currency-pack"><span class="shop-icon pack-art"><img src="${uiSrc(`coins-${c.coins}`)}" alt="" loading="lazy" decoding="async"/></span><div><b>${c.coins} Coins</b><small>Fixed exchange</small></div><button data-exchange="${i}" ${(progress.gems??0)<c.gems?"disabled":""}>💎 ${c.gems}</button></div>`).join("");
   sec.gems='<p class="store-note">Prototype price display only. No payments or real-money purchases enabled. Earn gems through achievements.</p>'+gemPacks.map((c,i)=>`<div class="shop-item currency-pack"><span class="shop-icon pack-art"><img src="${uiSrc(`gems-${i+1}`)}" alt="" loading="lazy" decoding="async"/></span><div><b>${c.gems} Gems</b><small>Concept pack · not for sale</small></div><button disabled>${c.price}</button></div>`).join("");
-  const body=dailyHtml()+([["chests","Chest","pink"],["coins","Koin","gold"],["gems","Gem","blue"],["items","Item","green"]] as const).map(([k,label,tone])=>`<section class="kx-box kx-${tone}-box" data-section="${k}"><h3>${label}</h3><div class="shop-items">${sec[k]}</div></section>`).join("");
+  const catalog:Catalog={
+    bugs:bugKeys.map((id,i)=>({id,name:BUG_CARDS[i]![0],art:bugPreviewSrc(id)})),
+    beds:BEDS.filter(b=>b.id!=="hamok"&&b.id!=="daun").map(b=>({id:b.id,name:b.name,art:rootAsset(BED_CARDS[b.id]??BED_CARDS.daun!),owned:bedsOwned().includes(b.id),price:Math.max(5,bedPrices[b.id])})),
+  };
+  const body=dailyHtml(catalog)+([["items","Item","green"],["chests","Chest","pink"],["coins","Coin","gold"],["gems","Gem","blue"]] as const).map(([k,label,tone])=>`<section class="kx-box kx-${tone}-box" data-section="${k}"><h3>${label}</h3><div class="shop-items">${sec[k]}</div></section>`).join("")+ticketHtml();
   dialog("GIMIY STORE", `<div class="shop-wallet">🪙 <strong>${progress.coins??0}</strong>　💎 <strong>${progress.gems??0}</strong></div><div class="kx-shop">${body}</div><button id="shop-back" class="secondary">MAIN MENU</button>`);
   if(previous)modal.querySelector(".kx-shop")!.scrollTop=previous;else if(tab!=="items")modal.querySelector(`[data-section="${tab}"]`)?.scrollIntoView({block:"nearest"});
   modal.querySelectorAll<HTMLButtonElement>("[data-buy-aid]").forEach(b=>b.onclick=()=>{const kind=b.dataset.buyAid as Aid;const price=aidPrices[kind];if((progress.coins??0)<price)return;progress.coins=(progress.coins??0)-price;ownedAids()[kind]++;save();refreshWallet();openShop(tab);rewardPopup("POWER-UP ACQUIRED",aids[kind].icon,`${aids[kind].label} +1 · Owned: <b class="owned-count">${ownedAids()[kind]}</b>`);animateOwned(document.querySelector(`[data-owned-aid="${kind}"]`),ownedAids()[kind]-1,ownedAids()[kind]);animateOwned(document.querySelector(".reward-celebration[open] .owned-count"),ownedAids()[kind]-1,ownedAids()[kind]);});
   modal.querySelectorAll<HTMLButtonElement>("[data-exchange]").forEach(b=>b.onclick=()=>{const c=coinOffers[Number(b.dataset.exchange)];if(!c||!spendGems(c.gems))return;progress.coins=(progress.coins??0)+c.coins;save();refreshWallet();openShop(tab);});
   modal.querySelectorAll<HTMLButtonElement>("[data-chest]").forEach(b=>b.onclick=()=>{const i=Number(b.dataset.chest),c=chestOffers[i];if(!c||!spendGems(c.price))return;grantChest(i);save();refreshWallet(false);revealChest(i,()=>openShop("chests"));});
-  bindDaily(modal,{pay:(cur,price)=>{if(cur==="gem")return spendGems(price);if((progress.coins??0)<price)return false;progress.coins=(progress.coins??0)-price;return true;},give:(kind,amount)=>{if(kind==="coin")progress.coins=(progress.coins??0)+amount;else ownedAids()[kind]+=amount;save();setTimeout(()=>rewardPopup("DIDAPAT!",kind==="coin"?"🪙":aids[kind].icon,`+${amount} ${kind==="coin"?"koin":aids[kind].label}`),0);}},()=>{save();refreshWallet();openShop(tab);});
+  bindDaily(modal,catalog,{
+    pay:(cur,price)=>{if(cur==="gem")return spendGems(price);if((progress.coins??0)<price)return false;progress.coins=(progress.coins??0)-price;return true;},
+    canGive:d=>d.kind==="coin"||(d.kind==="bug"?(bugKeys as readonly string[]).includes(d.id):catalog.beds.some(b=>b.id===d.id)&&!bedsOwned().includes(d.id as BedId)),
+    give:d=>{
+      if(d.kind==="coin"){progress.coins=(progress.coins??0)+d.amount;progress.lifetimeCoins=(progress.lifetimeCoins??0)+d.amount;}
+      else if(d.kind==="bug")recordBug(d.id as Kind,d.amount,false);
+      else {bedsOwned().push(d.id as BedId);(progress.bedLevels??={})[d.id as BedId]=1;}
+      save();
+      const art=d.kind==="coin"?"🪙":`<img src="${d.art}" alt=""/>`;
+      setTimeout(()=>rewardPopup(d.kind==="bed"?"BED BARU!":"DIDAPAT!",art,d.kind==="bed"?`${d.name} · Unlocked`:`+${d.amount} ${d.name}`),0);
+    }
+  },()=>{save();refreshWallet();openShop(tab);});
   $("#shop-back").onclick=()=>modal.close();
 }
 let nextLightning = Infinity;
