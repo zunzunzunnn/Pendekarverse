@@ -2,7 +2,7 @@ import "./style.css";
 import "./theme.css";
 import { addPoints, currentRoadMap, roadHtml, bindRoad } from "./maps";
 import { initSwipe } from "./swipe";
-import { openAlbumChest } from "./album";
+import { openAlbumChest, unlockNext } from "./album";
 import { dailyHtml, bindDaily, extraTickets, useExtraTicket } from "./daily";
 import { lockedGroups, BUG_GROUPS, BED_GROUPS, SKIN_GROUPS } from "./locked";
 import { dropCard, countUp } from "./drop";
@@ -654,6 +654,14 @@ function chooseLevel() {
     chooseLevel();
   }, (gift, amount) => {
     if(gift==="chest"){grantChest(0);save();refreshWallet(false);revealChest(0,chooseLevel);return;}
+    if(gift==="bug"){
+      const n=unlockNext(70-bugKeys.length,BUG_GROUPS,coins=>{progress.coins=(progress.coins??0)+coins;progress.lifetimeCoins=(progress.lifetimeCoins??0)+coins;});
+      if(n===null){progress.coins=(progress.coins??0)+200;progress.lifetimeCoins=(progress.lifetimeCoins??0)+200;}
+      save();refreshWallet(false);chooseLevel();
+      if(n===null)rewardPopup("HADIAH!","🪙","+200");
+      else rewardPopup("SERANGGA BARU!",n<24?`<img src="${base}gimmy/coming-soon/bug-${n}.webp" alt=""/>`:"<span class='album-symbol'>✦</span>","Masuk ke koleksi");
+      return;
+    }
     if(gift==="coin"){progress.coins=(progress.coins??0)+amount;progress.lifetimeCoins=(progress.lifetimeCoins??0)+amount;}
     else progress.gems=(progress.gems??0)+amount;
     save();refreshWallet(false);chooseLevel();

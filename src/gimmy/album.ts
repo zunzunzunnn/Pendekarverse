@@ -28,3 +28,20 @@ export function openAlbumChest(total:number,groups:string[],art:(n:number)=>stri
  popup.addEventListener("close",()=>popup.remove(),{once:true});
  document.body.appendChild(popup);popup.showModal();
 }
+
+// V17 road reward. A completed album group gets its usual bonus, even if
+// the final card came from the road rather than an album chest.
+export function unlockNext(total:number,groups:string[],reward:(coins:number)=>void){
+ const owned=album();
+ for(let n=0;n<total;n++){
+  if((owned[n]??0)>=NEED)continue;
+  owned[n]=NEED;
+  try{localStorage.setItem(KEY,JSON.stringify(owned));}catch{}
+  if(groups.length){
+   const size=Math.ceil(total/groups.length),start=Math.floor(n/size)*size;
+   if(Array.from({length:Math.min(size,total-start)},(_,i)=>start+i).every(i=>(owned[i]??0)>=NEED))reward(500);
+  }
+  return n;
+ }
+ return null;
+}

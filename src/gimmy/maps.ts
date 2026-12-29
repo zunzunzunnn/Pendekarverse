@@ -1,43 +1,57 @@
-// V16: cumulative round scores unlock worlds and one-time rewards.
+// V17: vertical road, cumulative points, nine gifts per world.
 import type { WorldId } from "./collections";
-export type Gift = "coin" | "gem" | "chest";
+export type Gift = "coin" | "gem" | "chest" | "bug";
 type Node = { at: number; map?: WorldId; name?: string; gift?: Gift; amount?: number };
-export const ROAD: Node[] = [
-  { at: 0, map: "forest", name: "Hutan Mimpi" },
-  { at: 1000, gift: "coin", amount: 100 }, { at: 3000, gift: "chest" },
-  { at: 5000, map: "village", name: "Desa Senja" },
-  { at: 7500, gift: "gem", amount: 5 }, { at: 11000, gift: "chest" },
-  { at: 15000, map: "rainforest", name: "Rimba Hujan" },
-  { at: 19000, gift: "coin", amount: 300 }, { at: 24000, gift: "chest" },
-  { at: 30000, map: "canopy", name: "Puncak Kanopi" },
-  { at: 36000, gift: "gem", amount: 15 }, { at: 43000, gift: "chest" },
-  { at: 50000, map: "dream", name: "Alam Mimpi" },
-];
+const MAPS: [WorldId,string][] = [["forest","Hutan Mimpi"],["village","Desa Senja"],["rainforest","Rimba Hujan"],["canopy","Puncak Kanopi"],["dream","Alam Mimpi"]];
+const STEPS: Gift[] = ["coin","bug","gem","coin","chest","bug","coin","gem","chest"];
+export const ROAD: Node[] = [{at:0,map:"forest",name:"Hutan Mimpi"}];
+let total=0;
+MAPS.slice(1).forEach(([map,name],k)=>{
+ const gap=500*(k+1);
+ STEPS.forEach((gift,i)=>ROAD.push({at:total+gap*(i+1),gift,amount:gift==="coin"?50*(k+2):gift==="gem"?2*(k+1):undefined}));
+ total+=gap*10;
+ ROAD.push({at:total,map,name});
+});
 const KEY="gimiy-road";
-let s={points:0,claimed:[] as number[],map:"forest" as WorldId};
+// V16 used indices into its 13-node road. Map old redeemed rewards to
+// equivalent gift slots so existing players retain points, map and claims.
+const legacyClaims:Record<number,number>={1:500,2:2500,4:8000,5:10000,7:21000,8:22500,10:36000,11:40000};
+let s={points:0,got:[] as number[],map:"forest" as WorldId};
+function store(){try{localStorage.setItem(KEY,JSON.stringify(s));}catch{}}
 function load(){
  try{
   const v=JSON.parse(localStorage.getItem(KEY)??"null");
   if(v&&typeof v==="object"){
    const points=Number.isFinite(v.points)?Math.max(0,Math.floor(v.points)):0;
-   const claimed=Array.isArray(v.claimed)?v.claimed.filter((i:unknown)=>typeof i==="number"&&Number.isInteger(i)&&!!ROAD[i]?.gift):[];
+   const raw:unknown[]=Array.isArray(v.got)?v.got:Array.isArray(v.claimed)?v.claimed.map((i:number)=>legacyClaims[i]):[];
+   const got=[...new Set(raw.filter((n):n is number=>typeof n==="number"&&ROAD.some(x=>x.at===n&&!!x.gift)))];
    const map=ROAD.some(n=>n.map===v.map&&n.at<=points)?v.map as WorldId:"forest";
-   s={points,claimed,map};
+   s={points,got,map};
+   if(!Array.isArray(v.got))store();
   }
  }catch{}
  return s;
 }
-function store(){try{localStorage.setItem(KEY,JSON.stringify(s));}catch{}}
 export function addPoints(n:number){if(Number.isFinite(n)){load().points+=Math.max(0,Math.round(n));store();}}
 export function currentRoadMap():WorldId{return load().map;}
+const fmt=(n:number)=>n.toLocaleString("id-ID");
 export function roadHtml(base:string){
  load();
  const next=ROAD.find(n=>n.at>s.points);
- return `<p><strong>${s.points.toLocaleString("id-ID")} poin</strong>${next?` · ${(next.at-s.points).toLocaleString("id-ID")} lagi ke titik berikutnya`:" · semua terbuka!"}</p><div class="road">${ROAD.map((n,i)=>{
-  const open=s.points>=n.at,taken=s.claimed.includes(i);
-  if(n.map)return `<button class="road-map ${s.map===n.map?"picked":""}" data-map="${n.map}" ${open?"":"disabled"} style="background-image:url('${base}gimmy/maps/${n.map}.webp')"><b>${open?"":"🔒 "}${n.name}</b><small>${s.map===n.map?"Dipakai":open?"Pakai":n.at+" poin"}</small></button>`;
-  return `<button class="road-gift" data-gift="${i}" ${open&&!taken?"":"disabled"}><span>${n.gift==="chest"?"🎁":n.gift==="gem"?"💎":"🪙"}</span><b>${n.amount??"Chest"}</b><small>${taken?"✓":open?"Ambil":n.at}</small></button>`;
- }).join("")}</div>`;
+ const nextMap=ROAD.findIndex(n=>n.map&&n.at>s.points);
+ const done=nextMap<0?10:ROAD.slice(nextMap-9,nextMap+1).filter(n=>n.at<=s.points).length;
+ const head=nextMap<0?"Semua map terbuka!":`${done}/10 menuju ${ROAD[nextMap]!.name}`;
+ const rows=ROAD.map((n,i)=>{
+  const open=s.points>=n.at,taken=s.got.includes(n.at),before=ROAD[i-1]?.at??0;
+  const fill=n.at===0?100:Math.max(0,Math.min(100,(s.points-before)/(n.at-before)*100));
+  const here=open&&(!ROAD[i+1]||s.points<ROAD[i+1]!.at);
+  const art=n.gift==="chest"?"🎁":n.gift==="gem"?"💎":n.gift==="bug"?"🐞":"🪙";
+  const item=n.map
+   ?`<button class="road-map ${s.map===n.map?"picked":""}" data-map="${n.map}" ${open?"":"disabled"} style="background-image:url('${base}gimmy/maps/${n.map}.webp')"><b>${open?"":"🔒 "}${n.name}</b><small>${s.map===n.map?"Dipakai":open?"Pakai":"Map baru"}</small></button>`
+   :`<button class="road-gift ${open&&!taken?"ready":""}" data-gift="${n.at}" ${open&&!taken?"":"disabled"}><span>${art}</span><b>${n.gift==="chest"?"Chest":n.gift==="bug"?"Serangga baru":`+${n.amount}`}</b><small>${taken?"✓ Diambil":open?"Ambil!":"Terkunci"}</small></button>`;
+  return `<li ${here?"data-here":""}><div class="road-rail"><i style="height:${fill}%"></i><em>${fmt(n.at)}</em>${here?`<strong>▶ ${fmt(s.points)}</strong>`:""}</div>${item}</li>`;
+ }).reverse().join("");
+ return `<div class="road-head"><b>${head}</b><small>${fmt(s.points)} poin${next?` · ${fmt(next.at-s.points)} lagi ke hadiah berikutnya`:""}</small></div><ol class="road">${rows}</ol>`;
 }
 export function bindRoad(root:HTMLElement,select:(id:WorldId)=>void,give:(gift:Gift,amount:number)=>void){
  root.querySelectorAll<HTMLButtonElement>("[data-map]").forEach(b=>b.onclick=()=>{
@@ -46,9 +60,9 @@ export function bindRoad(root:HTMLElement,select:(id:WorldId)=>void,give:(gift:G
   s.map=n.map;store();select(n.map);
  });
  root.querySelectorAll<HTMLButtonElement>("[data-gift]").forEach(b=>b.onclick=()=>{
-  const i=Number(b.dataset.gift),n=ROAD[i];
-  if(!n?.gift||load().claimed.includes(i)||s.points<n.at)return;
-  s.claimed.push(i);store();give(n.gift,n.amount??0);
+  const at=Number(b.dataset.gift),n=ROAD.find(x=>x.at===at);
+  if(!n?.gift||load().got.includes(at)||s.points<at)return;
+  s.got.push(at);store();give(n.gift,n.amount??0);
  });
- root.querySelector(".road")?.children[Math.max(0,ROAD.filter(n=>n.at<=s.points).length-1)]?.scrollIntoView({inline:"center",block:"nearest"});
+ root.querySelector("[data-here]")?.scrollIntoView({block:"center"});
 }
