@@ -32,7 +32,7 @@ async function optimize(dir,limit){
   }
  }
 }
-if(process.env.GIMIY_OPTIMIZE_SOURCE==="1" || (process.env.CI && process.env.npm_lifecycle_event==="prebuild"))for(const [dir,limit] of [["bug-frames",128],["collection-bugs",256],["skins",256],["custom-ui",384],["ui",512],["ui/avatar",128],["collection-ui",768],["beds",768],["maps",1280]]){
+if(process.env.GIMIY_OPTIMIZE_SOURCE==="1" || (process.env.CI && process.env.npm_lifecycle_event==="prebuild"))for(const [dir,limit] of [["bug-frames",128],["collection-bugs",256],["skins",256],["custom-ui",384],["ui/avatar",128],["ui",512],["collection-ui",768],["beds",768],["maps",1280],["character",256],["bugs",128]]){
  await optimize(path.join(publicDir,dir),limit);
 }
 
@@ -59,4 +59,19 @@ if(process.env.GIMIY_OPTIMIZE_SOURCE==="1" || (process.env.CI && process.env.npm
    if(bytes.length<original.size && meta.width && meta.height)await fs.writeFile(file,bytes);
   }catch(error){console.warn("Skipping scene asset:",file,error.message);}
  }
+}
+
+// A compact-source run also shrinks the large coming-soon input originals.
+// All earlier originals remain recoverable from Git history.
+if(process.env.GIMIY_OPTIMIZE_SOURCE==="1") await optimize(incoming,128);
+
+// Verify every required gameplay animation frame can actually decode.
+if(process.env.GIMIY_OPTIMIZE_SOURCE==="1" || (process.env.CI && process.env.npm_lifecycle_event==="prebuild")) {
+ const expected={ant:5,termite:6,mosquito:4,gecko:6,frog:12,grasshopper:6,cockroach:6,moth:5,beetle:3,cricket:3,spider:3};
+ for(const [kind,count] of Object.entries(expected)) for(let i=1;i<=count;i++) {
+  const file=path.join(publicDir,"bug-frames",kind,i+".png");
+  const {info}=await sharp(file).raw().toBuffer({resolveWithObject:true});
+  if(info.width>128 || info.height>128) throw new Error("Oversized bug frame: "+file);
+ }
+ console.log("Validated 59 playable bug animation frames");
 }

@@ -132,18 +132,35 @@ const bugAnimations: Record<string, { sequence: number[]; fps: number }> = {
 };
 const animatedBugs = new Map<string, HTMLImageElement[]>();
 const loadingBugs = new Set<string>();
+const bugRetryAt = new Map<string, number>();
+function loadBugFrame(type: string, frame: number, retry = false): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = base + "gimmy/bug-frames/" + type + "/" + frame + ".png";
+    const timer = window.setTimeout(() => reject(new Error("Bug frame timeout: "+type+"/"+frame)), 8000);
+    img.onload = () => { clearTimeout(timer); resolve(img); };
+    img.onerror = () => { clearTimeout(timer); reject(new Error("Bug frame unavailable: "+type+"/"+frame)); };
+    img.src = url + (retry ? "?retry=1" : "");
+  });
+}
 function loadBugFrames(type: string) {
   const anim = bugAnimations[type];
-  if (!anim || animatedBugs.has(type) || loadingBugs.has(type)) return;
+  if (!anim || loadingBugs.has(type) || (animatedBugs.has(type) && !bugRetryAt.has(type)) || (bugRetryAt.get(type) ?? 0) > performance.now()) return;
   loadingBugs.add(type);
-  void Promise.all(anim.sequence.map(frame => new Promise<HTMLImageElement>((resolve, reject) => {
-    const img = new Image();
-    img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error("Bug frame unavailable: " + type + "/" + frame));
-    img.src = base + "gimmy/bug-frames/" + type + "/" + frame + ".png";
-  }))).then(frames => animatedBugs.set(type, frames))
-    .catch(error => console.warn("Using static bug fallback:", error))
-    .finally(() => loadingBugs.delete(type));
+  const requests = new Map<number, Promise<HTMLImageElement | null>>();
+  for (const frame of anim.sequence) if (!requests.has(frame)) requests.set(frame,
+    loadBugFrame(type, frame).catch(() => loadBugFrame(type, frame, true)).catch(() => null));
+  void Promise.all(anim.sequence.map(frame => requests.get(frame)!)).then(frames => {
+    const valid = frames.filter((f): f is HTMLImageElement => f !== null);
+    if (valid.length) {
+      let previous = valid[0]!;
+      animatedBugs.set(type, frames.map(f => { if(f) previous=f; return previous; }));
+    }
+    if (valid.length !== frames.length) {
+      bugRetryAt.set(type, performance.now() + 5000);
+      console.warn("Gimiy: partial bug animation, will retry", type);
+    } else bugRetryAt.delete(type);
+  }).finally(() => loadingBugs.delete(type));
 }
 function bugArt(type: string, animate = false) {
   if (type === "leaf") {
@@ -931,6 +948,7 @@ function start(level = selected) {
   $<HTMLButtonElement>("#map-select").disabled = true;
   $("#hint").textContent = "Klik atau geser gangguan. Jaga Gimiy tetap tidur.";
   void scene?.startGameplay();
+  if (!progress.reduced) { const warm = Object.keys(bugAnimations); warm.forEach((kind,i)=>window.setTimeout(()=>{if(state!=="home"&&!progress.reduced)loadBugFrames(kind);},i*160)); }
   beginReady(3);
   refreshProfile();
   updateHUD();
@@ -1156,6 +1174,7 @@ function position(e: Entity) {
   for(const sprite of e.el.querySelectorAll<HTMLImageElement>("[data-bug-animation]")) {
   const type = sprite?.dataset.bugAnimation;
   if (sprite && type) {
+    if (!progress.reduced && (!animatedBugs.has(type) || bugRetryAt.has(type))) loadBugFrames(type);
     const frames = animatedBugs.get(type);
     const anim = bugAnimations[type];
     if (frames?.length && anim) {

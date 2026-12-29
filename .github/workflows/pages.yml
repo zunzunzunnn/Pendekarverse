@@ -12,6 +12,10 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -20,8 +24,23 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Compact source assets (explicit one-time request)
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[compact-assets]')
+        run: GIMIY_OPTIMIZE_SOURCE=1 node scripts/prepare-gimiy-art.mjs
       - run: npm test
       - run: npm run build
+      - name: Save compact source assets after successful build
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[compact-assets]')
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -u -- public art-source/gimiy/coming-soon
+          if ! git diff --cached --quiet; then
+            git commit -m "Store optimized Gimiy raster assets"
+            git push origin HEAD:main
+          fi
+          echo "Tracked source bytes:"
+          git ls-files -z | xargs -0 -r stat --format=%s | awk '{total+=$1} END {print total}'
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
