@@ -1,4 +1,5 @@
 import "./style.css";
+import { hitFx, comboBar, hurtFx } from "./fx";
 import { uiSrc,uiIcon,paintCurrency,flyReward,type Currency } from "./custom-ui";
 import { gestureFor, gestureMatches, gestureLabels } from "./gestures";
 import { preferredSide, peripheralX, obscuresCharacter } from "./visibility";
@@ -228,7 +229,7 @@ let scene: GimmyScene | undefined,
   frame = 0,
   serial = 0;
 let hitTimes: number[] = [];
-let combo = 0, lastFeedAt = -100, calmCooldown = 0;
+let combo = 0, lastFeedAt = -100, calmCooldown = 0, feverUntil = 0;
 let noise = 0;
 let caught = 0, cleared = 0, bestCombo = 0, score = 0;
 let aidStock: Record<Aid, number> = {nectar:1,fan:1,shield:1};
@@ -248,6 +249,9 @@ function masteryFor(key:string){return bugMastery(bugCount(key),progress.bugLeve
 function totalBugLevel(){return bugKeys.reduce((sum,key)=>sum+masteryFor(key).level,0);}
 function rewardBug(key:Kind,baseCoins:number,baseScore:number,extraCoins=0){
   const isBug=(bugKeys as readonly string[]).includes(key);
+  const fever=run.seconds<feverUntil;
+  if(fever)extraCoins+=baseCoins;
+  hitFx(isBug?`+${baseCoins+extraCoins} koin`:"Aman!",combo,fever,!!progress.reduced);
   if(!isBug){addScore(baseScore);earnCoins(baseCoins+extraCoins);return 0;}
   recordBug(key);
   const m=masteryFor(key);
@@ -878,7 +882,7 @@ function start(level = selected) {
   idle = 0;
   wakeTime = 0;
   hitTimes = [];
-  combo = 0; lastFeedAt = -100; calmCooldown = 0; noise = 0;
+  combo = 0; lastFeedAt = -100; calmCooldown = 0; noise = 0; feverUntil = 0; comboBar(0,false);
   caught = 0; cleared = 0; bestCombo = 0; score = 0; sessionCoins=0;
   resetEvents();
   document.body.classList.remove("awake");
@@ -1176,6 +1180,8 @@ function resolve(e: Entity, success: boolean) {
       combo = run.seconds - lastFeedAt <= 7 ? combo + 1 : 1;
       lastFeedAt = run.seconds;
       caught++; const masterySleep=rewardBug(e.type,2,100+Math.min(combo,20)*10,combo%5===0?10:0); bestCombo = Math.max(bestCombo, combo);
+      if(combo%8===0){feverUntil=run.seconds+8;tone(990);}else tone(440+Math.min(combo,16)*35);
+      comboBar(combo,run.seconds<feverUntil);
       const bonus = combo >= 3 ? 3 : 0;
       healSleep((foodValue[e.type] + bonus) * 0.5);
       noise = Math.max(0, noise - 5);
@@ -1222,6 +1228,7 @@ function simulate(dt: number) {
     noise = Math.max(0, noise - step * 1.7);
     calmCooldown = Math.max(0, calmCooldown - step);
     if (damage && !protectedNow) {
+      hurtFx(!!progress.reduced);
       combo = 0;
       noise = Math.min(100, noise + damage * 1.2);
       hitTimes = hitTimes.filter((t) => run.seconds - t <= 1);
