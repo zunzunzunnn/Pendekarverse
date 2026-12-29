@@ -13,7 +13,7 @@ export function lockedGroups(count: number, groups: string[], art: string[] = []
     const cards = Array.from({ length: n }, (_, i) => {
       const index=g*size+i;
       const label=bugs?fantasy(index):name+" "+(i+1);
-      const src=art.length?art[index%art.length]:"";
+      const src=art.length?(art[index]??""):"";
       return `<button type="button" class="kx-card kx-soon" data-group="${name}" data-name="${label}" aria-label="${label}, terkunci">${src?`<img src="${src}" alt="" loading="lazy" decoding="async"/>`:""}<i>🔒</i><b>???</b></button>`;
     }).join("");
     return n ? `<section class="kx-group" style="background:${TINTS[g % TINTS.length]}"><h3>${name} · 0/${n}</h3><div class="kx-grid">${cards}</div></section>` : "";

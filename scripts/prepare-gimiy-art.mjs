@@ -35,3 +35,14 @@ async function optimize(dir,limit){
 if(process.env.CI && process.env.npm_lifecycle_event==="prebuild")for(const [dir,limit] of [["bug-frames",256],["collection-bugs",384],["bug-cards",384],["skins",512],["custom-ui",640],["ui",768],["collection-ui",1024],["beds",1024],["maps",1280]]){
  await optimize(path.join(publicDir,dir),limit);
 }
+
+// Convert original Drive artwork into lightweight transparent previews.
+const incoming=path.join(source,"coming-soon");
+const previewDir=path.join(publicDir,"coming-soon");
+await fs.mkdir(previewDir,{recursive:true});
+const incomingFiles=(await fs.readdir(incoming)).filter(n=>/^bugs_\d{4}_Layer-\d+\.png$/.test(n)).sort();
+for(const name of incomingFiles){
+ const index=Number(name.slice(5,9));
+ await sharp(path.join(incoming,name)).resize({width:220,height:220,fit:"contain",background:{r:0,g:0,b:0,alpha:0}}).webp({quality:80,alphaQuality:95}).toFile(path.join(previewDir,"bug-"+index+".webp"));
+}
+console.log("Generated "+incomingFiles.length+" coming-soon previews");
