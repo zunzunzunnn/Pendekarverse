@@ -1,1 +1,133 @@
-{"enabled":false,"bugs":[]}
+{
+  "enabled": true,
+  "bugs": [
+    {
+      "name": "Tarantula Loreng",
+      "art": "gimmy/asset-update-v175/bug-24.webp"
+    },
+    {
+      "name": "Laba-laba Bara",
+      "art": "gimmy/asset-update-v175/bug-25.webp"
+    },
+    {
+      "name": "Kalajengking Emas",
+      "art": "gimmy/asset-update-v175/bug-26.webp"
+    },
+    {
+      "name": "Kalajengking Tembaga",
+      "art": "gimmy/asset-update-v175/bug-27.webp"
+    },
+    {
+      "name": "Laba-laba Topeng Merah",
+      "art": "gimmy/asset-update-v175/bug-28.webp"
+    },
+    {
+      "name": "Semut Api",
+      "art": "gimmy/asset-update-v175/bug-29.webp"
+    },
+    {
+      "name": "Ulat Surya",
+      "art": "gimmy/asset-update-v175/bug-30.webp"
+    },
+    {
+      "name": "Kumbang Bintik Bara",
+      "art": "gimmy/asset-update-v175/bug-31.webp"
+    },
+    {
+      "name": "Laba-laba Kayu",
+      "art": "gimmy/asset-update-v175/bug-32.webp"
+    },
+    {
+      "name": "Laba-laba Pasir",
+      "art": "gimmy/asset-update-v175/bug-33.webp"
+    },
+    {
+      "name": "Tawon Jingga",
+      "art": "gimmy/asset-update-v175/bug-34.webp"
+    },
+    {
+      "name": "Lalat Mata Merah",
+      "art": "gimmy/asset-update-v175/bug-35.webp"
+    },
+    {
+      "name": "Semut Cokelat",
+      "art": "gimmy/asset-update-v175/bug-36.webp"
+    },
+    {
+      "name": "Kelabang Bara",
+      "art": "gimmy/asset-update-v175/bug-37.webp"
+    },
+    {
+      "name": "Biji Duri",
+      "art": "gimmy/asset-update-v175/bug-38.webp"
+    },
+    {
+      "name": "Jeli Madu",
+      "art": "gimmy/asset-update-v175/bug-39.webp"
+    },
+    {
+      "name": "Tunas Pelahap",
+      "art": "gimmy/asset-update-v175/bug-40.webp"
+    },
+    {
+      "name": "Kumbang Cokelat",
+      "art": "gimmy/asset-update-v175/bug-41.webp"
+    },
+    {
+      "name": "Lebah Ceria",
+      "art": "gimmy/asset-update-v175/bug-42.webp"
+    },
+    {
+      "name": "Kutu Kayu Gading",
+      "art": "gimmy/asset-update-v175/bug-43.webp"
+    },
+    {
+      "name": "Belalang Daun",
+      "art": "gimmy/asset-update-v175/bug-44.webp"
+    },
+    {
+      "name": "Lalat Peri",
+      "art": "gimmy/asset-update-v175/bug-45.webp"
+    },
+    {
+      "name": "Lalat Madu",
+      "art": "gimmy/asset-update-v175/bug-46.webp"
+    },
+    {
+      "name": "Bunga Pelahap Merah",
+      "art": "gimmy/asset-update-v175/bug-47.webp"
+    },
+    {
+      "name": "Tawon Raja",
+      "art": "gimmy/asset-update-v175/bug-48.webp"
+    },
+    {
+      "name": "Bunga Pelahap Jingga",
+      "art": "gimmy/asset-update-v175/bug-49.webp"
+    },
+    {
+      "name": "Janda Hitam",
+      "art": "gimmy/asset-update-v175/bug-50.webp"
+    },
+    {
+      "name": "Kalajengking Amber",
+      "art": "gimmy/asset-update-v175/bug-51.webp"
+    },
+    {
+      "name": "Semut Terbang",
+      "art": "gimmy/asset-update-v175/bug-52.webp"
+    },
+    {
+      "name": "Kendi Daun",
+      "art": "gimmy/asset-update-v175/bug-53.webp"
+    },
+    {
+      "name": "Kuncup Duri",
+      "art": "gimmy/asset-update-v175/bug-54.webp"
+    },
+    {
+      "name": "Ulat Tunas",
+      "art": "gimmy/asset-update-v175/bug-55.webp"
+    }
+  ]
+}
