@@ -159,3 +159,9 @@ dialog.bug-upgrade-popup.kxp-popup { width: min(940px, 98vw); max-width: 98vw; p
 .kxp-right > small { font-size: 14px; }
 .kxp-right button.primary { min-height: 52px; font-size: 20px; }
 @media(max-height:440px) { .kxp-right p {font-size:13px} .kxp-right button.primary {min-height:40px;font-size:16px} }
+
+button.kx-soon { cursor: pointer; padding: 0; }
+.kx-soon img {position:absolute;inset:8% 10% 25%;width:80%;height:67%;object-fit:contain;filter:grayscale(1) brightness(.45);}
+.soon-popup { width: min(340px, 92vw); text-align: center; color: #fff; padding: 20px; }
+.soon-popup img { width: 150px; height: 150px; object-fit: contain; filter: grayscale(1) brightness(.75); }
+.soon-popup img[hidden] {display:none;}

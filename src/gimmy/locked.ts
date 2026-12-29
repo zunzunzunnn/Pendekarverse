@@ -1,8 +1,36 @@
-export const BUG_GROUPS=["Penjaga Malam","Rawa Berkabut","Puncak Kanopi","Goa Kristal","Taman Mimpi"];
-export const BED_GROUPS=["Sarang Hutan","Pondok Desa","Negeri Awan"];
-export const SKIN_GROUPS=["Nusantara","Penjelajah","Musim & Cuaca","Fantasi","Legenda"];
-const TINTS=["#1f8a70","#7a4fc4","#c4622d","#2b6fb8","#b03a6b"];
-export function lockedGroups(count:number,groups:string[]){
- const size=Math.ceil(Math.max(0,count)/groups.length);
- return groups.map((name,g)=>{const n=Math.max(0,Math.min(size,count-g*size));return n?`<section class="kx-group" style="background:${TINTS[g%TINTS.length]}"><h3>${name} · 0/${n}</h3><div class="kx-grid">${Array.from({length:n},(_,i)=>`<span class="kx-card kx-soon" aria-label="${name} ${i+1}, terkunci"><i>🔒</i><b>???</b></span>`).join("")}</div></section>`:"";}).join("");
+// Coming soon: cards are previews, not playable data.
+export const BUG_GROUPS = ["Penjaga Malam", "Rawa Berkabut", "Puncak Kanopi", "Goa Kristal", "Taman Mimpi"];
+export const BED_GROUPS = ["Sarang Hutan", "Pondok Desa", "Negeri Awan"];
+export const SKIN_GROUPS = ["Nusantara", "Penjelajah", "Musim & Cuaca", "Fantasi", "Legenda"];
+const TINTS = ["#1f8a70", "#7a4fc4", "#c4622d", "#2b6fb8", "#b03a6b"];
+const FIRST = ["Lumi", "Zarok", "Nimbu", "Vexa", "Orin", "Kirana", "Braska", "Selu", "Mora", "Tavi"];
+const LAST = ["sayap", "tanduk", "bara", "embun", "kabut", "rimba", "kristal", "senja", "petir", "bulan"];
+const fantasy = (n: number) => `${FIRST[n % 10]} ${LAST[(n + Math.floor(n / 10) * 3) % 10]}`;
+export function lockedGroups(count: number, groups: string[], art: string[] = [], bugs = false) {
+  const size = Math.ceil(Math.max(0, count) / groups.length);
+  return groups.map((name, g) => {
+    const n = Math.max(0, Math.min(size, count - g * size));
+    const cards = Array.from({ length: n }, (_, i) => {
+      const index=g*size+i;
+      const label=bugs?fantasy(index):name+" "+(i+1);
+      const src=art.length?art[index%art.length]:"";
+      return `<button type="button" class="kx-card kx-soon" data-group="${name}" data-name="${label}" aria-label="${label}, terkunci">${src?`<img src="${src}" alt="" loading="lazy" decoding="async"/>`:""}<i>🔒</i><b>???</b></button>`;
+    }).join("");
+    return n ? `<section class="kx-group" style="background:${TINTS[g % TINTS.length]}"><h3>${name} · 0/${n}</h3><div class="kx-grid">${cards}</div></section>` : "";
+  }).join("");
 }
+addEventListener("click", (event) => {
+  const card = event.target instanceof Element ? event.target.closest<HTMLElement>(".kx-soon") : null;
+  if (!card) return;
+  const popup = document.createElement("dialog");
+  popup.className = "soon-popup";
+  popup.innerHTML = `<img alt="" hidden><h2></h2><p></p><button class="primary">Tutup</button>`;
+  const source=card.querySelector("img"),img=popup.querySelector("img")!;
+  if(source){img.src=source.src;img.hidden=false;}
+  popup.querySelector("h2")!.textContent = `🔒 ${card.dataset.name}`;
+  popup.querySelector("p")!.textContent = `Kelompok ${card.dataset.group} · Segera hadir`;
+  popup.querySelector("button")!.onclick = () => popup.close();
+  popup.addEventListener("close", () => popup.remove(), { once: true });
+  document.body.appendChild(popup);
+  popup.showModal();
+});
