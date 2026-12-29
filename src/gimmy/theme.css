@@ -135,3 +135,27 @@ dialog.kxp-popup.kxp-epic { border-color: #e0b0ff !important; }
 .kx-card.picked { outline:3px solid #fff; }
 body[data-quality=low] .evo::before { animation:none!important; }
 body[data-quality=low] dialog::backdrop { backdrop-filter:none!important; }
+
+/* Shop: kotak per kelompok */
+.kx-shop { display: flex; flex-direction: column; gap: 30px; margin: 20px 0; }
+.kx-box { border: 3px solid #101a33; border-radius: 22px; padding: 14px; background: linear-gradient(#3b3aa8, #262473); }
+.kx-box h3 { margin: -4px 0 14px; padding: 7px; text-align: center; font-size: 22px; color: #fff; border-radius: 99px; border: 3px solid #101a33; background: #27b7ee; -webkit-text-stroke: 4px #101a33; paint-order: stroke fill; }
+.kx-pink-box h3 { background: #e34fd0; } .kx-gold-box h3 { background: #f0a526; } .kx-green-box h3 { background: #4bbd4f; }
+.kx-box p { text-align: center; color: #dfe4ff; font-size: 13px; margin: -6px 0 10px; }
+.kx-offers, .kx-box .shop-items { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 14px !important; }
+.kx-offer, .kx-box .shop-item { display: flex !important; flex-direction: column; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; text-align: center; padding: 10px 6px; border: 3px solid #101a33 !important; border-radius: 16px !important; color: #fff; background: linear-gradient(#a9dcff, #5a82ee) !important; }
+.kx-offer > b, .kx-box .shop-item b { font: 700 16px Fredoka, sans-serif; -webkit-text-stroke: 3px #101a33; paint-order: stroke fill; }
+.kx-offer > span { font-size: 52px; line-height: 1.2; } .kx-offer > em { font: 800 14px Nunito, sans-serif; text-shadow: 0 1px 3px #000; }
+.kx-offer button, .kx-box .shop-item button { width: 100%; min-height: 40px; border-radius: 12px; border: 2px solid #101a33; background: #3455c9; color: #fff; font: 700 15px Fredoka, sans-serif; }
+.kx-grid { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; }
+@media (max-width: 640px) { .kx-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; } }
+dialog.bug-upgrade-popup.kxp-popup { width: min(940px, 98vw); max-width: 98vw; padding: 18px; }
+.kxp { gap: 20px; }
+.kxp-right h2 { font-size: clamp(22px, 4vw, 32px); }
+.kxp-right p { font-size: 16px; }
+.kxp-tag { font-size: 15px; }
+.kxp-stats small { font-size: 13px; } .kxp-stats b { font-size: 24px; } .kxp-stats em { font-size: 15px; }
+.kxp-road li { font-size: 14px; }
+.kxp-right > small { font-size: 14px; }
+.kxp-right button.primary { min-height: 52px; font-size: 20px; }
+@media(max-height:440px) { .kxp-right p {font-size:13px} .kxp-right button.primary {min-height:40px;font-size:16px} }

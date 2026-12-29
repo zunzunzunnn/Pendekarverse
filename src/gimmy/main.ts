@@ -1,5 +1,6 @@
 import "./style.css";
 import "./theme.css";
+import { dailyHtml, bindDaily, extraTickets, useExtraTicket } from "./daily";
 import { lockedGroups, BUG_GROUPS, BED_GROUPS, SKIN_GROUPS } from "./locked";
 import { dropCard, countUp } from "./drop";
 import { celebrate } from "./celebrate";
@@ -367,11 +368,12 @@ function ownedAids(){return progress.powerUps ??= {nectar:0,fan:0,shield:0};}
 const walletKeys:Currency[]=["coin","gem","hammer"];
 function walletAmounts():Record<Currency,number>{return {coin:progress.coins??0,gem:progress.gems??0,hammer:progress.hammers??0};}
 let displayedWallet=walletAmounts();
-function nightTickets(){const d=new Date(),day=[d.getFullYear(),d.getMonth()+1,d.getDate()].join("-");try{const raw=JSON.parse(localStorage.getItem("gimiy-night-tickets")||"null");return raw?.day===day?Math.max(0,Math.min(5,Number(raw.left)||0)):5;}catch{return 5;}}
-function spendNightTicket(){const left=nightTickets();if(!left)return false;const d=new Date(),day=[d.getFullYear(),d.getMonth()+1,d.getDate()].join("-");try{localStorage.setItem("gimiy-night-tickets",JSON.stringify({day,left:left-1}));}catch{return false;}return true;}
-function walletMarkup(inDialog=false){const values=walletAmounts();return walletKeys.map(k=>`<span class="wallet-token" data-wallet-target="${k}"${inDialog?' data-dialog-wallet=""':""}>${uiIcon(k)}<strong ${inDialog?`data-wallet-value="${k}"`:`id="${k}-balance"`}>${values[k].toLocaleString("en-US")}</strong>${k==="hammer"?"":`<button type="button" class="wallet-plus" data-wallet-shop="${k==="coin"?"coins":"gems"}" aria-label="Get more ${k}">+</button>`}</span>`).join("")+`<span class="wallet-token" title="Night Adventure tickets">🎟️ <strong data-night-tickets>${nightTickets()}/5</strong></span>`;}
+function freeNightTickets(){const d=new Date(),day=[d.getFullYear(),d.getMonth()+1,d.getDate()].join("-");try{const raw=JSON.parse(localStorage.getItem("gimiy-night-tickets")||"null");return raw?.day===day?Math.max(0,Math.min(5,Number(raw.left)||0)):5;}catch{return 5;}}
+function nightTickets(){return freeNightTickets()+extraTickets();}
+function spendNightTicket(){const left=freeNightTickets();if(!left)return useExtraTicket();const d=new Date(),day=[d.getFullYear(),d.getMonth()+1,d.getDate()].join("-");try{localStorage.setItem("gimiy-night-tickets",JSON.stringify({day,left:left-1}));}catch{return false;}return true;}
+function walletMarkup(inDialog=false){const values=walletAmounts();return walletKeys.map(k=>`<span class="wallet-token" data-wallet-target="${k}"${inDialog?' data-dialog-wallet=""':""}>${uiIcon(k)}<strong ${inDialog?`data-wallet-value="${k}"`:`id="${k}-balance"`}>${values[k].toLocaleString("en-US")}</strong>${k==="hammer"?"":`<button type="button" class="wallet-plus" data-wallet-shop="${k==="coin"?"coins":"gems"}" aria-label="Get more ${k}">+</button>`}</span>`).join("")+`<span class="wallet-token" title="Night Adventure tickets">🎟️ <strong data-night-tickets>${nightTickets()}</strong></span>`;}
 function refreshWallet(animate=true){
- document.querySelectorAll("[data-night-tickets]").forEach(el=>el.textContent=nightTickets()+"/5");
+ document.querySelectorAll("[data-night-tickets]").forEach(el=>el.textContent=String(nightTickets()));
  updateProfileSummary();const next=walletAmounts(),previous=displayedWallet;displayedWallet=next;
  for(const key of walletKeys){
   $(`#${key}-balance`).textContent=next[key].toLocaleString("en-US");
@@ -391,12 +393,13 @@ function openShop(tab:ShopTab="items"){
   sec.chests=chestOffers.slice(0,3).map((c,i)=>`<div class="shop-item chest-shop-item"><span class="shop-icon chest-icon"><img loading="lazy" decoding="async" src="${uiSrc(c.art)}" alt="${c.name}"/></span><div><b>${c.name}</b><small>Guaranteed: ${c.coins} Coin + ${c.stock} of each power-up · ${c.bugs.map(b=>b.count+" "+b.name).join(" + ")}</small></div><button data-chest="${i}" ${(progress.gems??0)<c.price?"disabled":""}>${uiIcon("gem")} ${c.price} · OPEN</button></div>`).join("");
   sec.coins=coinOffers.map((c,i)=>`<div class="shop-item currency-pack"><span class="shop-icon pack-art"><img src="${uiSrc(`coins-${c.coins}`)}" alt="" loading="lazy" decoding="async"/></span><div><b>${c.coins} Coins</b><small>Fixed exchange</small></div><button data-exchange="${i}" ${(progress.gems??0)<c.gems?"disabled":""}>💎 ${c.gems}</button></div>`).join("");
   sec.gems='<p class="store-note">Prototype price display only. No payments or real-money purchases enabled. Earn gems through achievements.</p>'+gemPacks.map((c,i)=>`<div class="shop-item currency-pack"><span class="shop-icon pack-art"><img src="${uiSrc(`gems-${i+1}`)}" alt="" loading="lazy" decoding="async"/></span><div><b>${c.gems} Gems</b><small>Concept pack · not for sale</small></div><button disabled>${c.price}</button></div>`).join("");
-  const body=([["items","ITEM"],["chests","CHEST"],["coins","KOIN"],["gems","GEM"]] as const).map(([k,label])=>`<h3 class="shop-head" data-section="${k}">${label}</h3><div class="shop-items shop-three">${sec[k]}</div>`).join("");
+  const body=dailyHtml()+([["chests","Chest","pink"],["coins","Koin","gold"],["gems","Gem","blue"],["items","Item","green"]] as const).map(([k,label,tone])=>`<section class="kx-box kx-${tone}-box" data-section="${k}"><h3>${label}</h3><div class="shop-items">${sec[k]}</div></section>`).join("");
   dialog("GIMIY STORE", `<div class="shop-wallet">🪙 <strong>${progress.coins??0}</strong>　💎 <strong>${progress.gems??0}</strong></div><div class="kx-shop">${body}</div><button id="shop-back" class="secondary">MAIN MENU</button>`);
   if(previous)modal.querySelector(".kx-shop")!.scrollTop=previous;else if(tab!=="items")modal.querySelector(`[data-section="${tab}"]`)?.scrollIntoView({block:"nearest"});
   modal.querySelectorAll<HTMLButtonElement>("[data-buy-aid]").forEach(b=>b.onclick=()=>{const kind=b.dataset.buyAid as Aid;const price=aidPrices[kind];if((progress.coins??0)<price)return;progress.coins=(progress.coins??0)-price;ownedAids()[kind]++;save();refreshWallet();openShop(tab);rewardPopup("POWER-UP ACQUIRED",aids[kind].icon,`${aids[kind].label} +1 · Owned: <b class="owned-count">${ownedAids()[kind]}</b>`);animateOwned(document.querySelector(`[data-owned-aid="${kind}"]`),ownedAids()[kind]-1,ownedAids()[kind]);animateOwned(document.querySelector(".reward-celebration[open] .owned-count"),ownedAids()[kind]-1,ownedAids()[kind]);});
   modal.querySelectorAll<HTMLButtonElement>("[data-exchange]").forEach(b=>b.onclick=()=>{const c=coinOffers[Number(b.dataset.exchange)];if(!c||!spendGems(c.gems))return;progress.coins=(progress.coins??0)+c.coins;save();refreshWallet();openShop(tab);});
   modal.querySelectorAll<HTMLButtonElement>("[data-chest]").forEach(b=>b.onclick=()=>{const i=Number(b.dataset.chest),c=chestOffers[i];if(!c||!spendGems(c.price))return;grantChest(i);save();refreshWallet(false);revealChest(i,()=>openShop("chests"));});
+  bindDaily(modal,{pay:(cur,price)=>{if(cur==="gem")return spendGems(price);if((progress.coins??0)<price)return false;progress.coins=(progress.coins??0)-price;return true;},give:(kind,amount)=>{if(kind==="coin")progress.coins=(progress.coins??0)+amount;else ownedAids()[kind]+=amount;save();setTimeout(()=>rewardPopup("DIDAPAT!",kind==="coin"?"🪙":aids[kind].icon,`+${amount} ${kind==="coin"?"koin":aids[kind].label}`),0);}},()=>{save();refreshWallet();openShop(tab);});
   $("#shop-back").onclick=()=>modal.close();
 }
 let nextLightning = Infinity;
@@ -593,12 +596,12 @@ function closeNightRun(){stopNight?.();stopNight=undefined;modal.classList.remov
 function openNightLevels(world=Math.floor(((progress.nightUnlocked??1)-1)/20)){
  if(state!=="home")return;closeNightRun();modal.classList.remove("collection-dialog");
  const unlocked=progress.nightUnlocked??1,claims=progress.nightClaims??=[];
- dialog("NIGHT ADVENTURE",`<p>🎟️ ${nightTickets()}/5 tickets · Refill at midnight</p><p>Tarik Gimiy seperti ketapel, lepaskan untuk melompat. Peluk batang vertikal, hindari owl dan kelelawar, lalu pulang ke sarang di ujung track. 🔨 ${progress.hammers??0} Hammer</p><div class="store-tabs night-worlds">${NIGHT_WORLDS.map((w,i)=>`<button data-night-world="${i}" class="${world===i?"selected":""}">${w}</button>`).join("")}</div><div class="night-level-grid">${Array.from({length:20},(_,i)=>world*20+i+1).map(n=>`<button data-night-level="${n}" ${n>unlocked?'disabled class="item-locked"':""}><b>${n}</b><small>${n>unlocked?"":(claims.includes("finish-"+n)?1:0)+(claims.includes("hammer-"+n)?1:0)+"/2 🔨"}</small></button>`).join("")}</div><p>1 Hammer saat finish pertama, +1 Hammer jika dikumpulkan di lintasan. Hadiah tiap level hanya sekali.</p><button id="night-home" class="secondary">MAIN MENU</button>`);
+ dialog("NIGHT ADVENTURE",`<p>🎟️ ${nightTickets()} tickets · Refill at midnight</p><p>Tarik Gimiy seperti ketapel, lepaskan untuk melompat. Peluk batang vertikal, hindari owl dan kelelawar, lalu pulang ke sarang di ujung track. 🔨 ${progress.hammers??0} Hammer</p><div class="store-tabs night-worlds">${NIGHT_WORLDS.map((w,i)=>`<button data-night-world="${i}" class="${world===i?"selected":""}">${w}</button>`).join("")}</div><div class="night-level-grid">${Array.from({length:20},(_,i)=>world*20+i+1).map(n=>`<button data-night-level="${n}" ${n>unlocked?'disabled class="item-locked"':""}><b>${n}</b><small>${n>unlocked?"":(claims.includes("finish-"+n)?1:0)+(claims.includes("hammer-"+n)?1:0)+"/2 🔨"}</small></button>`).join("")}</div><p>1 Hammer saat finish pertama, +1 Hammer jika dikumpulkan di lintasan. Hadiah tiap level hanya sekali.</p><button id="night-home" class="secondary">MAIN MENU</button>`);
  modal.querySelectorAll<HTMLButtonElement>("[data-night-world]").forEach(b=>b.onclick=()=>openNightLevels(Number(b.dataset.nightWorld)));
  modal.querySelectorAll<HTMLButtonElement>("[data-night-level]").forEach(b=>b.onclick=()=>nightLevelPreview(Number(b.dataset.nightLevel)));
  $("#night-home").onclick=()=>modal.close();
 }
-function nightLevelPreview(level:number){if(state!=="home"||level>(progress.nightUnlocked??1))return;const claims=progress.nightClaims??[];dialog("NIGHT ADVENTURE · LEVEL "+level,`<div class="night-ticket-preview"><h3>LEVEL ${level}</h3><p>Reach the nest and collect the rare Hammer.</p><p>🔨 Rewards: ${Number(claims.includes("finish-"+level))+Number(claims.includes("hammer-"+level))}/2 collected</p><p>🎟️ ${nightTickets()}/5 tickets available</p><button class="primary" id="night-ticket-play" ${nightTickets()===0?"disabled":""}>🎟️ −1 · PLAY</button><button class="secondary" id="night-ticket-back">BACK TO LEVELS</button></div>`);$("#night-ticket-play").onclick=()=>startNight(level);$("#night-ticket-back").onclick=()=>openNightLevels(Math.floor((level-1)/20));}
+function nightLevelPreview(level:number){if(state!=="home"||level>(progress.nightUnlocked??1))return;const claims=progress.nightClaims??[];dialog("NIGHT ADVENTURE · LEVEL "+level,`<div class="night-ticket-preview"><h3>LEVEL ${level}</h3><p>Reach the nest and collect the rare Hammer.</p><p>🔨 Rewards: ${Number(claims.includes("finish-"+level))+Number(claims.includes("hammer-"+level))}/2 collected</p><p>🎟️ ${nightTickets()} tickets available</p><button class="primary" id="night-ticket-play" ${nightTickets()===0?"disabled":""}>🎟️ −1 · PLAY</button><button class="secondary" id="night-ticket-back">BACK TO LEVELS</button></div>`);$("#night-ticket-play").onclick=()=>startNight(level);$("#night-ticket-back").onclick=()=>openNightLevels(Math.floor((level-1)/20));}
 function startNight(level:number){
  if(state!=="home"||level<1||level>(progress.nightUnlocked??1)||level>NIGHT_LEVELS)return;
  if(!spendNightTicket()){toast("No tickets left. Refill at midnight.");openNightLevels(Math.floor((level-1)/20));return;}refreshWallet(false);
@@ -716,7 +719,7 @@ function showBugPopup(i:number){
   function animatePreview(now:number){
     if(!popup.open)return;
     const art=popup.querySelector<HTMLImageElement>(".bug-popup-art"),frames=animatedBugs.get(key),anim=bugAnimations[key];
-    if(art&&frames?.length&&anim){const frame=frames[Math.floor((progress.reduced?0:(now-previewStart)/1000)*anim.fps)%(key==="mosquito"?3:frames.length)];if(art.src!==frame.src)art.src=frame.src;}
+    if(art&&frames?.length&&anim){const frame=frames[Math.floor((progress.reduced?0:(now-previewStart)/1000)*Math.min(anim.fps,8))%(key==="mosquito"?3:frames.length)];if(art.src!==frame.src)art.src=frame.src;}
     previewRaf=requestAnimationFrame(animatePreview);
   }
   if(bugAnimations[key])previewRaf=requestAnimationFrame(animatePreview);
@@ -1371,7 +1374,7 @@ $("#inventory-open").onclick=()=>openInventory();
 $("#night-open").onclick=()=>openNightLevels();
 $("#mission-open").onclick=()=>openMissionPanel();
 $("#mission-open").onkeydown=e=>{if(e.key==="Enter"||e.key===" ")openMissionPanel();};
-setInterval(()=>{const clock=document.querySelector("#mission-clock");if(clock)clock.textContent=missionClock();document.querySelectorAll("[data-night-tickets]").forEach(el=>el.textContent=nightTickets()+"/5");checkMissionNotices();},1000);
+setInterval(()=>{const clock=document.querySelector("#mission-clock");if(clock)clock.textContent=missionClock();document.querySelectorAll("[data-night-tickets]").forEach(el=>el.textContent=String(nightTickets()));checkMissionNotices();},1000);
 $("#achievement-open").onclick=()=>openAchievements();
 document.querySelectorAll<HTMLButtonElement>("[data-use-aid]").forEach(button=>{button.onclick=()=>activateAid(button.dataset.useAid as Aid);});
 renderAidSlot();
