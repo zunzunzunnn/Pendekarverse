@@ -1,6 +1,6 @@
 // Kartu hadiah chest dan angka yang bergerak.
 export function dropCard(art: string, label: string, rarity: string) {
-  return `<span class="kx-card kx-${rarity}"><span class="kx-icon">${art}</span><b>${label}</b></span>`;
+  return `<span class="kx-card kx-${rarity}"><span class="kx-icon">${art}<span class="asset-count">${label.replace(/^×/,"x")}</span></span></span>`;
 }
 export function countUp(root: Element, from: number, to: number, target: number | null, calm: boolean) {
   const meter = root.querySelector(".kx-meter")!, fill = meter.querySelector("i")!, text = meter.querySelector("b")!;

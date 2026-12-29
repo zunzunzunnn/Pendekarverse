@@ -223,3 +223,24 @@ ol.road { display: flex; flex-direction: column; gap: 0; list-style: none; margi
  #dialog:has(.kx-shop) .kx-offers,#dialog:has(.kx-shop) .shop-items{grid-template-columns:repeat(2,minmax(0,1fr))!important;}
  #dialog:has(.kx-shop) .kx-offer,#dialog:has(.kx-shop) .shop-item{min-height:190px;}
 }
+
+/* V17.3: larger detail sprites and asset quantity overlays. */
+.kxp {grid-template-columns:45% minmax(0,1fr);}
+.kxp-left {min-width:0;padding:10px 8px;}
+.kxp-stage {position:relative;animation:none;}
+.kxp-stage .evo {display:grid;place-items:center;width:100%;height:clamp(150px,47dvh,370px);}
+.kxp-stage .evo img.bug-popup-art {display:block;width:100%;height:100%;max-height:none;object-fit:contain;animation:none;}
+.kxp-stage .evo img.bug-popup-art[hidden]{display:none;}
+.soon-placeholder{font:900 80px Arial,sans-serif;color:#b9d3f4;}
+.asset-count,.run-loot strong.asset-count {position:absolute;right:3px;bottom:3px;z-index:7;color:#fff;font:900 clamp(13px,1.6vw,22px)/1.15 Arial,Helvetica,sans-serif;letter-spacing:-.4px;-webkit-text-stroke:2.5px #000;paint-order:stroke fill;text-shadow:2px 3px 0 #000,3px 3px 0 #000;pointer-events:none;white-space:nowrap;}
+.kxp-stage .asset-count {font-size:clamp(18px,2.5vw,30px);right:7px;bottom:7px;}
+.kx-soon>.asset-count{right:5px;bottom:23%;}
+.kx-icon .asset-count{right:-3px;bottom:-5px;}
+.loot-art{position:relative;display:grid;place-items:center;width:100%;height:65px;}
+.loot-art>.asset-count{right:0;bottom:0;}
+.run-loot small{padding-bottom:0;}
+.bug-lock {position:absolute;z-index:6;top:45%;left:50%;width:clamp(25px,4vw,52px);height:clamp(25px,4vw,52px);transform:translate(-50%,-50%);pointer-events:none;}
+.bug-lock img,.collection-dialog:has([data-bug-index]) .kx-soon .bug-lock img,.kx-soon .bug-lock img{position:static;inset:auto;width:100%;height:100%;object-fit:contain;filter:drop-shadow(2px 3px 0 #000);display:block;}
+.kxp-stage>.bug-lock{width:64px;height:64px;}
+.soon-detail .kxp-stage:has(.bug-lock) .bug-popup-art{filter:grayscale(1) brightness(.65);}
+@media(max-width:480px) and (orientation:portrait){.kxp{grid-template-columns:1fr;}.kxp-stage .evo{height:clamp(140px,32dvh,270px);}}

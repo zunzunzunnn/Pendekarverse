@@ -1,4 +1,6 @@
 import { album, NEED } from "./album";
+import { bugMastery } from "./mastery";
+const lockSrc=import.meta.env.BASE_URL+"gimmy/custom-ui/lock.png";
 // Coming soon: cards are previews, not playable data.
 export const BUG_GROUPS = ["Penjaga Malam", "Rawa Berkabut", "Puncak Kanopi", "Goa Kristal", "Taman Mimpi"];
 export const BED_GROUPS = ["Sarang Hutan", "Pondok Desa", "Negeri Awan"];
@@ -17,25 +19,35 @@ export function lockedGroups(count: number, groups: string[], art: string[] = []
       const label=bugs?fantasy(index):name+" "+(i+1);
       const src=art.length?(art[index]??""):"";
       const copies=owned[index]??0,unlocked=bugs&&copies>=NEED;
-      return `<button type="button" class="kx-card kx-soon ${unlocked?"kx-open":""}" data-album="${bugs?"1":"0"}" data-group="${name}" data-name="${label}" data-copies="${copies}" aria-label="${label}, ${unlocked?"terkumpul":"terkunci"}">${src?`<img src="${src}" alt="" loading="lazy" decoding="async"/>`:unlocked?"<span class=\"album-symbol\">✦</span>":""}<i>🔒</i><b>${unlocked?label:copies?`${copies}/${NEED}`:"???"}</b></button>`;
+      return `<button type="button" class="kx-card kx-soon ${unlocked?"kx-open":""}" data-album="${bugs?"1":"0"}" data-group="${name}" data-name="${label}" data-copies="${copies}" aria-label="${label}, ${unlocked?"terkumpul":"terkunci"}">${src?`<img class="soon-art" src="${src}" alt="" loading="lazy" decoding="async"/>`:unlocked?"<span class=\"album-symbol\">✦</span>":""}${unlocked?"":`<span class="bug-lock" aria-hidden="true"><img src="${lockSrc}" alt=""/></span>`}${bugs&&copies?`<span class="asset-count">x${copies}</span>`:""}<b>${unlocked?label:copies?`${copies}/${NEED}`:"???"}</b></button>`;
     }).join("");
     return n ? `<section class="kx-group" style="background:${TINTS[g % TINTS.length]}"><h3>${name} · ${bugs?Array.from({length:n},(_,i)=>owned[g*size+i]??0).filter(v=>v>=NEED).length:0}/${n}</h3><div class="kx-grid">${cards}</div></section>` : "";
   }).join("");
 }
 addEventListener("click", (event) => {
-  const card = event.target instanceof Element ? event.target.closest<HTMLElement>(".kx-soon") : null;
-  if (!card) return;
-  const popup = document.createElement("dialog");
-  popup.className = "soon-popup";
-  popup.innerHTML = `<img alt="" hidden><h2></h2><p></p><button class="primary">Tutup</button>`;
-  const source=card.querySelector("img"),img=popup.querySelector("img")!;
+ const card=event.target instanceof Element?event.target.closest<HTMLElement>(".kx-soon"):null;
+ if(!card)return;
+ const popup=document.createElement("dialog");
+ const isBug=card.dataset.album==="1",unlocked=card.classList.contains("kx-open");
+ const copies=Math.max(0,Number(card.dataset.copies)||0);
+ const source=card.querySelector<HTMLImageElement>(".soon-art");
+ if(isBug){
+  const current=bugMastery(0,1),next=bugMastery(10,2);
+  popup.className="bug-upgrade-popup kxp-popup kxp-rare soon-detail";
+  const stat=(name:string,value:string,bonus:string)=>`<div><small>${name}</small><b>${value}</b><em>${bonus}</em></div>`;
+  popup.innerHTML=`<button class="close round-button" aria-label="Tutup">×</button><div class="kxp"><div class="kxp-left"><div class="kxp-stage"><span class="evo">${source?'<img class="bug-popup-art" alt="">':'<span class="soon-placeholder">?</span>'}<span class="asset-count">x${copies}</span></span>${unlocked?"":`<span class="bug-lock"><img src="${lockSrc}" alt="Terkunci"></span>`}</div><strong>LEVEL 1</strong><span class="kx-meter"><i style="width:${Math.min(100,copies/NEED*100)}%"></i><b>${copies}/${NEED} KARTU</b></span></div><div class="kxp-right"><h2></h2><span class="kxp-tag">COMING SOON · PREVIEW</span><p class="soon-description"></p><div class="kxp-stats">${stat("KOIN",`+${current.coinPercent}%`,`Lv.2 +${next.coinPercent}%`)}${stat("SKOR",`+${current.scorePercent}%`,`Lv.2 +${next.scorePercent}%`)}${stat("SLEEP",`+${current.sleep.toFixed(1)}`,`Lv.2 +${next.sleep.toFixed(1)}`)}</div><ol class="kxp-road"><li class="done"><span>Sekarang</span><b>1</b></li><li><span>Upgrade</span><b>2</b></li><li><span>Evolusi</span><b>4</b></li><li><span>Evolusi</span><b>7</b></li></ol><button class="primary" disabled>COMING SOON</button><small>Preview mengikuti rumus mastery bug aktif. Belum memberi bonus gameplay atau dapat di-upgrade.</small></div></div>`;
+  if(source)popup.querySelector<HTMLImageElement>(".bug-popup-art")!.src=source.src;
+  popup.querySelector("h2")!.textContent=card.dataset.name??"Serangga baru";
+  popup.querySelector(".soon-description")!.textContent=`Kelompok ${card.dataset.group} · ${unlocked?"Kartu terkumpul":copies+"/"+NEED+" kartu terkumpul"}. Menunggu rilis gameplay.`;
+ }else{
+  popup.className="soon-popup";
+  popup.innerHTML=`<img alt="" hidden><h2></h2><p></p><button class="primary">Tutup</button>`;
+  const img=popup.querySelector("img")!;
   if(source){img.src=source.src;img.hidden=false;}
-  const unlocked=card.classList.contains("kx-open");
-  if(unlocked)popup.classList.add("open");
-  popup.querySelector("h2")!.textContent = (unlocked?"":"🔒 ")+card.dataset.name;
-  popup.querySelector("p")!.textContent = `Kelompok ${card.dataset.group} · ${card.dataset.album==="1"?(unlocked?"Sudah terkumpul":`${card.dataset.copies}/${NEED} · Menangkan ronde untuk mendapat kartu`):"Segera hadir"}`;
-  popup.querySelector("button")!.onclick = () => popup.close();
-  popup.addEventListener("close", () => popup.remove(), { once: true });
-  document.body.appendChild(popup);
-  popup.showModal();
+  popup.querySelector("h2")!.textContent=card.dataset.name??"Coming soon";
+  popup.querySelector("p")!.textContent=`Kelompok ${card.dataset.group} · Segera hadir`;
+ }
+ popup.querySelector("button")!.onclick=()=>popup.close();
+ popup.addEventListener("close",()=>popup.remove(),{once:true});
+ document.body.appendChild(popup);popup.showModal();
 });
