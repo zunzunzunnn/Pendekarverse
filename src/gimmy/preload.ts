@@ -1,33 +1,9 @@
-import { MAPS, BUG_ART } from "./collections";
-import { gimmyAnimationPaths } from "./gimmy-animations";
-import art from "./art-assets.json";
-
 const base = import.meta.env.BASE_URL;
 const loaded = new Set<string>();
 const failed = new Set<string>();
 
 export function startupAssets() {
-  return [
-    ...art,
-    ...gimmyAnimationPaths,
-    ...[
-      "logo.webp",
-
-      ...[
-        "bugs",
-        "chain",
-        "forest-card",
-        "info",
-        "level",
-        "play",
-        "settings",
-      ].map((name) => `ui/${name}.webp`),
-      "fonts/Slackey-Regular.ttf",
-      "fonts/Sniglet-Regular.ttf",
-      ...MAPS.map((m) => `maps/${m.id}.webp`),
-      ...BUG_ART.map((b) => `bugs/${b}.webp`),
-    ].map((path) => "gimmy/" + path),
-  ];
+ return ["gimmy/logo.webp","gimmy/sprites2/sleep1-compact.webp?rev=2"];
 }
 
 export async function preloadAssets(

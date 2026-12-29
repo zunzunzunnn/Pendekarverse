@@ -26,7 +26,7 @@ export function loadGimmyAnim(name: GimmyAnim) {
     p = (async () => {
       const m = manifest[name];
       const small = compact[name];
-      for (const variant of ["full", "compact", "still", "embedded"] as const) {
+      for (const variant of ["compact", "full", "still", "embedded"] as const) {
         const suffix = variant === "full" ? "" : "-" + variant;
         const url = variant === "embedded" ? "data:image/webp;base64," + embeddedStill[name] : base + "gimmy/sprites2/" + name + suffix + ".webp?rev=2";
         try {
@@ -52,6 +52,7 @@ export function loadGimmyAnim(name: GimmyAnim) {
   }
   return p;
 }
+const drawn = new WeakMap<HTMLCanvasElement,{image:HTMLImageElement;frame:number}>();
 export function drawGimmyAnim(
   canvas: HTMLCanvasElement,
   name: GimmyAnim,
@@ -63,20 +64,23 @@ export function drawGimmyAnim(
   const frame = once
     ? Math.min(m.count - 1, Math.floor(time * m.fps))
     : Math.floor(time * m.fps) % m.count;
-  if (canvas.width !== m.width || canvas.height !== m.height) {
-    canvas.width = m.width;
-    canvas.height = m.height;
-  }
+  const variant = variants.get(image);
+  const source = variant === "compact" ? compact[name] : m;
+  const size = variant === "compact" ? source.width : m.width;
+  const height = variant === "compact" ? source.height : m.height;
+  const drawFrame = variant === "still" ? 0 : frame;
+  const prev = drawn.get(canvas);
+  if (prev?.image===image && prev.frame===drawFrame && canvas.width===size && canvas.height===height) return;
+  if(canvas.width!==size||canvas.height!==height){canvas.width=size;canvas.height=height;}
+  drawn.set(canvas,{image,frame:drawFrame});
   const ctx = canvas.getContext("2d")!;
   ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = "high";
+  ctx.imageSmoothingQuality = "low";
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  const variant = variants.get(image);
   if (variant === "still") {
-    ctx.drawImage(image, 0, 0, m.width, m.height);
+    ctx.drawImage(image, 0, 0, size, height);
     return;
   }
-  const source = variant === "compact" ? compact[name] : m;
   ctx.drawImage(
     image,
     (frame % source.cols) * source.width,
@@ -85,7 +89,7 @@ export function drawGimmyAnim(
     source.height,
     0,
     0,
-    m.width,
-    m.height,
+    size,
+    height,
   );
 }

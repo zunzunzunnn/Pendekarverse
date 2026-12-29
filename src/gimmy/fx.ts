@@ -17,7 +17,7 @@ export function hitFx(label: string, combo: number, fever: boolean, calm: boolea
     { transform: "translate(-50%,-220%) scale(1.2)", opacity: 0 },
   ], 850, label);
   if (calm) return;
-  const count = Math.min(8 + combo, 20);
+  const count = document.body.dataset.quality==="low" ? 4 : Math.min(6 + combo, 12);
   for (let i = 0; i < count; i++) {
     const a = (i / count) * Math.PI * 2, d = 40 + Math.random() * 50;
     const color = fever ? `hsl(${i * 40},90%,65%)` : i % 2 ? "#ffe08a" : "#9ff0c0";

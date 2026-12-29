@@ -1,5 +1,6 @@
 import "./style.css";
 import "./theme.css";
+import { lockedGroups, BUG_GROUPS, BED_GROUPS, SKIN_GROUPS } from "./locked";
 import { dropCard, countUp } from "./drop";
 import { celebrate } from "./celebrate";
 import { BED_GUARDS, shouldRepel, repelFx, recipe, banner } from "./powers";
@@ -341,7 +342,7 @@ function rewardPopup(title:string,art:string,detail:string,back?:()=>void){
 }
 function rarityOf(item:{key?:string}){const i=(bugKeys as readonly string[]).indexOf(item.key??"");return i<0?"gold":["common","rare","epic"][Math.min(2,Math.floor(i*3/bugKeys.length))]!;}
 function revealChest(index:number,back:()=>void){
- const c=chestOffers[index];const items:RevealItem[]=[{icon:uiIcon("coin"),name:"Coin",count:c.coins},...(Object.keys(aids) as Aid[]).map(k=>({icon:aids[k].icon,name:aids[k].label,count:c.stock,owned:ownedAids()[k]})),...c.bugs.map(b=>({...b,icon:`<img src="${bugPreviewSrc(b.key)}" alt=""/>`,owned:bugCount(b.key)}))];
+ const c=chestOffers[index];warmChest(c.art);const items:RevealItem[]=[{icon:uiIcon("coin"),name:"Coin",count:c.coins},...(Object.keys(aids) as Aid[]).map(k=>({icon:aids[k].icon,name:aids[k].label,count:c.stock,owned:ownedAids()[k]})),...c.bugs.map(b=>({...b,icon:`<img src="${bugPreviewSrc(b.key)}" alt=""/>`,owned:bugCount(b.key)}))];
  modal.classList.remove("collection-dialog");
  dialog(c.name,`<div class="chest-reveal custom-chest tier-${index}"><button id="chest-toggle" class="chest-art-stage" aria-label="Click to open"><span class="chest-aura"></span><img class="chest-closed-art" src="${uiSrc(c.art)}" alt="${c.name}"/><img class="chest-open-art" src="${uiSrc(c.art+"-open")}" alt="Opened ${c.name}"/></button><button class="primary" id="chest-next">CLICK TO OPEN</button><div id="chest-reward-content"></div></div>`);
  const reveal=$(".custom-chest"),stage=$<HTMLButtonElement>("#chest-toggle"),next=$<HTMLButtonElement>("#chest-next"),content=$("#chest-reward-content");
@@ -384,15 +385,15 @@ type ShopTab="items"|"chests"|"coins"|"gems";
 document.addEventListener("click",e=>{const button=(e.target as HTMLElement).closest<HTMLButtonElement>("[data-wallet-shop]");if(button&&state==="home"){e.preventDefault();openShop(button.dataset.walletShop as ShopTab);}});
 function openShop(tab:ShopTab="items"){
   if(state!=="home")return;
-  if(tab==="chests")chestOffers.slice(0,3).forEach(c=>warmChest(c.art));
-  const tabs=(["items","chests","coins","gems"] as ShopTab[]).map(t=>`<button data-store-tab="${t}" class="${tab===t?"selected":""}">${t.toUpperCase()}</button>`).join("");
-  let body="";
-  if(tab==="items")body=(Object.keys(aids) as Aid[]).map(kind=>`<div class="shop-item"><span class="shop-icon">${aids[kind].icon}</span><div><b>${aids[kind].label}</b><small>${aids[kind].description}</small><small>Owned: <b data-owned-aid="${kind}">${ownedAids()[kind]}</b></small></div><button data-buy-aid="${kind}" ${(progress.coins??0)<aidPrices[kind]?"disabled":""}>🪙 ${aidPrices[kind]}</button></div>`).join("");
-  if(tab==="chests")body=chestOffers.slice(0,3).map((c,i)=>`<div class="shop-item chest-shop-item"><span class="shop-icon chest-icon"><img src="${uiSrc(c.art)}" alt="${c.name}"/></span><div><b>${c.name}</b><small>Guaranteed: ${c.coins} Coin + ${c.stock} of each power-up · ${c.bugs.map(b=>b.count+" "+b.name).join(" + ")}</small></div><button data-chest="${i}" ${(progress.gems??0)<c.price?"disabled":""}>${uiIcon("gem")} ${c.price} · OPEN</button></div>`).join("");
-  if(tab==="coins")body=coinOffers.map((c,i)=>`<div class="shop-item currency-pack"><span class="shop-icon pack-art"><img src="${uiSrc(`coins-${c.coins}`)}" alt="" loading="lazy" decoding="async"/></span><div><b>${c.coins} Coins</b><small>Fixed exchange</small></div><button data-exchange="${i}" ${(progress.gems??0)<c.gems?"disabled":""}>💎 ${c.gems}</button></div>`).join("");
-  if(tab==="gems")body='<p class="store-note">Prototype price display only. No payments or real-money purchases enabled. Earn gems through achievements.</p>'+gemPacks.map((c,i)=>`<div class="shop-item currency-pack"><span class="shop-icon pack-art"><img src="${uiSrc(`gems-${i+1}`)}" alt="" loading="lazy" decoding="async"/></span><div><b>${c.gems} Gems</b><small>Concept pack · not for sale</small></div><button disabled>${c.price}</button></div>`).join("");
-  dialog("GIMIY STORE", `<div class="shop-wallet">🪙 <strong>${progress.coins??0}</strong>　💎 <strong>${progress.gems??0}</strong></div><div class="store-tabs">${tabs}</div><div class="shop-items shop-three">${body}</div><button id="shop-back" class="secondary">MAIN MENU</button>`);
-  modal.querySelectorAll<HTMLButtonElement>("[data-store-tab]").forEach(b=>b.onclick=()=>openShop(b.dataset.storeTab as ShopTab));
+  const previous=modal.open?modal.querySelector(".kx-shop")?.scrollTop??0:0;
+  const sec:Record<string,string>={};
+  sec.items=(Object.keys(aids) as Aid[]).map(kind=>`<div class="shop-item"><span class="shop-icon">${aids[kind].icon}</span><div><b>${aids[kind].label}</b><small>${aids[kind].description}</small><small>Owned: <b data-owned-aid="${kind}">${ownedAids()[kind]}</b></small></div><button data-buy-aid="${kind}" ${(progress.coins??0)<aidPrices[kind]?"disabled":""}>🪙 ${aidPrices[kind]}</button></div>`).join("");
+  sec.chests=chestOffers.slice(0,3).map((c,i)=>`<div class="shop-item chest-shop-item"><span class="shop-icon chest-icon"><img loading="lazy" decoding="async" src="${uiSrc(c.art)}" alt="${c.name}"/></span><div><b>${c.name}</b><small>Guaranteed: ${c.coins} Coin + ${c.stock} of each power-up · ${c.bugs.map(b=>b.count+" "+b.name).join(" + ")}</small></div><button data-chest="${i}" ${(progress.gems??0)<c.price?"disabled":""}>${uiIcon("gem")} ${c.price} · OPEN</button></div>`).join("");
+  sec.coins=coinOffers.map((c,i)=>`<div class="shop-item currency-pack"><span class="shop-icon pack-art"><img src="${uiSrc(`coins-${c.coins}`)}" alt="" loading="lazy" decoding="async"/></span><div><b>${c.coins} Coins</b><small>Fixed exchange</small></div><button data-exchange="${i}" ${(progress.gems??0)<c.gems?"disabled":""}>💎 ${c.gems}</button></div>`).join("");
+  sec.gems='<p class="store-note">Prototype price display only. No payments or real-money purchases enabled. Earn gems through achievements.</p>'+gemPacks.map((c,i)=>`<div class="shop-item currency-pack"><span class="shop-icon pack-art"><img src="${uiSrc(`gems-${i+1}`)}" alt="" loading="lazy" decoding="async"/></span><div><b>${c.gems} Gems</b><small>Concept pack · not for sale</small></div><button disabled>${c.price}</button></div>`).join("");
+  const body=([["items","ITEM"],["chests","CHEST"],["coins","KOIN"],["gems","GEM"]] as const).map(([k,label])=>`<h3 class="shop-head" data-section="${k}">${label}</h3><div class="shop-items shop-three">${sec[k]}</div>`).join("");
+  dialog("GIMIY STORE", `<div class="shop-wallet">🪙 <strong>${progress.coins??0}</strong>　💎 <strong>${progress.gems??0}</strong></div><div class="kx-shop">${body}</div><button id="shop-back" class="secondary">MAIN MENU</button>`);
+  if(previous)modal.querySelector(".kx-shop")!.scrollTop=previous;else if(tab!=="items")modal.querySelector(`[data-section="${tab}"]`)?.scrollIntoView({block:"nearest"});
   modal.querySelectorAll<HTMLButtonElement>("[data-buy-aid]").forEach(b=>b.onclick=()=>{const kind=b.dataset.buyAid as Aid;const price=aidPrices[kind];if((progress.coins??0)<price)return;progress.coins=(progress.coins??0)-price;ownedAids()[kind]++;save();refreshWallet();openShop(tab);rewardPopup("POWER-UP ACQUIRED",aids[kind].icon,`${aids[kind].label} +1 · Owned: <b class="owned-count">${ownedAids()[kind]}</b>`);animateOwned(document.querySelector(`[data-owned-aid="${kind}"]`),ownedAids()[kind]-1,ownedAids()[kind]);animateOwned(document.querySelector(".reward-celebration[open] .owned-count"),ownedAids()[kind]-1,ownedAids()[kind]);});
   modal.querySelectorAll<HTMLButtonElement>("[data-exchange]").forEach(b=>b.onclick=()=>{const c=coinOffers[Number(b.dataset.exchange)];if(!c||!spendGems(c.gems))return;progress.coins=(progress.coins??0)+c.coins;save();refreshWallet();openShop(tab);});
   modal.querySelectorAll<HTMLButtonElement>("[data-chest]").forEach(b=>b.onclick=()=>{const i=Number(b.dataset.chest),c=chestOffers[i];if(!c||!spendGems(c.price))return;grantChest(i);save();refreshWallet(false);revealChest(i,()=>openShop("chests"));});
@@ -685,9 +686,9 @@ function book() {
   const rarity=(i:number)=>["common","rare","epic"][Math.min(2,Math.floor(i*3/bugKeys.length))]!;
   const meter=(key:string)=>{const n=bugCount(key),m=masteryFor(key);return `<span class="kx-meter ${m.canUpgrade?"ready":""}"><i style="width:${m.progress*100}%"></i><b>${m.canUpgrade?"⬆ ":""}${m.next===null?"MAX":`${n}/${m.next}`}</b></span>`;};
   const found=(k:string)=>((progress.bugs as Record<string,number>)[k]??progress.extraBugs?.[k]??0)>0;
-  const card=(k:(typeof bugKeys)[number],i:number)=>{const lv=masteryFor(k).level,has=found(k);return `<button class="kx-card kx-${rarity(i)} ${has?"":"kx-locked"}" data-bug-index="${i}" aria-label="${BUG_CARDS[i]![0]}"><span class="evo evo${stageOf(lv)}"><img src="${bugPreviewSrc(k)}" alt=""/></span><b>${has?`LEVEL ${lv}`:"🔒 NOT FOUND"}</b>${has?meter(k):""}</button>`;};
+  const card=(k:(typeof bugKeys)[number],i:number)=>{const lv=masteryFor(k).level,has=found(k);return `<button class="kx-card kx-${rarity(i)} ${has?"":"kx-locked"}" data-bug-index="${i}" aria-label="${BUG_CARDS[i]![0]}"><span class="evo evo${stageOf(lv)}"><img loading="lazy" decoding="async" src="${bugPreviewSrc(k)}" alt=""/></span><b>${has?`LEVEL ${lv}`:"🔒 NOT FOUND"}</b>${has?meter(k):""}</button>`;};
   const all=bugKeys.map((k,i)=>({k,i})),mine=all.filter(x=>found(x.k)),missing=all.filter(x=>!found(x.k));
-  collectionDialog("bugs",`<div class="kx-title">SERANGGA ${mine.length}/${bugKeys.length}</div><div class="kx-grid">${mine.map(x=>card(x.k,x.i)).join("")}</div>${missing.length?`<div class="kx-title">BELUM DITEMUKAN</div><div class="kx-grid">${missing.map(x=>card(x.k,x.i)).join("")}</div>`:""}<section class="mastery-overview"><b>TOTAL BUG LEVEL · ${total}/${bugKeys.length*10}</b><div class="mastery-track"><i style="width:${total/(bugKeys.length*10)*100}%"></i></div><div class="mastery-rewards">${milestones}</div></section>`,`${total}/${bugKeys.length*10}`);
+  collectionDialog("bugs",`<div class="kx-title">SERANGGA ${mine.length}/${bugKeys.length}</div><div class="kx-grid">${mine.map(x=>card(x.k,x.i)).join("")}</div>${missing.length?`<div class="kx-title">BELUM DITEMUKAN</div><div class="kx-grid">${missing.map(x=>card(x.k,x.i)).join("")}</div>`:""}${lockedGroups(70-bugKeys.length,BUG_GROUPS)}<section class="mastery-overview"><b>TOTAL BUG LEVEL · ${total}/${bugKeys.length*10}</b><div class="mastery-track"><i style="width:${total/(bugKeys.length*10)*100}%"></i></div><div class="mastery-rewards">${milestones}</div></section>`,`${total}/${bugKeys.length*10}`);
   modal.querySelectorAll<HTMLButtonElement>("[data-mastery-claim]").forEach(b=>b.onclick=()=>claimMastery(Number(b.dataset.masteryClaim)));
   modal.querySelectorAll<HTMLButtonElement>("[data-bug-index]").forEach(b=>b.onclick=()=>showBugPopup(Number(b.dataset.bugIndex)));
 }
@@ -722,8 +723,8 @@ function showBugPopup(i:number){
 }
 function skinsCollection(tab:"skins"|"accessories"|"expressions"="skins") {
  const tabs=`<div class="store-tabs"><button id="skin-tab" class="${tab==="skins"?"selected":""}">SKINS</button><button id="accessory-tab" class="${tab==="accessories"?"selected":""}">ACCESSORIES</button><button id="expression-tab" class="${tab==="expressions"?"selected":""}">EXPRESSIONS</button></div>`;
- const body=tab==="expressions"?expressionCards():tab==="skins"?`<div class="skin-card-grid">${SKIN_CARDS.map(([name,file],i)=>`<button class="skin-card skin-priced ${skinsOwned().includes(file)?"":"item-locked"}" data-skin-index="${i}" aria-label="${name}"><img src="${base}gimmy/skins/${file}" alt="${name}"/><span>${progress.selectedSkin===file?"✓ Equipped":skinsOwned().includes(file)?"Owned · Equip":"💎 "+skinPrices[i]}</span></button>`).join("")}</div><p id="skin-status" role="status">Skin equip disimpan; animasi skin gameplay belum tersedia.</p>`:`<div class="equipment-grid">${ACCESSORIES.map(a=>`<button data-accessory="${a.id}" class="equipment-card ${accessoriesOwned().includes(a.id)?"":"item-locked"}"><span>${a.icon}</span><b>${a.name}</b><small>${a.effect}</small><small>${equipped()[a.slot]===a.id?"✓ Equipped":accessoriesOwned().includes(a.id)?"Owned · Equip":"🪙 "+a.price}</small></button>`).join("")}</div><p class="mastery-detail">Pilih item untuk beli atau equip. Satu item per slot.</p>`;
- collectionDialog("skins",tabs+body,tab==="expressions"?`${(progress.expressions??[]).length}/${EXPRESSIONS.length}`:tab==="skins"?`${SKIN_CARDS.filter(([,file])=>skinsOwned().includes(file)).length}/${SKIN_CARDS.length}`:`${accessoriesOwned().length}/${ACCESSORIES.length}`);
+ const body=tab==="expressions"?expressionCards():tab==="skins"?`<div class="skin-card-grid">${SKIN_CARDS.map(([name,file],i)=>`<button class="skin-card skin-priced ${skinsOwned().includes(file)?"":"item-locked"}" data-skin-index="${i}" aria-label="${name}"><img loading="lazy" decoding="async" src="${base}gimmy/skins/${file}" alt="${name}"/><span>${progress.selectedSkin===file?"✓ Equipped":skinsOwned().includes(file)?"Owned · Equip":"💎 "+skinPrices[i]}</span></button>`).join("")}</div><p id="skin-status" role="status">Skin equip disimpan; animasi skin gameplay belum tersedia.</p>`:`<div class="equipment-grid">${ACCESSORIES.map(a=>`<button data-accessory="${a.id}" class="equipment-card ${accessoriesOwned().includes(a.id)?"":"item-locked"}"><span>${a.icon}</span><b>${a.name}</b><small>${a.effect}</small><small>${equipped()[a.slot]===a.id?"✓ Equipped":accessoriesOwned().includes(a.id)?"Owned · Equip":"🪙 "+a.price}</small></button>`).join("")}</div><p class="mastery-detail">Pilih item untuk beli atau equip. Satu item per slot.</p>`;
+ collectionDialog("skins",tabs+body+(tab==="skins"?lockedGroups(100-SKIN_CARDS.length,SKIN_GROUPS):""),tab==="expressions"?`${(progress.expressions??[]).length}/${EXPRESSIONS.length}`:tab==="skins"?`${SKIN_CARDS.filter(([,file])=>skinsOwned().includes(file)).length}/${SKIN_CARDS.length}`:`${accessoriesOwned().length}/${ACCESSORIES.length}`);
  $("#skin-tab").onclick=()=>skinsCollection("skins");$("#accessory-tab").onclick=()=>skinsCollection("accessories");$("#expression-tab").onclick=()=>skinsCollection("expressions");
  modal.querySelectorAll<HTMLButtonElement>("[data-expression]").forEach(b=>b.onclick=()=>previewExpression(b.dataset.expression!));
  modal.querySelectorAll<HTMLButtonElement>("[data-accessory]").forEach(b=>b.onclick=()=>accessoryPopup(b.dataset.accessory!,()=>skinsCollection("accessories")));
@@ -818,7 +819,8 @@ function collectionLoading(loading: boolean) {
 }
 function chooseBed() {
  if(state!=="home"||!ready)return;
- collectionDialog("beds",`<div class="collection-grid bed-card-grid">${BEDS.filter(b=>b.id!=="hamok").map(b=>`<button data-bed="${b.id}" class="${bedsOwned().includes(b.id)?(progress.selectedBed===b.id?"selected":""):"locked-bed"}"><img src="${rootAsset(BED_CARDS[b.id]??BED_CARDS.daun!)}" alt="${b.name}"/><span class="bed-level-tag">${"Lv. "+currentBedLevel(b.id)+" · +"+bedSleepBonus(b.id,currentBedLevel(b.id))+"% Sleep"+(bedsOwned().includes(b.id)?"":" · 🔒 "+bedPrices[b.id])}</span></button>`).join("")}</div><p id="collection-status">Unlock bed dengan Hammer. Daun sementara tersedia tanpa bonus jika belum punya bed.</p>`,`${new Set(bedsOwned().filter(id=>id!=="hamok")).size}/${BEDS.filter(b=>b.id!=="hamok").length}`);
+ const available=BEDS.filter(b=>b.id!=="hamok"),owned=available.filter(b=>bedsOwned().includes(b.id)).length;
+ collectionDialog("beds",`<div class="kx-title">BED ${owned}/30</div><div class="kx-grid">${available.map((b,i)=>{const has=bedsOwned().includes(b.id),lv=currentBedLevel(b.id);return `<button data-bed="${b.id}" aria-label="${b.name}" class="kx-card kx-${["common","rare","epic"][Math.floor(i/3)]??"epic"} ${has?"":"kx-locked"} ${progress.selectedBed===b.id?"picked":""}"><span class="evo"><img loading="lazy" decoding="async" src="${rootAsset(BED_CARDS[b.id]??BED_CARDS.daun!)}" alt=""/></span><b>${has?`LEVEL ${lv}`:"🔒 LOCKED"}</b>${has?`<span class="kx-meter"><i style="width:${lv*20}%"></i><b>${lv}/5</b></span>`:""}</button>`;}).join("")}</div>${lockedGroups(30-available.length,BED_GROUPS)}`,`${owned}/30`);
  modal.querySelectorAll<HTMLButtonElement>("[data-bed]").forEach(b=>b.onclick=()=>bedPopup(b.dataset.bed as BedId));
 }
 function bedPopup(id:BedId){
@@ -1446,8 +1448,9 @@ function tick(now: number) {
     $("#stage").style.transform =
       `scale(${camera.update(run.sleep, idle, !!drag, Math.min(dt, 0.1), progress.reduced)})`;
   frame += dt;
-  const interval = progress.quality === "low" ? 1 / 30 : 1 / 60;
+  const interval = progress.quality === "high" ? 1 / 60 : 1 / 24;
   if (frame >= interval) {
+    if(state==="home"&&modal.open){frame=0;return;}
     scene?.render(
       Math.min(frame, 0.15),
       state !== "paused" && state !== "result",
@@ -1569,4 +1572,4 @@ if (import.meta.env.DEV)
   });
 
 // Warm animation frames after startup without blocking the game.
-window.setTimeout(() => { if (!progress.reduced) Object.keys(bugAnimations).forEach(loadBugFrames); }, 500);
+// Bug frames load only when needed.

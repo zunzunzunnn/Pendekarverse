@@ -16,7 +16,7 @@ export function celebrate(host: HTMLElement, hero: Element | null, calm: boolean
     [{ rotate: "0deg", scale: 0.2, opacity: 0 }, { opacity: 1, scale: 1, offset: 0.2 }, { rotate: "120deg", opacity: 0 }], { duration: 2600 });
   add("inset:0;background:#fff", [{ opacity: 0.9 }, { opacity: 0 }], { duration: 350 });
   const colors = ["#ff5a7a", "#ffd23f", "#4fd1ff", "#8be04e", "#c48bff"];
-  for (let i = 0; i < 90; i++) {
+  for (let i = 0; i < (document.body.dataset.quality==="low"?14:30); i++) {
     const left = i % 2 === 0, dx = (left ? 1 : -1) * (10 + Math.random() * 55), up = 45 + Math.random() * 50;
     add(`left:${left ? 0 : 100}%;top:100%;width:9px;height:15px;border-radius:2px;background:${colors[i % 5]}`, [
       { translate: "0 0", rotate: "0deg", opacity: 1 },
