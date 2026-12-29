@@ -29,3 +29,12 @@ progress { appearance: none; border: 2px solid #4a2b16; border-radius: 99px; ove
 progress::-webkit-progress-bar { background: #0d2227; }
 progress::-webkit-progress-value { background: linear-gradient(#b9f29b, #3f9e6a); border-radius: 99px; }
 progress::-moz-progress-bar { background: #6cc47f; }
+
+/* Toko & koleksi: kartu besar dan cerah */
+.store-tabs button { border-radius: 14px 14px 6px 6px !important; border: 2px solid #4a2b16 !important; background: #2f6b86 !important; color: #fff !important; box-shadow: 0 3px 0 #173847 !important; }
+.shop-item, .skin-card-grid > *, .equipment-grid > * { border: 3px solid #fff3 !important; border-radius: 20px !important; color: #fff !important; background: linear-gradient(#5cc6f2, #2a6fb8) !important; box-shadow: 0 5px 0 #173f73, inset 0 2px 0 #fff6 !important; transition: translate .15s; }
+.shop-item:nth-child(3n+2), .skin-card-grid > :nth-child(3n+2), .equipment-grid > :nth-child(3n+2) { background: linear-gradient(#c79bff, #6f46c4) !important; box-shadow: 0 5px 0 #40267a, inset 0 2px 0 #fff6 !important; }
+.shop-item:nth-child(3n), .skin-card-grid > :nth-child(3n), .equipment-grid > :nth-child(3n) { background: linear-gradient(#ffc45c, #d96f24) !important; box-shadow: 0 5px 0 #8a3f10, inset 0 2px 0 #fff6 !important; }
+.shop-item:hover, .skin-card-grid > :hover { translate: 0 -3px; }
+.shop-item .shop-icon { filter: drop-shadow(0 6px 4px #0006); }
+.shop-wallet { background: #0007; border-radius: 99px; padding: 6px 16px; }
