@@ -294,3 +294,9 @@ ol.road { display: flex; flex-direction: column; gap: 0; list-style: none; margi
  .end-dialog .run-loot{grid-template-columns:repeat(3,minmax(0,1fr));}
  .end-score-panel .final-score{font-size:clamp(19px,5vw,28px);}
 }
+
+/* Optional V17.5 original icon pack. */
+.mission-heading{display:flex;align-items:center;justify-content:space-between;gap:5px;margin-bottom:5px;}
+#mission-panel .mission-heading h3{display:flex;align-items:center;gap:5px;margin:0;min-width:0;}
+.mission-heading .custom-icon{width:clamp(23px,4.5dvh,38px);height:clamp(23px,4.5dvh,38px);object-fit:contain;}
+#daily-gift-open{border:0;background:none;padding:0;cursor:pointer;display:grid;place-items:center;flex:none;}

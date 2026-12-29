@@ -9,14 +9,14 @@ const TINTS = ["#1f8a70", "#7a4fc4", "#c4622d", "#2b6fb8", "#b03a6b"];
 const FIRST = ["Lumi", "Zarok", "Nimbu", "Vexa", "Orin", "Kirana", "Braska", "Selu", "Mora", "Tavi"];
 const LAST = ["sayap", "tanduk", "bara", "embun", "kabut", "rimba", "kristal", "senja", "petir", "bulan"];
 const fantasy = (n: number) => `${FIRST[n % 10]} ${LAST[(n + Math.floor(n / 10) * 3) % 10]}`;
-export function lockedGroups(count: number, groups: string[], art: string[] = [], bugs = false) {
+export function lockedGroups(count: number, groups: string[], art: string[] = [], bugs = false, names: string[] = []) {
   const size = Math.ceil(Math.max(0, count) / groups.length);
   const owned = bugs ? album() : {};
   return groups.map((name, g) => {
     const n = Math.max(0, Math.min(size, count - g * size));
     const cards = Array.from({ length: n }, (_, i) => {
       const index=g*size+i;
-      const label=bugs?fantasy(index):name+" "+(i+1);
+      const label=bugs?(names[index]||fantasy(index)):name+" "+(i+1);
       const src=art.length?(art[index]??""):"";
       const copies=owned[index]??0,unlocked=bugs&&copies>=NEED;
       return `<button type="button" class="kx-card kx-soon ${unlocked?"kx-open":""}" data-album="${bugs?"1":"0"}" data-group="${name}" data-name="${label}" data-copies="${copies}" aria-label="${label}, ${unlocked?"terkumpul":"terkunci"}">${src?`<img class="soon-art" src="${src}" alt="" loading="lazy" decoding="async"/>`:unlocked?"<span class=\"album-symbol\">✦</span>":""}${unlocked?"":`<span class="bug-lock" aria-hidden="true"><img src="${lockSrc}" alt=""/></span>`}<b>${unlocked?label:copies?`${copies}/${NEED}`:"???"}</b></button>`;

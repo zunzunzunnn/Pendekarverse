@@ -19,6 +19,33 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Import optional V17.5 asset update archive
+        run: |
+          if [ -f gimiy-assets-v17.5.zip ]; then
+            python3 - <<'PY'
+          import zipfile
+          from pathlib import Path
+          allowed = {
+              "src/gimmy/asset-update.json",
+              "public/gimmy/ui/info.webp",
+              "public/gimmy/ui/settings.webp",
+              "public/gimmy/ui/bed-upgrade.webp",
+              "public/gimmy/collection-ui/Bed Upgrade.webp",
+              "public/gimmy/collection-ui/Bug Guide2.webp",
+              "public/gimmy/collection-ui/Collection.webp",
+              *("public/gimmy/custom-ui/"+n+".png" for n in ["daily-gift","shop","mission","achievement","night-adventure","inventory"]),
+              *("public/gimmy/asset-update-v175/bug-"+str(i)+".webp" for i in range(24,56)),
+          }
+          with zipfile.ZipFile("gimiy-assets-v17.5.zip") as z:
+              names = z.namelist()
+              if set(names) != allowed or len(names) != len(allowed) or sum(x.file_size for x in z.infolist()) > 4000000:
+                  raise ValueError("Unexpected asset archive contents")
+              for name in names:
+                  target = Path(name)
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  target.write_bytes(z.read(name))
+          PY
+          fi
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -41,6 +68,16 @@ jobs:
           fi
           echo "Tracked source bytes:"
           git ls-files -z | xargs -0 -r stat --format=%s | awk '{total+=$1} END {print total}'
+      - name: Persist verified imported source assets
+        run: |
+          if [ -f gimiy-assets-v17.5.zip ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -- public/gimmy/asset-update-v175 public/gimmy/custom-ui public/gimmy/ui public/gimmy/collection-ui src/gimmy/asset-update.json
+            git rm -- gimiy-assets-v17.5.zip
+            git commit -m "Import V17.5 original bug and UI assets"
+            git push origin HEAD:main
+          fi
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

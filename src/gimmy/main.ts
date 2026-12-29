@@ -1,5 +1,6 @@
 import "./style.css";
 import "./theme.css";
+import assetUpdate from "./asset-update.json";
 import { addPoints, currentRoadMap, roadHtml, bindRoad } from "./maps";
 import { initSwipe } from "./swipe";
 import { openAlbumChest, unlockNext } from "./album";
@@ -51,6 +52,12 @@ const base = import.meta.env.BASE_URL,
   asset = (name: string) => `${base}gimmy/ui/${name}.webp`,
   rootAsset = (name: string) => `${base}${name}`;
 
+// Preserve all existing album card indices; append seven slots only when new art is imported.
+const extraComingSoon=assetUpdate.bugs as {name:string;art:string}[];
+const comingSoonArt=[...Array.from({length:24},(_,i)=>base+`gimmy/coming-soon/bug-${i}.webp`),...extraComingSoon.map(b=>base+b.art)];
+const comingSoonCount=Math.max(49,comingSoonArt.length);
+const comingSoonGroups=comingSoonCount>50?[...BUG_GROUPS,"Kebun Ajaib"]:BUG_GROUPS;
+const comingSoonNames=[...Array(24).fill(""),...extraComingSoon.map(b=>b.name)] as string[];
 const HOME_BACKGROUNDS: Record<WorldId, string> = {
   forest: "Asset2_0000s_0000s_0004_Forest.webp",
   village: "Asset2_0000s_0000s_0000_Village.webp",
@@ -524,7 +531,7 @@ $("#app").innerHTML = `<main id="shell">
  <section id="home"><img class="logo" src="${base}gimmy/logo.webp" alt="Gimiy: The Little Tarsius"/><div class="home-copy"><h1>Jaga mimpi kecilnya.</h1><p>Redakan riuh hutan. Bertahan selama mungkin.</p><button id="play" class="art-button" aria-label="Play" disabled><img src="${asset("play")}" alt="Play"/></button><small id="load-note" role="status">Menyiapkan Gimiy…</small><button id="level-choice" class="text-button">Pilih tantangan</button></div></section>
  <section id="hud" hidden><div class="chain-stack"><div id="run-points"><span>✦ Poin tersimpan</span><strong>0</strong><small id="earned">+0 sesi ini</small><small id="session-coins">+0 Coin</small></div></div>
  <div id="event-hud"><span id="weather-status" hidden></span><span id="aid-status" hidden></span></div><div id="aid-toolbar" aria-label="Power-up bawaan"><button data-use-aid="nectar" aria-label="Gunakan Dream Fruit"></button><button data-use-aid="fan" aria-label="Gunakan Leaf Fan"></button><button data-use-aid="shield" aria-label="Gunakan Silent Bubble"></button></div><button id="pause" class="round-button" aria-label="Jeda permainan">Ⅱ</button><div id="hint" role="status"></div><button id="branch" hidden>♧ Ketuk ranting <small>Alihkan katak</small></button><div class="sleep-panel"><div><span>☾ SLEEP METER</span><strong id="sleep-label">Cozy</strong></div><div class="sleep-track" role="progressbar" aria-label="Sleep Meter" aria-valuemin="0" aria-valuemax="100"><i id="sleep-fill"></i></div><small><span id="sleep-number">80</span> / 100 <span id="risk">Jaga mimpinya selama mungkin</span></small><img id="sleep-face" src="${base}gimmy/ui/sleep/cozy-01.png" alt="" /></div></section>
- <div id="home-left-panel"><button id="map-select" class="map-badge" aria-label="Forest, peta aktif"><img src="${asset("forest-card")}" alt=""/><span>Forest <small>AKTIF</small></span></button><aside id="mission-panel" aria-label="Misi"><h3 id="mission-open" role="button" tabindex="0">MISSIONS ›</h3><div id="mission-list"></div></aside></div><div id="custom-home-menu"><button id="shop-open" class="shop-entry" aria-label="Shop">${uiIcon("shop")}<span>SHOP</span></button><button id="inventory-open" class="inventory-entry" aria-label="Inventory">${uiIcon("inventory")}<span>INVENTORY</span></button><button id="night-open" class="night-entry" aria-label="Night Adventure">${uiIcon("night-adventure")}<span>NIGHT ADVENTURE</span></button><button id="achievement-open" class="achievement-entry" aria-label="Achievements">${uiIcon("achievement")}<span>ACHIEVEMENTS</span></button></div><nav id="home-nav"><button id="book" class="art-button collection-entry" aria-label="Bug Guide"><img src="${base}gimmy/collection-ui/Bug Guide2.webp" alt="Bug Guide"/></button><button id="my-bed" class="art-button collection-entry" aria-label="Bed Upgrade"><img src="${base}gimmy/collection-ui/Bed Upgrade.webp" alt="Bed Upgrade"/></button><button id="skins" class="art-button collection-entry" aria-label="Skins Collection"><img src="${base}gimmy/collection-ui/Collection.webp" alt="Skins Collection"/></button><button id="how" class="art-button" aria-label="Cara bermain"><img src="${asset("info")}" alt="Info"/></button></nav>
+ <div id="home-left-panel"><button id="map-select" class="map-badge" aria-label="Forest, peta aktif"><img src="${asset("forest-card")}" alt=""/><span>Forest <small>AKTIF</small></span></button><aside id="mission-panel" aria-label="Misi"><div class="mission-heading"><h3 id="mission-open" role="button" tabindex="0">${assetUpdate.enabled?uiIcon("mission"):""}MISSIONS ›</h3>${assetUpdate.enabled?`<button id="daily-gift-open" aria-label="Daily Gift" title="Daily Gift">${uiIcon("daily-gift")}</button>`:""}</div><div id="mission-list"></div></aside></div><div id="custom-home-menu"><button id="shop-open" class="shop-entry" aria-label="Shop">${uiIcon("shop")}<span>SHOP</span></button><button id="inventory-open" class="inventory-entry" aria-label="Inventory">${uiIcon("inventory")}<span>INVENTORY</span></button><button id="night-open" class="night-entry" aria-label="Night Adventure">${uiIcon("night-adventure")}<span>NIGHT ADVENTURE</span></button><button id="achievement-open" class="achievement-entry" aria-label="Achievements">${uiIcon("achievement")}<span>ACHIEVEMENTS</span></button></div><nav id="home-nav"><button id="book" class="art-button collection-entry" aria-label="Bug Guide"><img src="${base}gimmy/collection-ui/Bug Guide2.webp" alt="Bug Guide"/></button><button id="my-bed" class="art-button collection-entry" aria-label="Bed Upgrade"><img src="${base}gimmy/collection-ui/Bed Upgrade.webp" alt="Bed Upgrade"/></button><button id="skins" class="art-button collection-entry" aria-label="Skins Collection"><img src="${base}gimmy/collection-ui/Collection.webp" alt="Skins Collection"/></button><button id="how" class="art-button" aria-label="Cara bermain"><img src="${asset("info")}" alt="Info"/></button></nav>
  <div id="ready-cue" hidden aria-live="polite"></div><footer><span>GIMIY · SLEEP CHALLENGE</span><span id="best"></span></footer>
  </main><div id="toast" role="status"></div><dialog id="dialog" aria-labelledby="dialog-title"></dialog>`;
 const modal = $<HTMLDialogElement>("#dialog");
@@ -670,11 +677,11 @@ function chooseLevel() {
   }, (gift, amount) => {
     if(gift==="chest"){grantChest(0);save();refreshWallet(false);revealChest(0,chooseLevel);return;}
     if(gift==="bug"){
-      const n=unlockNext(70-bugKeys.length,BUG_GROUPS,coins=>{progress.coins=(progress.coins??0)+coins;progress.lifetimeCoins=(progress.lifetimeCoins??0)+coins;});
+      const n=unlockNext(comingSoonCount,comingSoonGroups,coins=>{progress.coins=(progress.coins??0)+coins;progress.lifetimeCoins=(progress.lifetimeCoins??0)+coins;});
       if(n===null){progress.coins=(progress.coins??0)+200;progress.lifetimeCoins=(progress.lifetimeCoins??0)+200;}
       save();refreshWallet(false);chooseLevel();
       if(n===null)rewardPopup("HADIAH!","🪙","+200");
-      else rewardPopup("SERANGGA BARU!",n<24?`<img src="${base}gimmy/coming-soon/bug-${n}.webp" alt=""/>`:"<span class='album-symbol'>✦</span>","Masuk ke koleksi");
+      else rewardPopup("SERANGGA BARU!",comingSoonArt[n]?`<img src="${comingSoonArt[n]}" alt=""/>`:"<span class='album-symbol'>✦</span>","Masuk ke koleksi");
       return;
     }
     if(gift==="coin"){progress.coins=(progress.coins??0)+amount;progress.lifetimeCoins=(progress.lifetimeCoins??0)+amount;}
@@ -737,7 +744,7 @@ function book() {
   const found=(k:string)=>((progress.bugs as Record<string,number>)[k]??progress.extraBugs?.[k]??0)>0;
   const card=(k:(typeof bugKeys)[number],i:number)=>{const lv=masteryFor(k).level,has=found(k);return `<button class="kx-card kx-${rarity(i)} ${has?"":"kx-locked"}" data-bug-index="${i}" aria-label="${BUG_CARDS[i]![0]}"><span class="evo evo${stageOf(lv)}"><img loading="lazy" decoding="async" src="${bugPreviewSrc(k)}" alt=""/></span>${has?"":`<span class="bug-lock" aria-hidden="true"><img src="${base}gimmy/custom-ui/lock.png" alt=""/></span>`}<b>${has?`LEVEL ${lv}`:"NOT FOUND"}</b>${has?meter(k):""}</button>`;};
   const all=bugKeys.map((k,i)=>({k,i})),mine=all.filter(x=>found(x.k)),missing=all.filter(x=>!found(x.k));
-  collectionDialog("bugs",`<div class="kx-title">SERANGGA ${mine.length}/${bugKeys.length}</div><div class="kx-grid">${mine.map(x=>card(x.k,x.i)).join("")}</div>${missing.length?`<div class="kx-title">BELUM DITEMUKAN</div><div class="kx-grid">${missing.map(x=>card(x.k,x.i)).join("")}</div>`:""}${lockedGroups(70-bugKeys.length,BUG_GROUPS,Array.from({length:24},(_,i)=>base+`gimmy/coming-soon/bug-${i}.webp`),true)}<section class="mastery-overview"><b>TOTAL BUG LEVEL · ${total}/${bugKeys.length*10}</b><div class="mastery-track"><i style="width:${total/(bugKeys.length*10)*100}%"></i></div><div class="mastery-rewards">${milestones}</div></section>`,`${total}/${bugKeys.length*10}`);
+  collectionDialog("bugs",`<div class="kx-title">SERANGGA ${mine.length}/${bugKeys.length}</div><div class="kx-grid">${mine.map(x=>card(x.k,x.i)).join("")}</div>${missing.length?`<div class="kx-title">BELUM DITEMUKAN</div><div class="kx-grid">${missing.map(x=>card(x.k,x.i)).join("")}</div>`:""}${lockedGroups(comingSoonCount,comingSoonGroups,comingSoonArt,true,comingSoonNames)}<section class="mastery-overview"><b>TOTAL BUG LEVEL · ${total}/${bugKeys.length*10}</b><div class="mastery-track"><i style="width:${total/(bugKeys.length*10)*100}%"></i></div><div class="mastery-rewards">${milestones}</div></section>`,`${total}/${bugKeys.length*10}`);
   modal.querySelectorAll<HTMLButtonElement>("[data-mastery-claim]").forEach(b=>b.onclick=()=>claimMastery(Number(b.dataset.masteryClaim)));
   modal.querySelectorAll<HTMLButtonElement>("[data-bug-index]").forEach(b=>b.onclick=()=>showBugPopup(Number(b.dataset.bugIndex)));
 }
@@ -1012,7 +1019,7 @@ function finish() {
     save();
     tone(740);
     results();
-    openAlbumChest(70-bugKeys.length,BUG_GROUPS,n=>n<24?base+`gimmy/coming-soon/bug-${n}.webp`:"",coins=>{progress.coins=(progress.coins??0)+coins;progress.lifetimeCoins=(progress.lifetimeCoins??0)+coins;save();refreshWallet(false);});
+    openAlbumChest(comingSoonCount,comingSoonGroups,n=>comingSoonArt[n]??"",coins=>{progress.coins=(progress.coins??0)+coins;progress.lifetimeCoins=(progress.lifetimeCoins??0)+coins;save();refreshWallet(false);});
   } else if (run.awake) {
     state = "waking";
     wakeTime = 0;
@@ -1407,6 +1414,7 @@ $("#shop-open").onclick=()=>openShop();
 $("#inventory-open").onclick=()=>openInventory();
 $("#night-open").onclick=()=>openNightLevels();
 $("#mission-open").onclick=()=>openMissionPanel();
+const dailyGiftButton=document.querySelector<HTMLButtonElement>("#daily-gift-open");if(dailyGiftButton)dailyGiftButton.onclick=()=>{openShop();modal.querySelector(".kx-green-box")?.scrollIntoView({block:"nearest"});};
 $("#mission-open").onkeydown=e=>{if(e.key==="Enter"||e.key===" ")openMissionPanel();};
 setInterval(()=>{const clock=document.querySelector("#mission-clock");if(clock)clock.textContent=missionClock();document.querySelectorAll("[data-night-tickets]").forEach(el=>el.textContent=String(nightTickets()));checkMissionNotices();},1000);
 $("#achievement-open").onclick=()=>openAchievements();
