@@ -19,14 +19,19 @@ async function optimize(dir,limit){
   const file=path.join(dir,entry.name);
   if(entry.isDirectory()){await optimize(file,limit);continue;}
   if(!/\.(png|webp)$/i.test(file))continue;
-  const original=await fs.stat(file);const meta=await sharp(file).metadata();
-  if((meta.pages??1)>1)continue;
-  if(Math.max(meta.width??0,meta.height??0)<=limit && original.size<80000)continue;
-  const image=sharp(file).resize({width:limit,height:limit,fit:"inside",withoutEnlargement:true});
-  const bytes=await (/\.png$/i.test(file)?image.png({compressionLevel:9,palette:true,quality:90}):image.webp({quality:78,alphaQuality:90})).toBuffer();
-  if(bytes.length<original.size)await fs.writeFile(file,bytes);
+  try {
+   const original=await fs.stat(file);
+   const meta=await sharp(file).metadata();
+   if((meta.pages??1)>1)continue;
+   if(Math.max(meta.width??0,meta.height??0)<=limit && original.size<80000)continue;
+   const image=sharp(file).resize({width:limit,height:limit,fit:"inside",withoutEnlargement:true});
+   const bytes=await (/\.png$/i.test(file)?image.png({compressionLevel:9,palette:true,quality:90}):image.webp({quality:78,alphaQuality:90})).toBuffer();
+   if(bytes.length<original.size)await fs.writeFile(file,bytes);
+  } catch(error) {
+   console.warn("Skipping unoptimizable asset:",file,error.message);
+  }
  }
 }
-if(process.env.CI)for(const [dir,limit] of [["bug-frames",256],["collection-bugs",384],["bug-cards",384],["skins",512],["custom-ui",640],["ui",768],["collection-ui",1024],["beds",1024],["maps",1280]]){
+if(process.env.CI && process.env.npm_lifecycle_event==="prebuild")for(const [dir,limit] of [["bug-frames",256],["collection-bugs",384],["bug-cards",384],["skins",512],["custom-ui",640],["ui",768],["collection-ui",1024],["beds",1024],["maps",1280]]){
  await optimize(path.join(publicDir,dir),limit);
 }
