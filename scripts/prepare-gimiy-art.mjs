@@ -26,13 +26,13 @@ async function optimize(dir,limit){
    if(Math.max(meta.width??0,meta.height??0)<=limit && original.size<80000)continue;
    const image=sharp(file).resize({width:limit,height:limit,fit:"inside",withoutEnlargement:true});
    const bytes=await (/\.png$/i.test(file)?image.png({compressionLevel:9,palette:true,quality:90}):image.webp({quality:78,alphaQuality:90})).toBuffer();
-   if(bytes.length<original.size)await fs.writeFile(file,bytes);
+   if(bytes.length<original.size || Math.max(meta.width??0,meta.height??0)>limit)await fs.writeFile(file,bytes);
   } catch(error) {
    console.warn("Skipping unoptimizable asset:",file,error.message);
   }
  }
 }
-if(process.env.CI && process.env.npm_lifecycle_event==="prebuild")for(const [dir,limit] of [["bug-frames",256],["collection-bugs",384],["skins",512],["custom-ui",640],["ui",768],["collection-ui",1024],["beds",1024],["maps",1280]]){
+if(process.env.CI && process.env.npm_lifecycle_event==="prebuild")for(const [dir,limit] of [["bug-frames",128],["collection-bugs",384],["skins",512],["custom-ui",640],["ui",768],["ui/avatar",128],["collection-ui",1024],["beds",1024],["maps",1280]]){
  await optimize(path.join(publicDir,dir),limit);
 }
 
@@ -43,6 +43,6 @@ await fs.mkdir(previewDir,{recursive:true});
 const incomingFiles=(await fs.readdir(incoming)).filter(n=>/^bugs_\d{4}_Layer-\d+\.png$/.test(n)).sort();
 for(const name of incomingFiles){
  const index=Number(name.slice(5,9));
- await sharp(path.join(incoming,name)).resize({width:220,height:220,fit:"contain",background:{r:0,g:0,b:0,alpha:0}}).webp({quality:80,alphaQuality:95}).toFile(path.join(previewDir,"bug-"+index+".webp"));
+ await sharp(path.join(incoming,name)).resize({width:128,height:128,fit:"contain",withoutEnlargement:true,background:{r:0,g:0,b:0,alpha:0}}).webp({quality:80,alphaQuality:95}).toFile(path.join(previewDir,"bug-"+index+".webp"));
 }
 console.log("Generated "+incomingFiles.length+" coming-soon previews");
