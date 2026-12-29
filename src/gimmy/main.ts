@@ -1,5 +1,7 @@
 import "./style.css";
 import "./theme.css";
+import { initSwipe } from "./swipe";
+import { openAlbumChest } from "./album";
 import { dailyHtml, bindDaily, extraTickets, useExtraTicket } from "./daily";
 import { lockedGroups, BUG_GROUPS, BED_GROUPS, SKIN_GROUPS } from "./locked";
 import { dropCard, countUp } from "./drop";
@@ -1014,6 +1016,7 @@ function finish() {
     save();
     tone(740);
     results();
+    openAlbumChest(70-bugKeys.length,BUG_GROUPS,n=>n<24?base+`gimmy/coming-soon/bug-${n}.webp`:"",coins=>{progress.coins=(progress.coins??0)+coins;progress.lifetimeCoins=(progress.lifetimeCoins??0)+coins;save();refreshWallet(false);});
   } else if (run.awake) {
     state = "waking";
     wakeTime = 0;
@@ -1397,6 +1400,13 @@ setInterval(()=>{const clock=document.querySelector("#mission-clock");if(clock)c
 $("#achievement-open").onclick=()=>openAchievements();
 document.querySelectorAll<HTMLButtonElement>("[data-use-aid]").forEach(button=>{button.onclick=()=>activateAid(button.dataset.useAid as Aid);});
 renderAidSlot();
+initSwipe($("#stage"),{
+  playing:()=>state==="playing"&&!landscapeBlocked(),
+  reduced:()=>progress.reduced,
+  targets:()=>entities.filter(e=>!e.used&&e.type!=="frog"&&e.type!=="fly"&&(e.type!=="mosquito"||mosquitoLanded(e))),
+  hit:e=>{syncInputTime();if(state!=="playing"||e.used)return false;idle=0;if(e.type==="bee"){healSleep(-10);combo=0;hurtFx(!!progress.reduced);remove(e);toast("Lebah jangan disabet!");return false;}resolve(e,true);return e.used;},
+  done:n=>{if(state==="playing"&&n>=3){earnCoins(n*2);toast(`Sabetan ${n}x! +${n*2} koin`);}},
+});
 $("#character-anchor").addEventListener("pointerdown", (ev) => {
   if (state !== "playing" || calmCooldown > 0 || (ev.target as HTMLElement).closest("button")) return;
   calmCooldown = 9;
