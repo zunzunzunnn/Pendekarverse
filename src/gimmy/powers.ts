@@ -35,3 +35,26 @@ export function banner(text: string, top = 30) {
 export function moveBed(move: Power["move"], calm: boolean) {
   if (!calm) document.querySelector("#character-anchor")?.animate(MOVES[move].map((transform) => ({ transform })), { duration: 700, composite: "add" });
 }
+
+// Animasi satu layar untuk tiap skill.
+export function bedFx(p: Power, calm: boolean) {
+  if (calm) return;
+  const make = (css: string, text: string, frames: Keyframe[], duration: number, delay = 0) => {
+    const el = document.createElement("i");
+    el.textContent = text;
+    el.style.cssText = "position:fixed;pointer-events:none;z-index:57;font-style:normal;" + css;
+    document.body.appendChild(el);
+    el.animate(frames, { duration, delay, fill: "both", easing: "ease-in-out" }).onfinish = () => el.remove();
+  };
+  if (p.shield) make("left:50%;top:58%;width:40vmin;height:40vmin;margin:-20vmin;border-radius:50%;border:5px solid #9fe8ff;box-shadow:0 0 30px #9fe8ff,inset 0 0 30px #9fe8ff", "",
+    [{ scale: 0.2, opacity: 0 }, { scale: 1.15, opacity: 1 }, { scale: 1, opacity: 0 }], 1200);
+  for (let i = 0; i < 14; i++) {
+    const x = Math.random() * 100, d = i * 45;
+    if (p.sweep) make(`left:0;top:${20 + i * 4}%;font-size:34px`, p.icon,
+      [{ translate: "-60px 0", rotate: "0deg" }, { translate: "110vw -40px", rotate: "720deg" }], 800, d);
+    else if (p.heal) make(`left:${x}%;top:100%;font-size:28px`, p.icon,
+      [{ translate: "0 0", opacity: 1 }, { translate: `${Math.sin(i) * 60}px -75vh`, opacity: 0 }], 1300, d);
+    else make(`left:${x}%;top:-40px;font-size:30px`, p.icon,
+      [{ translate: "0 0", rotate: "0deg" }, { translate: "0 110vh", rotate: "360deg" }], 1200, d);
+  }
+}

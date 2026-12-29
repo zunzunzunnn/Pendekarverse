@@ -1,6 +1,7 @@
 import "./style.css";
 import "./theme.css";
-import { BED_POWERS, recipe, banner, moveBed } from "./powers";
+import { BED_POWERS, recipe, banner, moveBed, bedFx } from "./powers";
+import { stageOf, showEvolution } from "./evolve";
 import { hitFx, comboBar, hurtFx } from "./fx";
 import { uiSrc,uiIcon,paintCurrency,flyReward,type Currency } from "./custom-ui";
 import { gestureFor, gestureMatches, gestureLabels } from "./gestures";
@@ -264,7 +265,7 @@ function bedPower(kind:string){
   if(p.shield){shieldUntil=Math.max(shieldUntil,run.seconds+p.shield);$("#shield-fx").hidden=false;}
   if(p.fever)feverUntil=Math.max(feverUntil,run.seconds+p.fever);
   if(p.sweep)for(const x of entities.filter(x=>isDisturbance(x.type)).slice(0,p.sweep))remove(x);
-  banner(`${p.icon} ${p.name}!`);moveBed(p.move,!!progress.reduced);tone(880);
+  banner(`${p.icon} ${p.name}!`);moveBed(p.move,!!progress.reduced);bedFx(p,!!progress.reduced);tone(880);
 }
 function rewardBug(key:Kind,baseCoins:number,baseScore:number,extraCoins=0){
   const isBug=(bugKeys as readonly string[]).includes(key);
@@ -272,7 +273,11 @@ function rewardBug(key:Kind,baseCoins:number,baseScore:number,extraCoins=0){
   if(fever)extraCoins+=baseCoins;
   hitFx(isBug?`+${baseCoins+extraCoins} koin`:"Aman!",combo,fever,!!progress.reduced);
   if(!isBug){addScore(baseScore);earnCoins(baseCoins+extraCoins);return 0;}
+  const before=stageOf(bugCount(key));
   recordBug(key);
+  const stage=stageOf(bugCount(key));
+  extraCoins+=stage-1;
+  if(stage>before)showEvolution(`${base}gimmy/bugs/${key}.webp`,(bugNames as Record<string,string>)[key]??key,stage,!!progress.reduced);
   const m=masteryFor(key);
   const pay=masteryCoins(baseCoins,m.level,progress.masteryCoinRemainder??0);
   progress.masteryCoinRemainder=pay.remainder;
@@ -1039,6 +1044,7 @@ function spawn(type: Kind, lifetime = 6, lane = Math.floor(Math.random() * 3)) {
   const y=type==="gecko"?10:["ant","termite","caterpillar","snail"].includes(type)?branchY:type==="frog" ? 86 : type==="leaf" ? 15 + Math.random()*9 : same.length?(same[0].y<48?70:24):nominalY;
   const el = document.createElement("button");
   el.className = `entity ${type}`;
+  if((bugKeys as readonly string[]).includes(type)){const st=stageOf(bugCount(type));if(st>1)el.classList.add(`evo${st}`);}
   if(type==="leaf") el.style.setProperty("--leaf-size", (0.75 + Math.random()*0.65).toFixed(2));
   el.innerHTML = `${["ant","termite","caterpillar"].includes(type)?`<span class="branch-walkers">${Array.from({length:type==="caterpillar"?1:4},()=>bugArt(type,true)).join("")}</span>`:bugArt(type, true)}<span class="entity-time"></span><span class="gesture-cue">${type==="frog"?"DRAG BUG HERE":gestureLabels[gestureFor(type)]}</span>`;
   const e: Entity = {

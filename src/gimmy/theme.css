@@ -38,3 +38,9 @@ progress::-moz-progress-bar { background: #6cc47f; }
 .shop-item:hover, .skin-card-grid > :hover { translate: 0 -3px; }
 .shop-item .shop-icon { filter: drop-shadow(0 6px 4px #0006); }
 .shop-wallet { background: #0007; border-radius: 99px; padding: 6px 16px; }
+
+/* Tampilan tahap evolusi */
+.entity.evo2 { scale: 1.12; filter: drop-shadow(0 0 8px #7be0ff); }
+.entity.evo3 { scale: 1.25; filter: drop-shadow(0 0 12px #ff7be0) saturate(1.5); }
+.entity.evo2::before, .entity.evo3::before { content: "★★"; position: absolute; top: -14px; left: 0; right: 0; text-align: center; color: #ffe08a; font-size: 13px; pointer-events: none; }
+.entity.evo3::before { content: "★★★"; }
