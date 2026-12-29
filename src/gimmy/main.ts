@@ -1,5 +1,6 @@
 import "./style.css";
 import "./theme.css";
+import { dropCard, countUp } from "./drop";
 import { celebrate } from "./celebrate";
 import { BED_GUARDS, shouldRepel, repelFx, recipe, banner } from "./powers";
 import { stageOf, showEvolution } from "./evolve";
@@ -329,7 +330,7 @@ function grantChest(index:number){
  for(const k of Object.keys(aids) as Aid[])ownedAids()[k]+=c.stock;
  for(const b of c.bugs)recordBug(b.key,b.count,false);
 }
-type RevealItem={icon:string;name:string;count:number;owned?:number};
+type RevealItem={icon:string;name:string;count:number;owned?:number;key?:string};
 function animateOwned(el:Element|null,from:number,to:number){if(!el)return;if(progress.reduced){el.textContent=String(to);return;}const start=performance.now();el.textContent=String(from);el.animate([{transform:"translateY(8px)",opacity:0.5},{transform:"translateY(0)",opacity:1}],{duration:550});function step(now:number){const t=Math.min(1,(now-start)/550);el!.textContent=String(Math.round(from+(to-from)*t));if(t<1&&el!.isConnected)requestAnimationFrame(step);}requestAnimationFrame(step);}
 function rewardPopup(title:string,art:string,detail:string,back?:()=>void){
  const p=document.createElement("dialog");p.className="bug-upgrade-popup reward-celebration";document.body.append(p);
@@ -338,14 +339,18 @@ function rewardPopup(title:string,art:string,detail:string,back?:()=>void){
  p.querySelector("button")!.onclick=()=>p.close();
  p.addEventListener("close",()=>{p.remove();back?.();},{once:true});p.showModal();celebrate(p,p.querySelector(".reward-hero"),!!progress.reduced);
 }
+function rarityOf(item:{key?:string}){const i=(bugKeys as readonly string[]).indexOf(item.key??"");return i<0?"gold":["common","rare","epic"][Math.min(2,Math.floor(i*3/bugKeys.length))]!;}
 function revealChest(index:number,back:()=>void){
- const c=chestOffers[index];const items:RevealItem[]=[{icon:uiIcon("coin"),name:"Coin",count:c.coins},...(Object.keys(aids) as Aid[]).map(k=>({icon:aids[k].icon,name:aids[k].label,count:c.stock,owned:ownedAids()[k]})),...c.bugs.map(b=>({...b,icon:`<img src="${base}gimmy/bug-cards/${BUG_CARDS[bugKeys.findIndex(key=>key===b.key)]?.[1]}" alt=""/>`,owned:bugCount(b.key)}))];
+ const c=chestOffers[index];const items:RevealItem[]=[{icon:uiIcon("coin"),name:"Coin",count:c.coins},...(Object.keys(aids) as Aid[]).map(k=>({icon:aids[k].icon,name:aids[k].label,count:c.stock,owned:ownedAids()[k]})),...c.bugs.map(b=>({...b,icon:`<img src="${bugPreviewSrc(b.key)}" alt=""/>`,owned:bugCount(b.key)}))];
  modal.classList.remove("collection-dialog");
  dialog(c.name,`<div class="chest-reveal custom-chest tier-${index}"><button id="chest-toggle" class="chest-art-stage" aria-label="Click to open"><span class="chest-aura"></span><img class="chest-closed-art" src="${uiSrc(c.art)}" alt="${c.name}"/><img class="chest-open-art" src="${uiSrc(c.art+"-open")}" alt="Opened ${c.name}"/></button><button class="primary" id="chest-next">CLICK TO OPEN</button><div id="chest-reward-content"></div></div>`);
  const reveal=$(".custom-chest"),stage=$<HTMLButtonElement>("#chest-toggle"),next=$<HTMLButtonElement>("#chest-next"),content=$("#chest-reward-content");
  const reduced=progress.reduced||matchMedia("(prefers-reduced-motion: reduce)").matches;
  let phase=0,cursor=0;
- const showItem=()=>{stage.hidden=true;stage.style.display="none";if(cursor>=items.length){phase=3;content.innerHTML=`<h3>ALL REWARDS</h3><div class="reward-summary">${items.map(x=>`<div><span>${x.icon}</span><b>${x.name}</b><strong>×${x.count}</strong></div>`).join("")}</div>`;next.textContent="CLICK TO CONTINUE";next.classList.remove("primary");next.classList.add("continue-text");return;}phase=2;const item=items[cursor++];content.innerHTML=`<div class="reward-celebration ${reduced?"no-motion":""}"><div class="reward-hero">${item.icon}</div><h3>${item.name} ×${item.count}</h3>${item.owned===undefined?"":`<p>Owned: ${item.owned}</p>`}<small>${cursor}/${items.length}</small></div>`;celebrate(modal,content.querySelector(".reward-hero"),reduced);next.textContent="CLICK TO CONTINUE";next.classList.remove("primary");next.classList.add("continue-text");};
+ const showItem=()=>{stage.hidden=true;stage.style.display="none";if(cursor>=items.length){phase=3;content.innerHTML=`<h3>SEMUA HADIAH</h3><div class="kx-summary">${items.map(x=>dropCard(x.icon,`×${x.count}`,rarityOf(x))).join("")}</div>`;next.textContent="CLICK TO CONTINUE";next.classList.remove("primary");next.classList.add("continue-text");return;}phase=2;const item=items[cursor++];const total=item.owned??(item.name==="Coin"?progress.coins??0:item.count);
+ const goal=item.key?masteryFor(item.key).next:null;
+ content.innerHTML=`<div class="kx-drop">${dropCard(item.icon,`×${item.count}`,rarityOf(item))}<div class="kx-bank"><strong>${item.name} +${item.count}</strong><span class="kx-meter"><i></i><b></b></span></div><small>${cursor}/${items.length}</small></div>`;
+ countUp(content,Math.max(0,total-item.count),total,goal,reduced);celebrate(modal,content.querySelector(".kx-card"),reduced);next.textContent="CLICK TO CONTINUE";next.classList.remove("primary");next.classList.add("continue-text");};
  const begin=()=>{if(phase!==0)return;phase=1;next.disabled=true;reveal.classList.add("is-opening");const complete=()=>{if(!reveal.isConnected||!modal.open)return;reveal.classList.remove("is-opening");reveal.classList.add("is-open");if(reduced)reveal.classList.add("no-motion");window.setTimeout(()=>{if(!reveal.isConnected||!modal.open)return;showItem();next.disabled=false;},reduced?0:430);};window.setTimeout(complete,reduced?0:820);};
  stage.onclick=begin;next.onclick=()=>{if(phase===0)begin();else if(phase===2)showItem();else if(phase===3)back();};
 }
