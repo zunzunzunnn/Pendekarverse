@@ -307,3 +307,11 @@ ol.road { display: flex; flex-direction: column; gap: 0; list-style: none; margi
 #home-nav>button.art-button{width:var(--menu-icon-size)!important;height:var(--menu-icon-size)!important;min-width:0;min-height:0;max-width:none;max-height:none;flex:0 0 var(--menu-icon-size);padding:0;border-radius:0;overflow:visible;}
 #home-nav>button.art-button>img{display:block;width:var(--menu-icon-size)!important;height:var(--menu-icon-size)!important;max-width:none;max-height:none;object-fit:contain;}
 #home-nav[hidden]{display:none!important;}
+
+/* V17.6: locked bed previews, full color on detail, original lock overlay. */
+.kx-soon[data-bed-preview="1"] .soon-art{inset:5% 4% 21%;width:92%;height:74%;object-fit:contain;}
+.kx-soon[data-bed-preview="1"]>b{font-size:clamp(9px,1.2vw,15px);}
+.bed-preview-detail .kxp-stage .bug-popup-art{filter:none;}
+.bed-preview-detail .kxp-right{justify-content:center;}
+.bed-preview-status{display:grid;gap:6px;background:#0d2d66;padding:12px;border-radius:12px;}
+.bed-preview-status small{line-height:1.4;}

@@ -46,6 +46,26 @@ jobs:
                   target.write_bytes(z.read(name))
           PY
           fi
+      - name: Import optional V17.6 bed preview archive
+        run: |
+          if [ -f gimiy-beds-v17.6.zip ]; then
+            python3 - <<'PY'
+          import zipfile, json
+          from pathlib import Path
+          allowed = {"src/gimmy/bed-previews.json", *("public/gimmy/bed-previews/bed-"+str(i).zfill(2)+".webp" for i in range(30))}
+          with zipfile.ZipFile("gimiy-beds-v17.6.zip") as z:
+              names = z.namelist()
+              if set(names) != allowed or len(names) != len(allowed) or sum(x.file_size for x in z.infolist()) > 4000000:
+                  raise ValueError("Unexpected bed archive contents")
+              manifest = json.loads(z.read("src/gimmy/bed-previews.json"))
+              if len(manifest) != 30 or any(not isinstance(b.get("name"), str) or "public/"+b.get("art","") not in allowed for b in manifest):
+                  raise ValueError("Invalid bed manifest")
+              for name in names:
+                  target = Path(name)
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  target.write_bytes(z.read(name))
+          PY
+          fi
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -76,6 +96,16 @@ jobs:
             git add -- public/gimmy/asset-update-v175 public/gimmy/custom-ui public/gimmy/ui public/gimmy/collection-ui src/gimmy/asset-update.json
             git rm -- gimiy-assets-v17.5.zip
             git commit -m "Import V17.5 original bug and UI assets"
+            git push origin HEAD:main
+          fi
+      - name: Persist imported bed previews
+        run: |
+          if [ -f gimiy-beds-v17.6.zip ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -- public/gimmy/bed-previews src/gimmy/bed-previews.json
+            git rm -- gimiy-beds-v17.6.zip
+            git commit -m "Import 30 original locked bed previews"
             git push origin HEAD:main
           fi
       - uses: actions/configure-pages@v5

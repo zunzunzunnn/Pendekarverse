@@ -16,10 +16,10 @@ export function lockedGroups(count: number, groups: string[], art: string[] = []
     const n = Math.max(0, Math.min(size, count - g * size));
     const cards = Array.from({ length: n }, (_, i) => {
       const index=g*size+i;
-      const label=bugs?(names[index]||fantasy(index)):name+" "+(i+1);
+      const label=names[index]||(bugs?fantasy(index):name+" "+(i+1));
       const src=art.length?(art[index]??""):"";
       const copies=owned[index]??0,unlocked=bugs&&copies>=NEED;
-      return `<button type="button" class="kx-card kx-soon ${unlocked?"kx-open":""}" data-album="${bugs?"1":"0"}" data-group="${name}" data-name="${label}" data-copies="${copies}" aria-label="${label}, ${unlocked?"terkumpul":"terkunci"}">${src?`<img class="soon-art" src="${src}" alt="" loading="lazy" decoding="async"/>`:unlocked?"<span class=\"album-symbol\">✦</span>":""}${unlocked?"":`<span class="bug-lock" aria-hidden="true"><img src="${lockSrc}" alt=""/></span>`}<b>${unlocked?label:copies?`${copies}/${NEED}`:"???"}</b></button>`;
+      return `<button type="button" class="kx-card kx-soon ${unlocked?"kx-open":""}" data-album="${bugs?"1":"0"}" data-bed-preview="${groups===BED_GROUPS?"1":"0"}" data-group="${name}" data-name="${label}" data-copies="${copies}" aria-label="${label}, ${unlocked?"terkumpul":"terkunci"}">${src?`<img class="soon-art" src="${src}" alt="" loading="lazy" decoding="async"/>`:unlocked?"<span class=\"album-symbol\">✦</span>":""}${unlocked?"":`<span class="bug-lock" aria-hidden="true"><img src="${lockSrc}" alt=""/></span>`}<b>${unlocked?label:copies?`${copies}/${NEED}`:groups===BED_GROUPS&&src?"LOCKED":"???"}</b></button>`;
     }).join("");
     return n ? `<section class="kx-group" style="background:${TINTS[g % TINTS.length]}"><h3>${name} · ${bugs?Array.from({length:n},(_,i)=>owned[g*size+i]??0).filter(v=>v>=NEED).length:0}/${n}</h3><div class="kx-grid">${cards}</div></section>` : "";
   }).join("");
@@ -39,6 +39,12 @@ addEventListener("click", (event) => {
   if(source)popup.querySelector<HTMLImageElement>(".bug-popup-art")!.src=source.src;
   popup.querySelector("h2")!.textContent=card.dataset.name??"Serangga baru";
   popup.querySelector(".soon-description")!.textContent=`Kelompok ${card.dataset.group} · ${unlocked?"Kartu terkumpul":copies+"/"+NEED+" kartu terkumpul"}. Menunggu rilis gameplay.`;
+ }else if(card.dataset.bedPreview==="1"){
+  popup.className="bug-upgrade-popup kxp-popup kxp-rare bed-preview-detail";
+  popup.innerHTML=`<button class="close round-button" aria-label="Tutup">×</button><div class="kxp"><div class="kxp-left"><div class="kxp-stage"><span class="evo">${source?'<img class="bug-popup-art" alt="">':'<span class="soon-placeholder">?</span>'}</span><span class="bug-lock"><img src="${lockSrc}" alt="Terkunci"></span></div><strong>LOCKED</strong></div><div class="kxp-right"><h2></h2><span class="kxp-tag">BED COLLECTION · COMING SOON</span><p class="soon-description"></p><div class="bed-preview-status"><b>Belum tersedia</b><small>Bed ini masih terkunci. Efek, harga, dan upgrade akan ditambahkan saat dirilis.</small></div><button class="primary" disabled>COMING SOON</button></div></div>`;
+  if(source)popup.querySelector<HTMLImageElement>(".bug-popup-art")!.src=source.src;
+  popup.querySelector("h2")!.textContent=card.dataset.name??"Bed baru";
+  popup.querySelector(".soon-description")!.textContent=`Kelompok ${card.dataset.group} · Preview desain bed.`;
  }else{
   popup.className="soon-popup";
   popup.innerHTML=`<img alt="" hidden><h2></h2><p></p><button class="primary">Tutup</button>`;

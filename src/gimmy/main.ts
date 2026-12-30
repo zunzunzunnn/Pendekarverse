@@ -1,6 +1,7 @@
 import "./style.css";
 import "./theme.css";
 import assetUpdate from "./asset-update.json";
+import bedPreviewData from "./bed-previews.json";
 import { addPoints, currentRoadMap, roadHtml, bindRoad } from "./maps";
 import { initSwipe } from "./swipe";
 import { openAlbumChest, unlockNext } from "./album";
@@ -877,7 +878,8 @@ function collectionLoading(loading: boolean) {
 function chooseBed() {
  if(state!=="home"||!ready)return;
  const available=BEDS.filter(b=>b.id!=="hamok"),owned=available.filter(b=>bedsOwned().includes(b.id)).length;
- collectionDialog("beds",`<div class="kx-title">BED ${owned}/30</div><div class="kx-grid">${available.map((b,i)=>{const has=bedsOwned().includes(b.id),lv=currentBedLevel(b.id);return `<button data-bed="${b.id}" aria-label="${b.name}" class="kx-card kx-${["common","rare","epic"][Math.floor(i/3)]??"epic"} ${has?"":"kx-locked"} ${progress.selectedBed===b.id?"picked":""}"><span class="evo"><img loading="lazy" decoding="async" src="${rootAsset(BED_CARDS[b.id]??BED_CARDS.daun!)}" alt=""/></span><b>${has?`LEVEL ${lv}`:"🔒 LOCKED"}</b>${has?`<span class="kx-meter"><i style="width:${lv*20}%"></i><b>${lv}/5</b></span>`:""}</button>`;}).join("")}</div>${lockedGroups(30-available.length,BED_GROUPS)}`,`${owned}/30`);
+ const previews=bedPreviewData as {name:string;art:string}[],lockedCount=Math.max(30-available.length,previews.length),bedTotal=available.length+lockedCount;
+ collectionDialog("beds",`<div class="kx-title">BED ${owned}/${bedTotal}</div><div class="kx-grid">${available.map((b,i)=>{const has=bedsOwned().includes(b.id),lv=currentBedLevel(b.id);return `<button data-bed="${b.id}" aria-label="${b.name}" class="kx-card kx-${["common","rare","epic"][Math.floor(i/3)]??"epic"} ${has?"":"kx-locked"} ${progress.selectedBed===b.id?"picked":""}"><span class="evo"><img loading="lazy" decoding="async" src="${rootAsset(BED_CARDS[b.id]??BED_CARDS.daun!)}" alt=""/></span><b>${has?`LEVEL ${lv}`:"🔒 LOCKED"}</b>${has?`<span class="kx-meter"><i style="width:${lv*20}%"></i><b>${lv}/5</b></span>`:""}</button>`;}).join("")}</div>${lockedGroups(lockedCount,BED_GROUPS,previews.map(p=>base+p.art),false,previews.map(p=>p.name))}`,`${owned}/${bedTotal}`);
  modal.querySelectorAll<HTMLButtonElement>("[data-bed]").forEach(b=>b.onclick=()=>bedPopup(b.dataset.bed as BedId));
 }
 function bedPopup(id:BedId){
