@@ -53,6 +53,8 @@ const $ = <T extends HTMLElement = HTMLElement>(s: string) =>
 const base = import.meta.env.BASE_URL,
   asset = (name: string) => `${base}gimmy/ui/${name}.webp`,
   rootAsset = (name: string) => `${base}${name}`;
+const skinPreviews=skinPreviewData as {name:string;art:string}[];
+const skinArt=(id:string)=>base+"gimmy/skins/"+(skinPreviews.length?id.replace(/\.webp$/,".png"):id);
 
 // Preserve all existing album card indices; append seven slots only when new art is imported.
 const extraComingSoon=assetUpdate.bugs as {name:string;art:string}[];
@@ -329,8 +331,6 @@ function chainClaimed(){try{return JSON.parse(localStorage.getItem("gimiy-missio
 function openMissionPanel(){if(state!=="home")return;const claims=progress.missionClaims??=[];const completed=claims.length;const rewards=[[15,"Avatar"],[40,"Character Skin"],[85,"Legendary Chest"]] as const;
 const batch=[...missionBatch("daily"),...missionBatch("seasonal")];const chain=chainClaimed();
 // Skin IDs retain their historic strings for compatibility with saved ownership/equipment.
-const skinPreviews=skinPreviewData as {name:string;art:string}[];
-const skinArt=(id:string)=>base+"gimmy/skins/"+(skinPreviews.length?id.replace(/\.webp$/,".png"):id);
 const rewardArt=(n:number)=>n===15?profileAvatarSrc(SKIN_CARDS.length-1):n===40?skinArt(SKIN_CARDS[8][1]):base+"gimmy/custom-ui/chest-legendary.png";
 const section=(seasonal:boolean)=>`<h3>${seasonal?"SEASONAL MISSION":"DAILY MISSION"}</h3>${batch.map((m,i)=>{if((i>=3)!==seasonal)return "";const n=Math.min(m.goal,missionBaseline(m));const got=claims.includes(m.id);return `<div class="mission-panel-row"><div class="mission-row-copy"><b>${m.title}</b><div class="mastery-track labeled-track"><i style="width:${n/m.goal*100}%"></i><em>${n} / ${m.goal}</em></div><small>🪙 ${m.coins} + ${i%3===1?"🎁 "+(seasonal?"Gold":"Small")+" Chest":"💎 "+m.gems}</small></div><button class="primary" data-period-mission="${i}" ${got||n<m.goal?"disabled":""}>${got?"CLAIMED":"CLAIM"}</button></div>`;}).join("")}</section>`;
 dialog("MISSIONS",`<h3>MISSION CHAIN · ${completed}/85</h3><div class="mission-chain-track"><i style="width:${Math.min(100,completed/85*100)}%"></i>${rewards.map(([n,label])=>`<button style="left:${Math.min(94,n/85*100)}%" data-chain="${n}" ${completed<n||chain.includes(n)?"disabled":""}><img src="${rewardArt(n)}" alt="${label}"/><b>${n} MISSIONS</b><small>${label}</small><small>${chain.includes(n)?"CLAIMED":completed>=n?"CLAIM":"LOCKED"}</small></button>`).join("")}</div>${section(false)}${section(true)}<p style="text-align:center">DAILY RESET IN · <b id="mission-clock">${missionClock()}</b></p>`);
