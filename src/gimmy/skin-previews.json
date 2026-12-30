@@ -1,1 +1,82 @@
-[]
+[
+  {
+    "name": "Gimiy Minang",
+    "art": "gimmy/skins/locked-01.png"
+  },
+  {
+    "name": "Gimiy Mawar Rimba",
+    "art": "gimmy/skins/locked-02.png"
+  },
+  {
+    "name": "Gimiy Pesta Tropis",
+    "art": "gimmy/skins/locked-03.png"
+  },
+  {
+    "name": "Gimiy Penjelajah Lumut",
+    "art": "gimmy/skins/locked-04.png"
+  },
+  {
+    "name": "Gimiy Anggrek Ungu",
+    "art": "gimmy/skins/locked-05.png"
+  },
+  {
+    "name": "Gimiy Surya",
+    "art": "gimmy/skins/locked-06.png"
+  },
+  {
+    "name": "Gimiy Kristal Es",
+    "art": "gimmy/skins/locked-07.png"
+  },
+  {
+    "name": "Gimiy Ombak Bunga",
+    "art": "gimmy/skins/locked-08.png"
+  },
+  {
+    "name": "Gimiy Taman Permen",
+    "art": "gimmy/skins/locked-09.png"
+  },
+  {
+    "name": "Gimiy Lentera Rimba",
+    "art": "gimmy/skins/locked-10.png"
+  },
+  {
+    "name": "Gimiy Penjelajah Senja",
+    "art": "gimmy/skins/locked-11.png"
+  },
+  {
+    "name": "Gimiy Alkemis Daun",
+    "art": "gimmy/skins/locked-12.png"
+  },
+  {
+    "name": "Gimiy Pemburu Hutan",
+    "art": "gimmy/skins/locked-13.png"
+  },
+  {
+    "name": "Gimiy Lebah Mengantuk",
+    "art": "gimmy/skins/locked-14.png"
+  },
+  {
+    "name": "Gimiy Jamur Lentera",
+    "art": "gimmy/skins/locked-15.png"
+  },
+  {
+    "name": "Gimiy Penari Mahkota",
+    "art": "gimmy/skins/locked-16.png"
+  },
+  {
+    "name": "Gimiy Penjaga Hutan",
+    "art": "gimmy/skins/locked-17.png"
+  },
+  {
+    "name": "Gimiy Bunga Nusantara",
+    "art": "gimmy/skins/locked-18.png"
+  },
+  {
+    "name": "Gimiy Penjelajah Batik",
+    "art": "gimmy/skins/locked-19.png"
+  },
+  {
+    "name": "Gimiy Pesisir",
+    "art": "gimmy/skins/locked-20.png"
+  }
+]
