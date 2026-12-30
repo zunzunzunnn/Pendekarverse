@@ -658,10 +658,9 @@ function startNight(level:number){
 }
 modal.addEventListener("close",closeNightRun);
 function collectionDialog(kind: "beds" | "skins" | "bugs", body: string, total: string) {
-  const title = kind==="beds"?"BED COLLECTION":kind==="skins"?"SKINS COLLECTION":"BUGS COLLECTION";
-  const titleIcon=kind==="beds"?"Bed%20Upgrade.webp":kind==="skins"?"Collection.webp":"Bug%20Guide2.webp";
+  const title = kind === "beds" ? "Asset2_0000s_0000_Beds-Collection.webp" : kind === "skins" ? "Asset2_0000s_0001_Skins-Collection.webp" : "Asset2_0000s_0002_Bugs-Guide-Collection.webp";
   modal.classList.add("collection-dialog");
-  modal.innerHTML = `<div class="collection-bg"></div><img class="collection-panel" src="${base}gimmy/collection-ui/Asset2_0000s_0005_Panel.webp" alt=""/><div class="collection-title collection-title-new"><img src="${base}gimmy/collection-ui/${titleIcon}?v=1751" alt=""/><strong>${title}</strong></div><div class="collection-total"><img src="${base}gimmy/collection-ui/Asset2_0000s_0004_Total-Skin.webp" alt="Total"/><strong>${total}</strong></div><button class="collection-exit" aria-label="Kembali ke main menu"><img src="${base}gimmy/collection-ui/Asset2_0000s_0003_Exit.webp" alt="Exit"/></button><div class="collection-content">${body}</div>`;
+  modal.innerHTML = `<div class="collection-bg"></div><img class="collection-panel" src="${base}gimmy/collection-ui/Asset2_0000s_0005_Panel.webp" alt=""/><img class="collection-title" src="${base}gimmy/collection-ui/${title}" alt=""/><div class="collection-total"><img src="${base}gimmy/collection-ui/Asset2_0000s_0004_Total-Skin.webp" alt="Total"/><strong>${total}</strong></div><button class="collection-exit" aria-label="Kembali ke main menu"><img src="${base}gimmy/collection-ui/Asset2_0000s_0003_Exit.webp" alt="Exit"/></button><div class="collection-content">${body}</div>`;
   modal.querySelector(".collection-exit")!.addEventListener("click", () => modal.close());
   modal.addEventListener("close", () => modal.classList.remove("collection-dialog"), { once: true });
   if (!modal.open) modal.showModal();
