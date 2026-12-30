@@ -66,6 +66,34 @@ jobs:
                   target.write_bytes(z.read(name))
           PY
           fi
+      - name: Import V17.7 original PNG skins
+        run: |
+          if [ -f gimiy-skins-v17.7.zip ]; then
+            python3 - <<'PY'
+          import zipfile, json
+          from pathlib import Path
+          skins = ["0000_Nusantara","0001_Galaxy","0002_Kuning","0003_Hijau","0004_Kakek","0005_Malam","0006_Petualang","0007_Biru-Langit","0008_Sakura","0009_Merah"]
+          old = ["public/gimmy/skins/Asset2_0000s_0002s_"+s for s in skins]
+          previews = ["public/gimmy/skins/locked-"+str(i).zfill(2)+".png" for i in range(1,21)]
+          allowed = {"src/gimmy/skin-previews.json", *(s+".png" for s in old), *previews}
+          with zipfile.ZipFile("gimiy-skins-v17.7.zip") as z:
+              names = z.namelist()
+              if set(names) != allowed or len(names) != len(allowed) or sum(x.file_size for x in z.infolist()) > 4000000:
+                  raise ValueError("Unexpected skin archive contents")
+              manifest = json.loads(z.read("src/gimmy/skin-previews.json"))
+              if len(manifest) != 20 or {"public/"+b.get("art","") for b in manifest} != set(previews) or any(not isinstance(b.get("name"), str) for b in manifest):
+                  raise ValueError("Invalid skin manifest")
+              for name in names:
+                  data = z.read(name)
+                  if name.endswith(".png") and not data.startswith(b"\x89PNG\r\n\x1a\n"):
+                      raise ValueError("Not a PNG: "+name)
+                  target = Path(name)
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  target.write_bytes(data)
+              for path in old:
+                  Path(path+".webp").unlink(missing_ok=True)
+          PY
+          fi
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -106,6 +134,16 @@ jobs:
             git add -- public/gimmy/bed-previews src/gimmy/bed-previews.json
             git rm -- gimiy-beds-v17.6.zip
             git commit -m "Import 30 original locked bed previews"
+            git push origin HEAD:main
+          fi
+      - name: Persist imported PNG skins after successful build
+        run: |
+          if [ -f gimiy-skins-v17.7.zip ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A -- public/gimmy/skins src/gimmy/skin-previews.json
+            git rm -- gimiy-skins-v17.7.zip
+            git commit -m "Import 30 original PNG skin assets and retire 10 WebP duplicates"
             git push origin HEAD:main
           fi
       - uses: actions/configure-pages@v5
