@@ -1,7 +1,7 @@
 // Source art: the owner's Drive Chest and Icon folders, copied byte-for-byte.
 const root=import.meta.env.BASE_URL+"gimmy/custom-ui/";
-const revisedMenuIcons=new Set(["daily-gift","shop","mission","achievement","night-adventure","inventory"]);
-export const uiSrc=(name:string)=>root+name+".png"+(revisedMenuIcons.has(name)?"?v=1751":"");
+const revisedMenuIcons=new Set(["daily-gift","shop","mission","achievement","night-adventure","inventory","settings","bed-upgrade","collection","bugs","info"]);
+export const uiSrc=(name:string)=>root+name+".png"+(revisedMenuIcons.has(name)?"?v=178":"");
 export const uiIcon=(name:string)=>`<img class="custom-icon" src="${uiSrc(name)}" alt="" aria-hidden="true" draggable="false"/>`;
 export type Currency="coin"|"gem"|"hammer";
 const symbols:Record<string,Currency>={"🪙":"coin","💎":"gem","🔨":"hammer"};

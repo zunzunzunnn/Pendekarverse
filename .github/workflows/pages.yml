@@ -94,6 +94,37 @@ jobs:
                   Path(path+".webp").unlink(missing_ok=True)
           PY
           fi
+      - name: Import V17.8 original PNG menu icons
+        run: |
+          if [ -f gimiy-icons-v17.8.zip ]; then
+            python3 - <<'PY'
+          import zipfile, struct
+          from pathlib import Path
+          mapping = {
+              "icon_0000_setting.png":"settings",
+              "icon_0001_bed-upgd.png":"bed-upgrade",
+              "icon_0002_collection.png":"collection",
+              "icon_0003_shop.png":"shop",
+              "icon_0004_bugs.png":"bugs",
+              "icon_0005_mission.png":"mission",
+              "icon_0006_gift.png":"daily-gift",
+              "icon_0007_achiev.png":"achievement",
+              "icon_0008_inform.png":"info",
+              "icon_0009_invent.png":"inventory",
+              "icon_0010_advent.png":"night-adventure",
+          }
+          with zipfile.ZipFile("gimiy-icons-v17.8.zip") as z:
+              names = z.namelist()
+              if set(names) != set(mapping) or len(names) != len(mapping) or sum(x.file_size for x in z.infolist()) > 1000000:
+                  raise ValueError("Unexpected icon archive contents")
+              for name, target in mapping.items():
+                  data = z.read(name)
+                  if not data.startswith(b"\x89PNG\r\n\x1a\n") or len(data)<24 or struct.unpack(">II",data[16:24]) != (128,128):
+                      raise ValueError("Invalid PNG icon: "+name)
+                  Path("public/gimmy/custom-ui",target+".png").write_bytes(data)
+              print("Imported all 11 original 128x128 PNG menu icons")
+          PY
+          fi
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -144,6 +175,16 @@ jobs:
             git add -A -- public/gimmy/skins src/gimmy/skin-previews.json
             git rm -- gimiy-skins-v17.7.zip
             git commit -m "Import 30 original PNG skin assets and retire 10 WebP duplicates"
+            git push origin HEAD:main
+          fi
+      - name: Persist imported menu icons
+        run: |
+          if [ -f gimiy-icons-v17.8.zip ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -- public/gimmy/custom-ui
+            git rm -- gimiy-icons-v17.8.zip
+            git commit -m "Import 11 original V17.8 PNG menu icons"
             git push origin HEAD:main
           fi
       - uses: actions/configure-pages@v5
