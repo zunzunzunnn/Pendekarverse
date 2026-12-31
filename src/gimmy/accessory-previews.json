@@ -2,7 +2,7 @@
   {
     "id": "preview-hat-0000",
     "slot": "hat",
-    "name": "Bamboo Hat",
+    "name": "Bamboo Cap",
     "art": "assets/accessories/hat/preview-hat-0000.png",
     "locked": true,
     "ability": {
@@ -16,7 +16,7 @@
   {
     "id": "preview-hat-0001",
     "slot": "hat",
-    "name": "Coconut Hat",
+    "name": "Coco Cap",
     "art": "assets/accessories/hat/preview-hat-0001.png",
     "locked": true,
     "ability": {
@@ -30,7 +30,7 @@
   {
     "id": "preview-hat-0002",
     "slot": "hat",
-    "name": "Snowy Hat",
+    "name": "Snow Cap",
     "art": "assets/accessories/hat/preview-hat-0002.png",
     "locked": true,
     "ability": {
@@ -44,7 +44,7 @@
   {
     "id": "preview-hat-0003",
     "slot": "hat",
-    "name": "Forest Hat",
+    "name": "Leaf Cap",
     "art": "assets/accessories/hat/preview-hat-0003.png",
     "locked": true,
     "ability": {
@@ -58,7 +58,7 @@
   {
     "id": "preview-hat-0004",
     "slot": "hat",
-    "name": "Candy Hat",
+    "name": "Candy Cap",
     "art": "assets/accessories/hat/preview-hat-0004.png",
     "locked": true,
     "ability": {
@@ -72,7 +72,7 @@
   {
     "id": "preview-hat-0005",
     "slot": "hat",
-    "name": "Purple Hat",
+    "name": "Plum Cap",
     "art": "assets/accessories/hat/preview-hat-0005.png",
     "locked": true,
     "ability": {
@@ -86,7 +86,7 @@
   {
     "id": "preview-hat-0006",
     "slot": "hat",
-    "name": "Christmas Hat",
+    "name": "Santa Cap",
     "art": "assets/accessories/hat/preview-hat-0006.png",
     "locked": true,
     "ability": {
@@ -100,7 +100,7 @@
   {
     "id": "preview-hat-0007",
     "slot": "hat",
-    "name": "Winter Hat",
+    "name": "Frost Cap",
     "art": "assets/accessories/hat/preview-hat-0007.png",
     "locked": true,
     "ability": {
@@ -114,7 +114,7 @@
   {
     "id": "preview-hat-0008",
     "slot": "hat",
-    "name": "Hat 09",
+    "name": "Acorn Cap",
     "art": "assets/accessories/hat/preview-hat-0008.png",
     "locked": true,
     "ability": {
@@ -128,7 +128,7 @@
   {
     "id": "preview-hat-0009",
     "slot": "hat",
-    "name": "Hat 10",
+    "name": "Berry Cap",
     "art": "assets/accessories/hat/preview-hat-0009.png",
     "locked": true,
     "ability": {
@@ -142,7 +142,7 @@
   {
     "id": "preview-hat-0010",
     "slot": "hat",
-    "name": "Chibi Santa Hat With Sleeping Mouse Emblem Hat",
+    "name": "Mouse Cap",
     "art": "assets/accessories/hat/preview-hat-0010.png",
     "locked": true,
     "ability": {
@@ -156,7 +156,7 @@
   {
     "id": "preview-hat-0011",
     "slot": "hat",
-    "name": "Hat 12",
+    "name": "Dream Cap",
     "art": "assets/accessories/hat/preview-hat-0011.png",
     "locked": true,
     "ability": {
@@ -170,7 +170,7 @@
   {
     "id": "preview-hat-0012",
     "slot": "hat",
-    "name": "Cozy Blue Snowflake Earflap Hat Hat",
+    "name": "Snow Flap",
     "art": "assets/accessories/hat/preview-hat-0012.png",
     "locked": true,
     "ability": {
@@ -184,7 +184,7 @@
   {
     "id": "preview-hat-0013",
     "slot": "hat",
-    "name": "Leaf Hat",
+    "name": "Leaf Hood",
     "art": "assets/accessories/hat/preview-hat-0013.png",
     "locked": true,
     "ability": {
@@ -198,7 +198,7 @@
   {
     "id": "preview-hat-0014",
     "slot": "hat",
-    "name": "Hat 15",
+    "name": "Moon Cap",
     "art": "assets/accessories/hat/preview-hat-0014.png",
     "locked": true,
     "ability": {
@@ -212,7 +212,7 @@
   {
     "id": "preview-hat-0015",
     "slot": "hat",
-    "name": "Hat 16",
+    "name": "Bloom Cap",
     "art": "assets/accessories/hat/preview-hat-0015.png",
     "locked": true,
     "ability": {
@@ -226,7 +226,7 @@
   {
     "id": "preview-hat-0016",
     "slot": "hat",
-    "name": "Hat 17",
+    "name": "Moss Cap",
     "art": "assets/accessories/hat/preview-hat-0016.png",
     "locked": true,
     "ability": {
@@ -240,7 +240,7 @@
   {
     "id": "preview-hat-0017",
     "slot": "hat",
-    "name": "Hat 18",
+    "name": "Twig Cap",
     "art": "assets/accessories/hat/preview-hat-0017.png",
     "locked": true,
     "ability": {
@@ -254,7 +254,7 @@
   {
     "id": "preview-blanket-0000",
     "slot": "blanket",
-    "name": "Bamboo Blanket",
+    "name": "Bamboo Wrap",
     "art": "assets/accessories/blanket/preview-blanket-0000.png",
     "locked": true,
     "ability": {
@@ -268,7 +268,7 @@
   {
     "id": "preview-blanket-0001",
     "slot": "blanket",
-    "name": "Coconut Blanket",
+    "name": "Coco Wrap",
     "art": "assets/accessories/blanket/preview-blanket-0001.png",
     "locked": true,
     "ability": {
@@ -282,7 +282,7 @@
   {
     "id": "preview-blanket-0002",
     "slot": "blanket",
-    "name": "Snowy Blanket",
+    "name": "Snow Wrap",
     "art": "assets/accessories/blanket/preview-blanket-0002.png",
     "locked": true,
     "ability": {
@@ -296,7 +296,7 @@
   {
     "id": "preview-blanket-0003",
     "slot": "blanket",
-    "name": "Forest Blanket",
+    "name": "Leaf Wrap",
     "art": "assets/accessories/blanket/preview-blanket-0003.png",
     "locked": true,
     "ability": {
@@ -310,7 +310,7 @@
   {
     "id": "preview-blanket-0004",
     "slot": "blanket",
-    "name": "Candy Blanket",
+    "name": "Candy Wrap",
     "art": "assets/accessories/blanket/preview-blanket-0004.png",
     "locked": true,
     "ability": {
@@ -324,7 +324,7 @@
   {
     "id": "preview-blanket-0005",
     "slot": "blanket",
-    "name": "Purple Blanket",
+    "name": "Plum Wrap",
     "art": "assets/accessories/blanket/preview-blanket-0005.png",
     "locked": true,
     "ability": {
@@ -338,7 +338,7 @@
   {
     "id": "preview-blanket-0006",
     "slot": "blanket",
-    "name": "Christmas Blanket",
+    "name": "Holly Wrap",
     "art": "assets/accessories/blanket/preview-blanket-0006.png",
     "locked": true,
     "ability": {
@@ -352,7 +352,7 @@
   {
     "id": "preview-blanket-0007",
     "slot": "blanket",
-    "name": "Winter Blanket",
+    "name": "Frost Wrap",
     "art": "assets/accessories/blanket/preview-blanket-0007.png",
     "locked": true,
     "ability": {
@@ -366,7 +366,7 @@
   {
     "id": "preview-blanket-0008",
     "slot": "blanket",
-    "name": "Nusantara Blanket",
+    "name": "Batik Wrap",
     "art": "assets/accessories/blanket/preview-blanket-0008.png",
     "locked": true,
     "ability": {
@@ -380,7 +380,7 @@
   {
     "id": "preview-blanket-0009",
     "slot": "blanket",
-    "name": "Leaf Blanket",
+    "name": "Moss Wrap",
     "art": "assets/accessories/blanket/preview-blanket-0009.png",
     "locked": true,
     "ability": {
@@ -394,7 +394,7 @@
   {
     "id": "preview-blanket-0010",
     "slot": "blanket",
-    "name": "Blanket 11",
+    "name": "Stone Wrap",
     "art": "assets/accessories/blanket/preview-blanket-0010.png",
     "locked": true,
     "ability": {
@@ -422,7 +422,7 @@
   {
     "id": "preview-pillow-0001",
     "slot": "pillow",
-    "name": "Coconut Pillow",
+    "name": "Coco Pillow",
     "art": "assets/accessories/pillow/preview-pillow-0001.png",
     "locked": true,
     "ability": {
@@ -436,7 +436,7 @@
   {
     "id": "preview-pillow-0002",
     "slot": "pillow",
-    "name": "Snowy Pillow",
+    "name": "Snow Pillow",
     "art": "assets/accessories/pillow/preview-pillow-0002.png",
     "locked": true,
     "ability": {
@@ -450,7 +450,7 @@
   {
     "id": "preview-pillow-0003",
     "slot": "pillow",
-    "name": "Forest Pillow",
+    "name": "Leaf Pillow",
     "art": "assets/accessories/pillow/preview-pillow-0003.png",
     "locked": true,
     "ability": {
@@ -478,7 +478,7 @@
   {
     "id": "preview-pillow-0005",
     "slot": "pillow",
-    "name": "Purple Pillow",
+    "name": "Plum Pillow",
     "art": "assets/accessories/pillow/preview-pillow-0005.png",
     "locked": true,
     "ability": {
@@ -492,7 +492,7 @@
   {
     "id": "preview-pillow-0006",
     "slot": "pillow",
-    "name": "Christmas Pillow",
+    "name": "Holly Pillow",
     "art": "assets/accessories/pillow/preview-pillow-0006.png",
     "locked": true,
     "ability": {
@@ -506,7 +506,7 @@
   {
     "id": "preview-pillow-0007",
     "slot": "pillow",
-    "name": "Winter Pillow",
+    "name": "Frost Pillow",
     "art": "assets/accessories/pillow/preview-pillow-0007.png",
     "locked": true,
     "ability": {
@@ -520,7 +520,7 @@
   {
     "id": "preview-pillow-0008",
     "slot": "pillow",
-    "name": "Nusantara Pillow",
+    "name": "Batik Pillow",
     "art": "assets/accessories/pillow/preview-pillow-0008.png",
     "locked": true,
     "ability": {
@@ -534,7 +534,7 @@
   {
     "id": "preview-pillow-0009",
     "slot": "pillow",
-    "name": "Pillow 10",
+    "name": "Wood Pillow",
     "art": "assets/accessories/pillow/preview-pillow-0009.png",
     "locked": true,
     "ability": {
@@ -548,7 +548,7 @@
   {
     "id": "preview-pillow-0010",
     "slot": "pillow",
-    "name": "Pillow 11",
+    "name": "Stone Pillow",
     "art": "assets/accessories/pillow/preview-pillow-0010.png",
     "locked": true,
     "ability": {
@@ -562,7 +562,7 @@
   {
     "id": "preview-pillow-0011",
     "slot": "pillow",
-    "name": "Pillow 12",
+    "name": "Moss Pillow",
     "art": "assets/accessories/pillow/preview-pillow-0011.png",
     "locked": true,
     "ability": {
@@ -576,7 +576,7 @@
   {
     "id": "preview-outfit-0000",
     "slot": "outfit",
-    "name": "Bamboo Outfit",
+    "name": "Bamboo Suit",
     "art": "assets/accessories/outfit/preview-outfit-0000.png",
     "locked": true,
     "ability": {
@@ -590,7 +590,7 @@
   {
     "id": "preview-outfit-0001",
     "slot": "outfit",
-    "name": "Coconut Outfit",
+    "name": "Coco Suit",
     "art": "assets/accessories/outfit/preview-outfit-0001.png",
     "locked": true,
     "ability": {
@@ -604,7 +604,7 @@
   {
     "id": "preview-outfit-0002",
     "slot": "outfit",
-    "name": "Snowy Outfit",
+    "name": "Snow Suit",
     "art": "assets/accessories/outfit/preview-outfit-0002.png",
     "locked": true,
     "ability": {
@@ -618,7 +618,7 @@
   {
     "id": "preview-outfit-0003",
     "slot": "outfit",
-    "name": "Forest Outfit",
+    "name": "Leaf Suit",
     "art": "assets/accessories/outfit/preview-outfit-0003.png",
     "locked": true,
     "ability": {
@@ -632,7 +632,7 @@
   {
     "id": "preview-outfit-0004",
     "slot": "outfit",
-    "name": "Candy Outfit",
+    "name": "Candy Suit",
     "art": "assets/accessories/outfit/preview-outfit-0004.png",
     "locked": true,
     "ability": {
@@ -646,7 +646,7 @@
   {
     "id": "preview-outfit-0005",
     "slot": "outfit",
-    "name": "Purple Outfit",
+    "name": "Plum Suit",
     "art": "assets/accessories/outfit/preview-outfit-0005.png",
     "locked": true,
     "ability": {
@@ -660,7 +660,7 @@
   {
     "id": "preview-outfit-0006",
     "slot": "outfit",
-    "name": "Christmas Outfit",
+    "name": "Holly Suit",
     "art": "assets/accessories/outfit/preview-outfit-0006.png",
     "locked": true,
     "ability": {
@@ -674,7 +674,7 @@
   {
     "id": "preview-outfit-0007",
     "slot": "outfit",
-    "name": "Winter Outfit",
+    "name": "Frost Suit",
     "art": "assets/accessories/outfit/preview-outfit-0007.png",
     "locked": true,
     "ability": {
@@ -688,7 +688,7 @@
   {
     "id": "preview-outfit-0008",
     "slot": "outfit",
-    "name": "Outfit 09",
+    "name": "Wood Suit",
     "art": "assets/accessories/outfit/preview-outfit-0008.png",
     "locked": true,
     "ability": {
@@ -702,7 +702,7 @@
   {
     "id": "preview-outfit-0009",
     "slot": "outfit",
-    "name": "Outfit 10",
+    "name": "Stone Suit",
     "art": "assets/accessories/outfit/preview-outfit-0009.png",
     "locked": true,
     "ability": {
@@ -716,7 +716,7 @@
   {
     "id": "preview-outfit-0010",
     "slot": "outfit",
-    "name": "Outfit 11",
+    "name": "Moss Suit",
     "art": "assets/accessories/outfit/preview-outfit-0010.png",
     "locked": true,
     "ability": {
