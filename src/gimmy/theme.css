@@ -322,3 +322,17 @@ ol.road { display: flex; flex-direction: column; gap: 0; list-style: none; margi
 
 /* Keep Accessories six across, including compact landscape. */
 .collection-dialog .accessory-categories .accessory-grid{grid-template-columns:repeat(6,minmax(0,1fr))!important;justify-content:center;padding-inline:0}.collection-dialog .accessory-grid .kx-card{width:100%;max-width:100%;box-sizing:border-box;margin:0}.collection-dialog .accessory-grid .kx-card>.evo{left:auto;right:auto;top:auto;bottom:auto;translate:none;transform:none}.collection-dialog .accessory-grid .kx-card .accessory-card-art{object-position:50% 50%;translate:none;transform:scale(1.22)}
+
+/* Unified Inventory: preserve original Expression collection backdrop and header. */
+#home-nav>#book,#home-nav>#my-bed,#home-nav>#skins{display:none!important}
+.collection-dialog:has(.inventory-collection) .collection-bg{background:url("/Pendekarverse/gimmy/collection-ui/Asset2_0000s_0006_Background-Collection.webp") center/cover no-repeat!important}
+.collection-dialog:has(.inventory-collection) .collection-panel{display:block!important}
+.collection-content.inventory-collection{box-sizing:border-box;left:8%;right:8%;padding-inline:clamp(6px,1.5vw,18px);scrollbar-gutter:stable both-edges;overflow-x:hidden}
+.inventory-tabs{display:flex;justify-content:center;align-items:center;gap:clamp(5px,1.5vw,16px);margin:0 auto 6px;width:100%;position:relative;z-index:2}
+.inventory-tabs button{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;padding:3px 8px;border-radius:12px;background:#294739c9;border:2px solid transparent;color:#fff0c8;box-shadow:none}
+.inventory-tabs button.selected{background:#efc87c;border-color:#fff0b7;color:#263d30}
+.inventory-tabs img{display:block;width:clamp(30px,6vw,64px);height:clamp(30px,9dvh,64px);object-fit:contain}
+.inventory-tabs span{font-size:clamp(9px,1.4vw,16px);font-weight:800;white-space:nowrap}
+.inventory-tools{display:flex;justify-content:center;margin:0 auto 7px}.inventory-tools button{font-size:10px;padding:3px 10px;border-radius:9px;background:#294739aa;color:#fff0c8;border:1px solid #d8cba2}
+.accessory-subtabs{display:flex;justify-content:center;gap:5px;margin:4px auto 8px}.accessory-subtabs button{flex:1;min-width:0;max-width:150px;padding:6px 2px;border:1px solid #a6ad80;background:#2d4738;color:#f5e3b2;border-radius:8px;font-size:clamp(9px,1.3vw,13px)}.accessory-subtabs button.selected{background:#e5c17b;color:#24392d}
+.inventory-collection>.skin-card-grid{justify-content:center;justify-items:center}.skin-lore{max-width:38ch;margin:8px auto;line-height:1.4}
