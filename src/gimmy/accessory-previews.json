@@ -1,0 +1,366 @@
+[
+  {
+    "id": "preview-hat-0000",
+    "slot": "hat",
+    "name": "Bamboo Hat",
+    "art": "assets/accessories/hat/preview-hat-0000.png",
+    "locked": true
+  },
+  {
+    "id": "preview-hat-0001",
+    "slot": "hat",
+    "name": "Coconut Hat",
+    "art": "assets/accessories/hat/preview-hat-0001.png",
+    "locked": true
+  },
+  {
+    "id": "preview-hat-0002",
+    "slot": "hat",
+    "name": "Snowy Hat",
+    "art": "assets/accessories/hat/preview-hat-0002.png",
+    "locked": true
+  },
+  {
+    "id": "preview-hat-0003",
+    "slot": "hat",
+    "name": "Forest Hat",
+    "art": "assets/accessories/hat/preview-hat-0003.png",
+    "locked": true
+  },
+  {
+    "id": "preview-hat-0004",
+    "slot": "hat",
+    "name": "Candy Hat",
+    "art": "assets/accessories/hat/preview-hat-0004.png",
+    "locked": true
+  },
+  {
+    "id": "preview-hat-0005",
+    "slot": "hat",
+    "name": "Purple Hat",
+    "art": "assets/accessories/hat/preview-hat-0005.png",
+    "locked": true
+  },
+  {
+    "id": "preview-hat-0006",
+    "slot": "hat",
+    "name": "Christmas Hat",
+    "art": "assets/accessories/hat/preview-hat-0006.png",
+    "locked": true
+  },
+  {
+    "id": "preview-hat-0007",
+    "slot": "hat",
+    "name": "Winter Hat",
+    "art": "assets/accessories/hat/preview-hat-0007.png",
+    "locked": true
+  },
+  {
+    "id": "preview-hat-0008",
+    "slot": "hat",
+    "name": "Hat 09",
+    "art": "assets/accessories/hat/preview-hat-0008.png",
+    "locked": true
+  },
+  {
+    "id": "preview-hat-0009",
+    "slot": "hat",
+    "name": "Hat 10",
+    "art": "assets/accessories/hat/preview-hat-0009.png",
+    "locked": true
+  },
+  {
+    "id": "preview-hat-0010",
+    "slot": "hat",
+    "name": "Chibi Santa Hat With Sleeping Mouse Emblem Hat",
+    "art": "assets/accessories/hat/preview-hat-0010.png",
+    "locked": true
+  },
+  {
+    "id": "preview-hat-0011",
+    "slot": "hat",
+    "name": "Hat 12",
+    "art": "assets/accessories/hat/preview-hat-0011.png",
+    "locked": true
+  },
+  {
+    "id": "preview-hat-0012",
+    "slot": "hat",
+    "name": "Cozy Blue Snowflake Earflap Hat Hat",
+    "art": "assets/accessories/hat/preview-hat-0012.png",
+    "locked": true
+  },
+  {
+    "id": "preview-hat-0013",
+    "slot": "hat",
+    "name": "Leaf Hat",
+    "art": "assets/accessories/hat/preview-hat-0013.png",
+    "locked": true
+  },
+  {
+    "id": "preview-hat-0014",
+    "slot": "hat",
+    "name": "Hat 15",
+    "art": "assets/accessories/hat/preview-hat-0014.png",
+    "locked": true
+  },
+  {
+    "id": "preview-hat-0015",
+    "slot": "hat",
+    "name": "Hat 16",
+    "art": "assets/accessories/hat/preview-hat-0015.png",
+    "locked": true
+  },
+  {
+    "id": "preview-hat-0016",
+    "slot": "hat",
+    "name": "Hat 17",
+    "art": "assets/accessories/hat/preview-hat-0016.png",
+    "locked": true
+  },
+  {
+    "id": "preview-hat-0017",
+    "slot": "hat",
+    "name": "Hat 18",
+    "art": "assets/accessories/hat/preview-hat-0017.png",
+    "locked": true
+  },
+  {
+    "id": "preview-blanket-0000",
+    "slot": "blanket",
+    "name": "Bamboo Blanket",
+    "art": "assets/accessories/blanket/preview-blanket-0000.png",
+    "locked": true
+  },
+  {
+    "id": "preview-blanket-0001",
+    "slot": "blanket",
+    "name": "Coconut Blanket",
+    "art": "assets/accessories/blanket/preview-blanket-0001.png",
+    "locked": true
+  },
+  {
+    "id": "preview-blanket-0002",
+    "slot": "blanket",
+    "name": "Snowy Blanket",
+    "art": "assets/accessories/blanket/preview-blanket-0002.png",
+    "locked": true
+  },
+  {
+    "id": "preview-blanket-0003",
+    "slot": "blanket",
+    "name": "Forest Blanket",
+    "art": "assets/accessories/blanket/preview-blanket-0003.png",
+    "locked": true
+  },
+  {
+    "id": "preview-blanket-0004",
+    "slot": "blanket",
+    "name": "Candy Blanket",
+    "art": "assets/accessories/blanket/preview-blanket-0004.png",
+    "locked": true
+  },
+  {
+    "id": "preview-blanket-0005",
+    "slot": "blanket",
+    "name": "Purple Blanket",
+    "art": "assets/accessories/blanket/preview-blanket-0005.png",
+    "locked": true
+  },
+  {
+    "id": "preview-blanket-0006",
+    "slot": "blanket",
+    "name": "Christmas Blanket",
+    "art": "assets/accessories/blanket/preview-blanket-0006.png",
+    "locked": true
+  },
+  {
+    "id": "preview-blanket-0007",
+    "slot": "blanket",
+    "name": "Winter Blanket",
+    "art": "assets/accessories/blanket/preview-blanket-0007.png",
+    "locked": true
+  },
+  {
+    "id": "preview-blanket-0008",
+    "slot": "blanket",
+    "name": "Nusantara Blanket",
+    "art": "assets/accessories/blanket/preview-blanket-0008.png",
+    "locked": true
+  },
+  {
+    "id": "preview-blanket-0009",
+    "slot": "blanket",
+    "name": "Leaf Blanket",
+    "art": "assets/accessories/blanket/preview-blanket-0009.png",
+    "locked": true
+  },
+  {
+    "id": "preview-blanket-0010",
+    "slot": "blanket",
+    "name": "Blanket 11",
+    "art": "assets/accessories/blanket/preview-blanket-0010.png",
+    "locked": true
+  },
+  {
+    "id": "preview-pillow-0000",
+    "slot": "pillow",
+    "name": "Bamboo Pillow",
+    "art": "assets/accessories/pillow/preview-pillow-0000.png",
+    "locked": true
+  },
+  {
+    "id": "preview-pillow-0001",
+    "slot": "pillow",
+    "name": "Coconut Pillow",
+    "art": "assets/accessories/pillow/preview-pillow-0001.png",
+    "locked": true
+  },
+  {
+    "id": "preview-pillow-0002",
+    "slot": "pillow",
+    "name": "Snowy Pillow",
+    "art": "assets/accessories/pillow/preview-pillow-0002.png",
+    "locked": true
+  },
+  {
+    "id": "preview-pillow-0003",
+    "slot": "pillow",
+    "name": "Forest Pillow",
+    "art": "assets/accessories/pillow/preview-pillow-0003.png",
+    "locked": true
+  },
+  {
+    "id": "preview-pillow-0004",
+    "slot": "pillow",
+    "name": "Candy Pillow",
+    "art": "assets/accessories/pillow/preview-pillow-0004.png",
+    "locked": true
+  },
+  {
+    "id": "preview-pillow-0005",
+    "slot": "pillow",
+    "name": "Purple Pillow",
+    "art": "assets/accessories/pillow/preview-pillow-0005.png",
+    "locked": true
+  },
+  {
+    "id": "preview-pillow-0006",
+    "slot": "pillow",
+    "name": "Christmas Pillow",
+    "art": "assets/accessories/pillow/preview-pillow-0006.png",
+    "locked": true
+  },
+  {
+    "id": "preview-pillow-0007",
+    "slot": "pillow",
+    "name": "Winter Pillow",
+    "art": "assets/accessories/pillow/preview-pillow-0007.png",
+    "locked": true
+  },
+  {
+    "id": "preview-pillow-0008",
+    "slot": "pillow",
+    "name": "Nusantara Pillow",
+    "art": "assets/accessories/pillow/preview-pillow-0008.png",
+    "locked": true
+  },
+  {
+    "id": "preview-pillow-0009",
+    "slot": "pillow",
+    "name": "Pillow 10",
+    "art": "assets/accessories/pillow/preview-pillow-0009.png",
+    "locked": true
+  },
+  {
+    "id": "preview-pillow-0010",
+    "slot": "pillow",
+    "name": "Pillow 11",
+    "art": "assets/accessories/pillow/preview-pillow-0010.png",
+    "locked": true
+  },
+  {
+    "id": "preview-pillow-0011",
+    "slot": "pillow",
+    "name": "Pillow 12",
+    "art": "assets/accessories/pillow/preview-pillow-0011.png",
+    "locked": true
+  },
+  {
+    "id": "preview-outfit-0000",
+    "slot": "outfit",
+    "name": "Bamboo Outfit",
+    "art": "assets/accessories/outfit/preview-outfit-0000.png",
+    "locked": true
+  },
+  {
+    "id": "preview-outfit-0001",
+    "slot": "outfit",
+    "name": "Coconut Outfit",
+    "art": "assets/accessories/outfit/preview-outfit-0001.png",
+    "locked": true
+  },
+  {
+    "id": "preview-outfit-0002",
+    "slot": "outfit",
+    "name": "Snowy Outfit",
+    "art": "assets/accessories/outfit/preview-outfit-0002.png",
+    "locked": true
+  },
+  {
+    "id": "preview-outfit-0003",
+    "slot": "outfit",
+    "name": "Forest Outfit",
+    "art": "assets/accessories/outfit/preview-outfit-0003.png",
+    "locked": true
+  },
+  {
+    "id": "preview-outfit-0004",
+    "slot": "outfit",
+    "name": "Candy Outfit",
+    "art": "assets/accessories/outfit/preview-outfit-0004.png",
+    "locked": true
+  },
+  {
+    "id": "preview-outfit-0005",
+    "slot": "outfit",
+    "name": "Purple Outfit",
+    "art": "assets/accessories/outfit/preview-outfit-0005.png",
+    "locked": true
+  },
+  {
+    "id": "preview-outfit-0006",
+    "slot": "outfit",
+    "name": "Christmas Outfit",
+    "art": "assets/accessories/outfit/preview-outfit-0006.png",
+    "locked": true
+  },
+  {
+    "id": "preview-outfit-0007",
+    "slot": "outfit",
+    "name": "Winter Outfit",
+    "art": "assets/accessories/outfit/preview-outfit-0007.png",
+    "locked": true
+  },
+  {
+    "id": "preview-outfit-0008",
+    "slot": "outfit",
+    "name": "Outfit 09",
+    "art": "assets/accessories/outfit/preview-outfit-0008.png",
+    "locked": true
+  },
+  {
+    "id": "preview-outfit-0009",
+    "slot": "outfit",
+    "name": "Outfit 10",
+    "art": "assets/accessories/outfit/preview-outfit-0009.png",
+    "locked": true
+  },
+  {
+    "id": "preview-outfit-0010",
+    "slot": "outfit",
+    "name": "Outfit 11",
+    "art": "assets/accessories/outfit/preview-outfit-0010.png",
+    "locked": true
+  }
+]
