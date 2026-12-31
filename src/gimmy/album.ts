@@ -45,3 +45,9 @@ export function unlockNext(total:number,groups:string[],reward:(coins:number)=>v
  }
  return null;
 }
+
+export function unlockAlbumCards(indices:readonly number[],total:number,groups:string[],reward:(coins:number)=>void){
+ const owned=album(),size=Math.ceil(total/Math.max(1,groups.length)),changed:number[]=[],completed=new Set<number>();
+ for(const n of indices){if(n<0||n>=total||(owned[n]??0)>=NEED)continue;owned[n]=NEED;changed.push(n);const start=Math.floor(n/size)*size;if(Array.from({length:Math.min(size,total-start)},(_,i)=>start+i).every(i=>(owned[i]??0)>=NEED))completed.add(start);}
+ try{localStorage.setItem(KEY,JSON.stringify(owned));}catch{} for(const _ of completed)reward(500);return changed;
+}

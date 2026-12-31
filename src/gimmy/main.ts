@@ -5,7 +5,7 @@ import bedPreviewData from "./bed-previews.json";
 import skinPreviewData from "./skin-previews.json";
 import { addPoints, currentRoadMap, roadHtml, bindRoad } from "./maps";
 import { initSwipe } from "./swipe";
-import { openAlbumChest, unlockNext } from "./album";
+import { openAlbumChest, unlockNext, unlockAlbumCards, album, NEED } from "./album";
 import { dailyHtml, ticketHtml, bindDaily, extraTickets, useExtraTicket, type Catalog } from "./daily";
 import { lockedGroups, BUG_GROUPS, BED_GROUPS, SKIN_GROUPS } from "./locked";
 import { dropCard, countUp } from "./drop";
@@ -63,6 +63,9 @@ const comingSoonArt=[...Array.from({length:24},(_,i)=>base+`gimmy/coming-soon/bu
 const comingSoonCount=Math.max(49,comingSoonArt.length);
 const comingSoonGroups=comingSoonCount>50?[...BUG_GROUPS,"Kebun Ajaib"]:BUG_GROUPS;
 const comingSoonNames=[...Array(24).fill(""),...extraComingSoon.map(b=>b.name)] as string[];
+const ROAD_BUG_KEYS:Record<WorldId,readonly string[]>={"forest":["grasshopper","caterpillar","ant","beetle","cricket"],"village":["termite","cockroach","fly","gecko"],"rainforest":["snail","mosquito","frog","dragonfly"],"canopy":["spider","stag","mantis","wasp","bee"],"dream":["moth","stinkbug","firefly"]};
+const ROAD_PREVIEW_IDS:Record<WorldId,readonly number[]>={"forest":[24,28,29,30,31,32,36,41,43,44,55,0,1,2,3,4],"village":[26,27,33,35,37,50,51,52,5,6,7,8,9],"rainforest":[25,34,38,40,47,49,53,54,10,11,12,13,14],"canopy":[42,45,46,48,15,16,17,18,19],"dream":[39,20,21,22,23]};
+function roadBugCards(map:WorldId){return [...ROAD_BUG_KEYS[map].map(key=>({name:BUG_CARDS[bugKeys.indexOf(key as typeof bugKeys[number])]?.[0]??key,art:bugPreviewSrc(key),owned:bugCount(key)>0})),...ROAD_PREVIEW_IDS[map].filter(i=>i<comingSoonArt.length).map(i=>({name:comingSoonNames[i]||`Bug ${i+1}`,art:comingSoonArt[i]!,owned:(album()[i]??0)>=NEED}))];}
 const HOME_BACKGROUNDS: Record<WorldId, string> = {
   forest: "Asset2_0000s_0000s_0004_Forest.webp",
   village: "Asset2_0000s_0000s_0000_Village.webp",
@@ -667,10 +670,10 @@ type InventoryTab="skins"|"beds"|"accessories"|"bugs";
 type AccessoryCategory="hat"|"blanket"|"pillow"|"outfit";
 let accessoryCategory:AccessoryCategory="hat";
 function inventoryTabs(active:InventoryTab){
- const tabs:readonly [InventoryTab,string,string][]=[["skins","Skin",uiSrc("collection")],["beds","Bed",uiSrc("bed-upgrade")],["accessories","Accessories",base+"assets/accessories/hat/preview-hat-0000.png"],["bugs","Bugs",uiSrc("bugs")]];
- return `<nav class="inventory-tabs" aria-label="Inventory collection">${tabs.map(([id,label,art])=>`<button type="button" data-inventory-tab="${id}" class="${active===id?"selected":""}" aria-label="${label}" aria-pressed="${active===id}"><img src="${art}" alt=""/>${active===id?`<span>${label.toUpperCase()}</span>`:""}</button>`).join("")}</nav><div class="inventory-tools"><button type="button" id="inventory-powerups">POWER-UPS</button></div>`;
+ const tabs:readonly [InventoryTab,string,string][]=[["bugs","Bugs",uiSrc("bugs")],["skins","Skin",uiSrc("collection")],["beds","Bed",uiSrc("bed-upgrade")],["accessories","Accessories",base+"assets/accessories/hat/preview-hat-0000.png"]];
+ return `<nav class="inventory-tabs" aria-label="Inventory collection">${tabs.map(([id,label,art])=>`<button type="button" data-inventory-tab="${id}" class="${active===id?"selected":""}" aria-label="${label}" aria-pressed="${active===id}"><img src="${art}" alt=""/>${active===id?`<span>${label.toUpperCase()}</span>`:""}</button>`).join("")}</nav>`;
 }
-function openInventory(tab:InventoryTab="skins"){
+function openInventory(tab:InventoryTab="bugs"){
  if(state!=="home")return;
  if(tab==="beds")chooseBed();else if(tab==="bugs")book();else skinsCollection(tab);
 }
@@ -680,27 +683,31 @@ function collectionDialog(kind: "beds" | "skins" | "bugs", body: string, total: 
   modal.innerHTML = `<div class="collection-bg"></div><img class="collection-panel" src="${base}gimmy/collection-ui/Asset2_0000s_0005_Panel.webp" alt=""/><img class="collection-title" src="${base}gimmy/collection-ui/${title}" alt=""/><div class="collection-total"><img src="${base}gimmy/collection-ui/Asset2_0000s_0004_Total-Skin.webp" alt="Total"/><strong>${total}</strong></div><button class="collection-exit" aria-label="Kembali ke main menu"><img src="${base}gimmy/collection-ui/Asset2_0000s_0003_Exit.webp" alt="Exit"/></button><div class="collection-content inventory-collection">${inventoryTabs(active)}${body}</div>`;
   modal.querySelector(".collection-exit")!.addEventListener("click", () => modal.close());
   modal.querySelectorAll<HTMLButtonElement>("[data-inventory-tab]").forEach(b=>b.onclick=()=>openInventory(b.dataset.inventoryTab as InventoryTab));
-  modal.querySelector<HTMLButtonElement>("#inventory-powerups")!.onclick=()=>openPowerups();
+
   modal.addEventListener("close", () => modal.classList.remove("collection-dialog"), { once: true });
   if (!modal.open) modal.showModal();
 }
 function chooseLevel() {
   if(state!=="home"||!ready)return;
   modal.classList.remove("collection-dialog");
-  dialog("Peta Perjalanan", roadHtml(base));
+  dialog("Peta Perjalanan", roadHtml(base,roadBugCards,uiSrc("chest-small")));
   bindRoad(modal, (id)=>{
     progress.selectedMap=id;
+    if(id==="forest"){for(const key of ROAD_BUG_KEYS.forest)if(bugCount(key)===0)recordBug(key as typeof bugKeys[number],1,false);unlockAlbumCards(ROAD_PREVIEW_IDS.forest.filter(i=>i<comingSoonArt.length),comingSoonCount,comingSoonGroups,coins=>{progress.coins=(progress.coins??0)+coins;progress.lifetimeCoins=(progress.lifetimeCoins??0)+coins;});}
     save();
     refreshWorld();
     chooseLevel();
-  }, (gift, amount) => {
+  }, (gift, amount, map, batch) => {
     if(gift==="chest"){grantChest(0);save();refreshWallet(false);revealChest(0,chooseLevel);return;}
     if(gift==="bug"){
-      const n=unlockNext(comingSoonCount,comingSoonGroups,coins=>{progress.coins=(progress.coins??0)+coins;progress.lifetimeCoins=(progress.lifetimeCoins??0)+coins;});
-      if(n===null){progress.coins=(progress.coins??0)+200;progress.lifetimeCoins=(progress.lifetimeCoins??0)+200;}
+      const keys=ROAD_BUG_KEYS[map],ids=ROAD_PREVIEW_IDS[map].filter(i=>i<comingSoonArt.length);
+      const part=(n:number)=>batch===0?Math.ceil(n/2):Math.ceil(n/2);
+      const active=batch===0?keys.slice(0,part(keys.length)):keys.slice(part(keys.length));
+      const selected=batch===0?ids.slice(0,part(ids.length)):ids.slice(part(ids.length));
+      for(const key of active)if(bugCount(key)===0)recordBug(key as typeof bugKeys[number],1,false);
+      const unlocked=unlockAlbumCards(selected,comingSoonCount,comingSoonGroups,coins=>{progress.coins=(progress.coins??0)+coins;progress.lifetimeCoins=(progress.lifetimeCoins??0)+coins;});
       save();refreshWallet(false);chooseLevel();
-      if(n===null)rewardPopup("HADIAH!","🪙","+200");
-      else rewardPopup("SERANGGA BARU!",comingSoonArt[n]?`<img src="${comingSoonArt[n]}" alt=""/>`:"<span class='album-symbol'>✦</span>","Masuk ke koleksi");
+      rewardPopup("BUGS UNLOCKED!",`<div class="road-reward-art">${[...active.map(k=>bugPreviewSrc(k)),...unlocked.map(i=>comingSoonArt[i])].filter(Boolean).map(src=>`<img src="${src}" alt=""/>`).join("")}</div>`,"Masuk ke koleksi");
       return;
     }
     if(gift==="coin"){progress.coins=(progress.coins??0)+amount;progress.lifetimeCoins=(progress.lifetimeCoins??0)+amount;}
@@ -761,9 +768,9 @@ function book() {
   const rarity=(i:number)=>["common","rare","epic"][Math.min(2,Math.floor(i*3/bugKeys.length))]!;
   const meter=(key:string)=>{const n=bugCount(key),m=masteryFor(key);return `<span class="kx-meter ${m.canUpgrade?"ready":""}"><i style="width:${m.progress*100}%"></i><b>${m.canUpgrade?"⬆ ":""}${m.next===null?"MAX":`${n}/${m.next}`}</b></span>`;};
   const found=(k:string)=>((progress.bugs as Record<string,number>)[k]??progress.extraBugs?.[k]??0)>0;
-  const card=(k:(typeof bugKeys)[number],i:number)=>{const lv=masteryFor(k).level,has=found(k);return `<button class="kx-card kx-${rarity(i)} ${has?"":"kx-locked"}" data-bug-index="${i}" aria-label="${BUG_CARDS[i]![0]}"><span class="evo evo${stageOf(lv)}"><img loading="lazy" decoding="async" src="${bugPreviewSrc(k)}" alt=""/></span>${has?"":`<span class="bug-lock" aria-hidden="true"><img src="${base}gimmy/custom-ui/lock.png" alt=""/></span>`}<b>${has?`LEVEL ${lv}`:"NOT FOUND"}</b>${has?meter(k):""}</button>`;};
+  const card=(k:(typeof bugKeys)[number],i:number)=>{const lv=masteryFor(k).level,has=found(k);return `<button class="kx-card kx-${rarity(i)} ${has?"":"kx-locked"}" data-bug-index="${i}" aria-label="${BUG_CARDS[i]![0]}"><span class="evo evo${stageOf(lv)}"><img loading="lazy" decoding="async" src="${bugPreviewSrc(k)}" alt=""/></span>${has?"":`<span class="bug-lock" aria-hidden="true"><img src="${base}gimmy/custom-ui/lock.png" alt=""/></span>`}<b>${has?`LEVEL ${lv}`:"LOCKED"}</b>${has?meter(k):""}</button>`;};
   const all=bugKeys.map((k,i)=>({k,i})),mine=all.filter(x=>found(x.k)),missing=all.filter(x=>!found(x.k));
-  collectionDialog("bugs",`<div class="kx-title">SERANGGA ${mine.length}/${bugKeys.length}</div><div class="kx-grid">${mine.map(x=>card(x.k,x.i)).join("")}</div>${missing.length?`<div class="kx-title">BELUM DITEMUKAN</div><div class="kx-grid">${missing.map(x=>card(x.k,x.i)).join("")}</div>`:""}${lockedGroups(comingSoonCount,comingSoonGroups,comingSoonArt,true,comingSoonNames)}<section class="mastery-overview"><b>TOTAL BUG LEVEL · ${total}/${bugKeys.length*10}</b><div class="mastery-track"><i style="width:${total/(bugKeys.length*10)*100}%"></i></div><div class="mastery-rewards">${milestones}</div></section>`,`${total}/${bugKeys.length*10}`);
+  collectionDialog("bugs",`<section class="kx-group inventory-primary-group"><h3>BUGS · ${mine.length}/${bugKeys.length}</h3><div class="kx-grid">${[...mine,...missing].map(x=>card(x.k,x.i)).join("")}</div></section>${lockedGroups(comingSoonCount,comingSoonGroups,comingSoonArt,true,comingSoonNames)}<section class="mastery-overview"><b>TOTAL BUG LEVEL · ${total}/${bugKeys.length*10}</b><div class="mastery-track"><i style="width:${total/(bugKeys.length*10)*100}%"></i></div><div class="mastery-rewards">${milestones}</div></section>`,`${total}/${bugKeys.length*10}`);
   modal.querySelectorAll<HTMLButtonElement>("[data-mastery-claim]").forEach(b=>b.onclick=()=>claimMastery(Number(b.dataset.masteryClaim)));
   modal.querySelectorAll<HTMLButtonElement>("[data-bug-index]").forEach(b=>b.onclick=()=>showBugPopup(Number(b.dataset.bugIndex)));
 }
@@ -797,10 +804,10 @@ function showBugPopup(i:number){
   if(bugAnimations[key])previewRaf=requestAnimationFrame(animatePreview);
 }
 function skinsCollection(tab:"skins"|"accessories"="skins") {
- const body=tab==="skins"?`<div class="skin-card-grid">${SKIN_CARDS.map(([name,file],i)=>`<button class="skin-card skin-priced ${skinsOwned().includes(file)?"":"item-locked"}" data-skin-index="${i}" aria-label="${name}"><img loading="lazy" decoding="async" src="${skinArt(file)}" alt="${name}"/><span>${progress.selectedSkin===file?"✓ Equipped":skinsOwned().includes(file)?"Owned · Equip":"💎 "+skinPrices[i]}</span></button>`).join("")}</div><p id="skin-status" role="status">Skin equip disimpan; animasi skin gameplay belum tersedia.</p>`:`<div class="accessory-categories"><div class="accessory-subtabs" role="group" aria-label="Accessory category">${(["hat","blanket","pillow","outfit"] as const).map(slot=>`<button type="button" data-accessory-category="${slot}" class="${accessoryCategory===slot?"selected":""}" aria-pressed="${accessoryCategory===slot}">${slot.toUpperCase()}</button>`).join("")}</div>${[accessoryCategory].map(slot=>`<div class="kx-grid accessory-grid">${accessoryPreviews.filter(a=>a.slot===slot).map(a=>`<button data-accessory-preview="${a.id}" class="kx-card kx-${a.rarity} kx-locked" aria-label="${a.name}"><span class="evo"><img class="accessory-card-art" loading="lazy" decoding="async" src="${base+a.art}" alt=""/></span><span class="bug-lock" aria-hidden="true"><img src="${base}gimmy/custom-ui/lock.png" alt=""/></span><b>LOCKED</b></button>`).join("")}</div>`).join("")}</div>`;
+ const body=tab==="skins"?`<section class="kx-group inventory-primary-group"><h3>ORIGINAL SKINS</h3><div class="kx-grid">${SKIN_CARDS.map(([name,file],i)=>`<button class="kx-card kx-${["common","rare","epic"][i%3]} ${skinsOwned().includes(file)?"":"kx-locked"}" data-skin-index="${i}" aria-label="${name}"><span class="evo"><img loading="lazy" decoding="async" src="${skinArt(file)}" alt="${name}"/></span>${skinsOwned().includes(file)?"":`<span class="bug-lock"><img src="${base}gimmy/custom-ui/lock.png" alt=""/></span>`}<b>${progress.selectedSkin===file?"EQUIPPED":skinsOwned().includes(file)?"OWNED":"LOCKED"}</b></button>`).join("")}</div></section><p id="skin-status" role="status">Skin equip disimpan; animasi skin gameplay belum tersedia.</p>`:`<div class="accessory-categories"><div class="accessory-subtabs" role="group" aria-label="Accessory category">${(["hat","blanket","pillow","outfit"] as const).map(slot=>`<button type="button" data-accessory-category="${slot}" class="${accessoryCategory===slot?"selected":""}" aria-pressed="${accessoryCategory===slot}">${slot.toUpperCase()}</button>`).join("")}</div>${[accessoryCategory].map(slot=>`<section class="kx-group inventory-primary-group"><h3>${slot.toUpperCase()}</h3><div class="kx-grid accessory-grid">${accessoryPreviews.filter(a=>a.slot===slot).map(a=>`<button data-accessory-preview="${a.id}" class="kx-card kx-${a.rarity} kx-locked" aria-label="${a.name}"><span class="evo"><img class="accessory-card-art" loading="lazy" decoding="async" src="${base+a.art}" alt=""/></span><span class="bug-lock" aria-hidden="true"><img src="${base}gimmy/custom-ui/lock.png" alt=""/></span><b>LOCKED</b></button>`).join("")}</div></section>`).join("")}</div>`;
  collectionDialog("skins",body+(tab==="skins"?lockedGroups(100-SKIN_CARDS.length,SKIN_GROUPS,skinPreviews.map(s=>base+s.art),false,skinPreviews.map(s=>s.name)):""),tab==="skins"?`${SKIN_CARDS.filter(([,file])=>skinsOwned().includes(file)).length}/${SKIN_CARDS.length}`:`${accessoryPreviews.filter(a=>accessoriesOwned().includes(a.id)&&!a.locked).length}/${accessoryPreviews.length}`,tab);
  modal.querySelectorAll<HTMLButtonElement>("[data-accessory-category]").forEach(b=>b.onclick=()=>{accessoryCategory=b.dataset.accessoryCategory as AccessoryCategory;skinsCollection("accessories");});
- modal.querySelectorAll<HTMLButtonElement>("[data-accessory-preview]").forEach(b=>b.onclick=()=>{const a=accessoryPreviews.find(x=>x.id===b.dataset.accessoryPreview);if(!a)return;const d=document.createElement("dialog");d.className="bug-upgrade-popup accessory-detail-popup";d.innerHTML=`<button class="close round-button" aria-label="Close">×</button><div class="kxp"><div class="kxp-left"><div class="kxp-stage accessory-detail-stage"><img src="${base+a.art}" alt="${a.name}"/></div><strong>LOCKED</strong></div><div class="kxp-right"><h2>${a.name}</h2><span class="kxp-tag">${a.slot.toUpperCase()} · ${a.rarity.toUpperCase()}</span><p>${a.ability.description}</p><div class="accessory-ability"><small>${a.ability.label}</small><strong>${a.ability.key==="heal"?"+":"−"}${a.ability.amount}%</strong></div><button class="secondary" disabled>COMING SOON · LOCKED</button><small>Ability aktif setelah item tersedia, dimiliki dan dipakai.</small></div></div>`;document.body.append(d);d.querySelector("button")!.onclick=()=>d.close();d.addEventListener("close",()=>d.remove(),{once:true});d.showModal();});
+ modal.querySelectorAll<HTMLButtonElement>("[data-accessory-preview]").forEach(b=>b.onclick=()=>{const a=accessoryPreviews.find(x=>x.id===b.dataset.accessoryPreview);if(!a)return;const d=document.createElement("dialog");d.className="bug-upgrade-popup accessory-detail-popup";d.innerHTML=`<button class="close round-button" aria-label="Close">×</button><div class="kxp"><div class="kxp-left"><div class="kxp-stage accessory-detail-stage"><img src="${base+a.art}" alt="${a.name}"/></div><strong>LOCKED</strong></div><div class="kxp-right"><h2>${a.name}</h2><span class="kxp-tag">${a.slot.toUpperCase()} · ${a.rarity.toUpperCase()}</span><p>${a.ability.description}</p><div class="accessory-ability"><small>${a.ability.label}</small><strong>${a.ability.key==="heal"?"+":"−"}${a.ability.amount}%</strong></div><button class="secondary" disabled>LOCKED</button><small>Ability aktif setelah item tersedia, dimiliki dan dipakai.</small></div></div>`;document.body.append(d);d.querySelector("button")!.onclick=()=>d.close();d.addEventListener("close",()=>d.remove(),{once:true});d.showModal();});
  modal.querySelectorAll<HTMLButtonElement>("[data-skin-index]").forEach(button=>button.onclick=()=>skinPopup(Number(button.dataset.skinIndex)));
 }
 function equipPulse(button:HTMLElement|null){if(button&&!progress.reduced)button.animate([{scale:"0.94"},{scale:"1.15"},{scale:"1"}],{duration:300,easing:"ease-out"});}
@@ -889,7 +896,7 @@ function chooseBed() {
  if(state!=="home"||!ready)return;
  const available=BEDS.filter(b=>b.id!=="hamok"),owned=available.filter(b=>bedsOwned().includes(b.id)).length;
  const previews=bedPreviewData as {name:string;art:string}[],lockedCount=Math.max(30-available.length,previews.length),bedTotal=available.length+lockedCount;
- collectionDialog("beds",`<div class="kx-title">BED ${owned}/${bedTotal}</div><div class="kx-grid">${available.map((b,i)=>{const has=bedsOwned().includes(b.id),lv=currentBedLevel(b.id);return `<button data-bed="${b.id}" aria-label="${b.name}" class="kx-card kx-${["common","rare","epic"][Math.floor(i/3)]??"epic"} ${has?"":"kx-locked"} ${progress.selectedBed===b.id?"picked":""}"><span class="evo"><img loading="lazy" decoding="async" src="${rootAsset(BED_CARDS[b.id]??BED_CARDS.daun!)}" alt=""/></span><b>${has?`LEVEL ${lv}`:"🔒 LOCKED"}</b>${has?`<span class="kx-meter"><i style="width:${lv*20}%"></i><b>${lv}/5</b></span>`:""}</button>`;}).join("")}</div>${lockedGroups(lockedCount,BED_GROUPS,previews.map(p=>base+p.art),false,previews.map(p=>p.name))}`,`${owned}/${bedTotal}`);
+ collectionDialog("beds",`<section class="kx-group inventory-primary-group"><h3>ORIGINAL BEDS · ${owned}/${available.length}</h3><div class="kx-grid">${available.map((b,i)=>{const has=bedsOwned().includes(b.id),lv=currentBedLevel(b.id);return `<button data-bed="${b.id}" aria-label="${b.name}" class="kx-card kx-${["common","rare","epic"][Math.floor(i/3)]??"epic"} ${has?"":"kx-locked"} ${progress.selectedBed===b.id?"picked":""}"><span class="evo"><img loading="lazy" decoding="async" src="${rootAsset(BED_CARDS[b.id]??BED_CARDS.daun!)}" alt=""/></span><b>${has?`LEVEL ${lv}`:"🔒 LOCKED"}</b>${has?`<span class="kx-meter"><i style="width:${lv*20}%"></i><b>${lv}/5</b></span>`:""}</button>`;}).join("")}</div></section>${lockedGroups(lockedCount,BED_GROUPS,previews.map(p=>base+p.art),false,previews.map(p=>p.name))}`,`${owned}/${bedTotal}`);
  modal.querySelectorAll<HTMLButtonElement>("[data-bed]").forEach(b=>b.onclick=()=>bedPopup(b.dataset.bed as BedId));
 }
 function bedPopup(id:BedId){
