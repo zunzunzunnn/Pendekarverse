@@ -125,6 +125,34 @@ jobs:
               print("Imported all 11 original 128x128 PNG menu icons")
           PY
           fi
+      - name: Import verified locked accessories
+        run: |
+          if [ -f gimiy-accessories-patch.zip ]; then
+            echo '0b040b3ba2447a8b364f20e7f82bc7d7c7c7ac22e552ebf5a564d8eb0d924c63  gimiy-accessories-patch.zip' | sha256sum -c -
+            python3 - <<'PY'
+          import zipfile, json
+          from pathlib import Path
+          counts = {"hat":18,"blanket":11,"pillow":12,"outfit":11}
+          assets = {f"public/assets/accessories/{slot}/preview-{slot}-{i:04d}.png" for slot,count in counts.items() for i in range(count)}
+          manifest = "src/gimmy/accessory-previews.json"
+          allowed = assets | {manifest,"apply_accessories.py","README.txt"}
+          with zipfile.ZipFile("gimiy-accessories-patch.zip") as z:
+              if set(z.namelist()) != allowed or len(z.namelist()) != len(allowed):
+                  raise ValueError("Unexpected archive contents")
+              entries = json.loads(z.read(manifest))
+              if len(entries) != 52 or { "public/"+a["art"] for a in entries } != assets or any(a["locked"] is not True for a in entries):
+                  raise ValueError("Invalid accessories manifest")
+              for name in assets | {manifest}:
+                  data = z.read(name)
+                  if name.endswith(".png") and not data.startswith(b"\x89PNG\r\n\x1a\n"):
+                      raise ValueError("Invalid PNG")
+                  target = Path(name)
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  target.write_bytes(data)
+              Path("/tmp/apply_accessories.py").write_bytes(z.read("apply_accessories.py"))
+          PY
+            python3 /tmp/apply_accessories.py
+          fi
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -185,6 +213,16 @@ jobs:
             git add -- public/gimmy/custom-ui
             git rm -- gimiy-icons-v17.8.zip
             git commit -m "Import 11 original V17.8 PNG menu icons"
+            git push origin HEAD:main
+          fi
+      - name: Persist verified accessories after successful build
+        run: |
+          if [ -f gimiy-accessories-patch.zip ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -- public/assets/accessories src/gimmy/accessory-previews.json src/gimmy/main.ts
+            git rm -- gimiy-accessories-patch.zip
+            git commit -m "Import 52 locked Gimiy accessories"
             git push origin HEAD:main
           fi
       - uses: actions/configure-pages@v5
