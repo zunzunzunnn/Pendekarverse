@@ -1,4 +1,5 @@
 import type { BedId, WorldId } from "./collections";
+import accessoryPreviews from "./accessory-previews.json";
 export const SLOTS=["hat","blanket","outfit","pillow","extra"] as const;
 export type Slot=typeof SLOTS[number];
 export type Accessory={id:string;slot:Slot;name:string;icon:string;price:number;effect:string;drain?:number;damage?:number;heal?:number;weather?:number;reaction?:number};
@@ -28,7 +29,9 @@ const BED_SLEEP_BASE:Record<BedId,number>={daun:0,daun2:.08,ranting:.02,goa:.04,
 export function bedSleepBonus(id:BedId,level:number){return Math.round((BED_SLEEP_BASE[id]+(bedLevel(level)-1)*.05)*100);}
 export function equipmentStats(bed:BedId,level:number,map:WorldId,owned:readonly string[],equipped:Partial<Record<Slot,string>>){
  const trait=MAP_TRAITS[map],items=ACCESSORIES.filter(a=>owned.includes(a.id)&&equipped[a.slot]===a.id);
- const sum=(key:"drain"|"damage"|"heal"|"weather"|"reaction")=>items.reduce((n,a)=>n+(a[key]??0),0);
+ // Locked previews are deliberately excluded until the unlock system enables them.
+ const previewItems=accessoryPreviews.filter(a=>!a.locked&&owned.includes(a.id)&&equipped[a.slot as Slot]===a.id);
+ const sum=(key:"drain"|"damage"|"heal"|"weather"|"reaction")=>items.reduce((n,a)=>n+(a[key]??0),0)+previewItems.reduce((n,a)=>n+(a.ability.key===key?a.ability.amount/100:0),0);
  const base=BED_SLEEP_BASE;
  return {drain:Math.max(.55,trait.drain*(1-base[bed]-(bedLevel(level)-1)*.05-sum("drain"))),damage:Math.max(.6,trait.damage*(1-sum("damage"))),heal:Math.min(1.5,trait.heal+sum("heal")),weather:Math.max(.65,1-sum("weather")),reaction:Math.min(1.4,trait.reaction+sum("reaction"))};
 }
