@@ -319,3 +319,6 @@ ol.road { display: flex; flex-direction: column; gap: 0; list-style: none; margi
 /* V17.7: original PNG character previews. */
 .kx-soon[data-skin-preview="1"] .soon-art{inset:5% 4% 21%;width:92%;height:74%;object-fit:contain;}
 .kx-soon[data-skin-preview="1"]>b{font-size:clamp(9px,1.2vw,15px);}
+
+/* Keep Accessories six across, including compact landscape. */
+.collection-dialog .accessory-categories .accessory-grid{grid-template-columns:repeat(6,minmax(0,1fr))!important;justify-content:center;padding-inline:0}.collection-dialog .accessory-grid .kx-card{width:100%;max-width:100%;box-sizing:border-box;margin:0}.collection-dialog .accessory-grid .kx-card>.evo{left:auto;right:auto;top:auto;bottom:auto;translate:none;transform:none}.collection-dialog .accessory-grid .kx-card .accessory-card-art{object-position:50% 50%;translate:none;transform:scale(1.22)}
