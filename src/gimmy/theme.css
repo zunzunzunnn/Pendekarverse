@@ -379,3 +379,19 @@ dialog,dialog *,#home-left-panel{scrollbar-width:none}dialog::-webkit-scrollbar,
 #dialog:has(.kx-shop) .kx-box .shop-item .shop-icon>img,#dialog:has(.kx-shop) .kx-offer .deal-art>img{width:145%!important;height:145%!important;max-width:none!important;max-height:none!important;object-fit:contain;filter:drop-shadow(1px 0 0 #fff9) drop-shadow(-1px 0 0 #fff9) drop-shadow(0 4px 0 #101a3377);transform:translateY(-8%);pointer-events:none}
 #dialog:has(.kx-shop) .kx-box .shop-item>div,#dialog:has(.kx-shop) .kx-offer>b,#dialog:has(.kx-shop) .kx-box button{position:relative;z-index:5}
 #dialog:has(.kx-shop) .kx-box .asset-count{z-index:10}
+
+/* Safe area for oversized square-card artwork. Keep current PNG scale. */
+.kx-summary{gap:clamp(24px,4.2vw,48px);padding:clamp(30px,6dvh,58px) clamp(22px,4vw,48px) 24px;box-sizing:border-box;justify-content:center;flex-wrap:wrap}
+.kx-drop{padding-top:clamp(30px,7dvh,60px);padding-inline:clamp(20px,4vw,42px);box-sizing:border-box}
+.reward-hero:has(>.kx-card){padding:clamp(28px,6dvh,55px) clamp(24px,5vw,55px) 16px;overflow:visible;box-sizing:border-box}
+.road-bug-gallery{gap:clamp(16px,2.5vw,28px);padding:clamp(20px,4vw,35px) clamp(16px,3vw,30px) 14px}
+.end-dialog .run-loot{gap:clamp(14px,2.5vw,26px);padding:clamp(20px,4dvh,32px) clamp(12px,2.2vw,22px) 12px;box-sizing:border-box}
+#dialog:has(.kx-shop) .kx-offers,#dialog:has(.kx-shop) .kx-box .shop-items{gap:clamp(26px,5vw,54px) clamp(24px,4vw,46px)!important;padding:clamp(24px,5dvh,46px) clamp(16px,3vw,32px) 14px;box-sizing:border-box}
+#dialog:has(.kx-shop) .kx-box{padding-inline:clamp(12px,2vw,22px)}
+@media(max-height:500px) and (orientation:landscape){
+ .kx-summary{gap:20px 24px;padding:24px 24px 12px}
+ .kx-drop{padding-top:24px}
+ .end-dialog .run-loot{gap:12px 16px;padding:16px 12px 8px}
+ .road-bug-gallery{gap:14px 18px;padding:20px 16px 10px}
+ #dialog:has(.kx-shop) .kx-offers,#dialog:has(.kx-shop) .kx-box .shop-items{gap:28px 26px!important;padding:24px 18px 12px}
+}
