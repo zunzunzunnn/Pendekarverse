@@ -13,7 +13,7 @@ import { celebrate } from "./celebrate";
 import { repelFx, recipe, banner } from "./powers";
 import { categoryOf,bugDamage,weatherFactor,ACCESSORY_POWER,accessoryEffect } from "./defense";
 import { BED_DEFENSE,PREDATORS,categoryPower,recommendBeds,INTENSITY,type BugKey,type Nature } from "./catalog";
-import { CHALLENGES,challengePassed,type Challenge } from "./challenges";
+import { CHALLENGES,challengePassed,MAP_BUGS,MAP_PREDATOR,type Challenge } from "./challenges";
 import { stageOf, showEvolution } from "./evolve";
 import { hitFx, comboBar, hurtFx } from "./fx";
 import { uiSrc,uiIcon,paintCurrency,flyReward,type Currency } from "./custom-ui";
@@ -66,7 +66,7 @@ const comingSoonArt=[...Array.from({length:24},(_,i)=>base+`gimmy/coming-soon/bu
 const comingSoonCount=Math.max(49,comingSoonArt.length);
 const comingSoonGroups=comingSoonCount>50?[...BUG_GROUPS,"Kebun Ajaib"]:BUG_GROUPS;
 const comingSoonNames=[...Array(24).fill(""),...extraComingSoon.map(b=>b.name)] as string[];
-const ROAD_BUG_KEYS:Record<WorldId,readonly string[]>={"forest":["grasshopper","caterpillar","ant","beetle","cricket"],"village":["termite","cockroach","fly","gecko"],"rainforest":["snail","mosquito","frog","dragonfly"],"canopy":["spider","stag","mantis","wasp","bee"],"dream":["moth","stinkbug","firefly"]};
+const ROAD_BUG_KEYS:Record<WorldId,readonly string[]>=MAP_BUGS;
 const ROAD_PREVIEW_IDS:Record<WorldId,readonly number[]>={"forest":[24,28,29,30,31,32,36,41,43,44,55,0,1,2,3,4],"village":[26,27,33,35,37,50,51,52,5,6,7,8,9],"rainforest":[25,34,38,40,47,49,53,54,10,11,12,13,14],"canopy":[42,45,46,48,15,16,17,18,19],"dream":[39,20,21,22,23]};
 function roadBugCards(map:WorldId){return [...ROAD_BUG_KEYS[map].map(key=>({name:BUG_CARDS[bugKeys.indexOf(key as typeof bugKeys[number])]?.[0]??key,art:bugPreviewSrc(key),owned:bugCount(key)>0})),...ROAD_PREVIEW_IDS[map].filter(i=>i<comingSoonArt.length).map(i=>({name:comingSoonNames[i]||`Bug ${i+1}`,art:comingSoonArt[i]!,owned:(album()[i]??0)>=NEED}))];}
 const HOME_BACKGROUNDS: Record<WorldId, string> = {
@@ -774,7 +774,7 @@ function book() {
   const found=(k:string)=>((progress.bugs as Record<string,number>)[k]??progress.extraBugs?.[k]??0)>0;
   const card=(k:(typeof bugKeys)[number],i:number)=>{const lv=masteryFor(k).level,has=found(k);return `<button class="kx-card kx-${rarity(i)} ${has?"":"kx-locked"}" data-bug-index="${i}" aria-label="${BUG_CARDS[i]![0]}"><span class="evo evo${stageOf(lv)}"><img loading="lazy" decoding="async" src="${bugPreviewSrc(k)}" alt=""/></span>${has?"":`<span class="bug-lock" aria-hidden="true"><img src="${base}gimmy/custom-ui/lock.png" alt=""/></span>`}<b>${has?`LEVEL ${lv}`:"LOCKED"}</b>${has?meter(k):""}</button>`;};
   const all=bugKeys.map((k,i)=>({k,i})).filter(x=>categoryOf(x.k)),mine=all.filter(x=>found(x.k));
-  collectionDialog("bugs",`<section class="kx-group inventory-primary-group"><h3>BUGS · ${mine.length}/${all.length}</h3><div class="defense-stats">${Object.entries(categoryPower(ownedBugLevels())).map(([k,v])=>`<span>${k.toUpperCase()} <b>${v}</b></span>`).join("")}</div><div class="kx-grid">${["flyer","crawler","jumper","invader"].flatMap(c=>all.filter(x=>categoryOf(x.k)===c)).map(x=>card(x.k,x.i)).join("")}</div></section>${lockedGroups(comingSoonCount,comingSoonGroups,comingSoonArt,true,comingSoonNames)}<section class="mastery-overview"><b>TOTAL BUG LEVEL · ${total}/${bugKeys.length*10}</b><div class="mastery-track"><i style="width:${total/(bugKeys.length*10)*100}%"></i></div><div class="mastery-rewards">${milestones}</div></section>`,`${mine.length+Object.entries(album()).filter(([id,n])=>Number(id)<comingSoonCount&&n>=NEED).length}/${bugKeys.length+comingSoonCount}`);
+  collectionDialog("bugs",`<div class="defense-stats">${Object.entries(categoryPower(ownedBugLevels())).map(([k,v])=>`<span>${k.toUpperCase()} <b>${v}</b></span>`).join("")}</div>${["flyer","crawler","jumper","invader"].map(c=>{const group=all.filter(x=>categoryOf(x.k)===c);return `<section class="kx-group inventory-primary-group"><h3>${c.toUpperCase()} · ${group.filter(x=>found(x.k)).length}/${group.length}</h3><div class="kx-grid">${group.map(x=>card(x.k,x.i)).join("")}</div></section>`;}).join("")}${lockedGroups(comingSoonCount,comingSoonGroups,comingSoonArt,true,comingSoonNames)}<section class="mastery-overview"><b>TOTAL BUG LEVEL · ${total}/${bugKeys.length*10}</b><div class="mastery-track"><i style="width:${total/(bugKeys.length*10)*100}%"></i></div><div class="mastery-rewards">${milestones}</div></section>`,`${mine.length+Object.entries(album()).filter(([id,n])=>Number(id)<comingSoonCount&&n>=NEED).length}/${bugKeys.length+comingSoonCount}`);
   modal.querySelectorAll<HTMLButtonElement>("[data-mastery-claim]").forEach(b=>b.onclick=()=>claimMastery(Number(b.dataset.masteryClaim)));
   modal.querySelectorAll<HTMLButtonElement>("[data-bug-index]").forEach(b=>b.onclick=()=>showBugPopup(Number(b.dataset.bugIndex)));
 }
@@ -942,7 +942,7 @@ function beginReady(seconds: number) {
 }
 let branchY=65;
 let testBugCursor=0;
-const testBugPool:Kind[]=["mosquito","gecko","ant","termite","caterpillar","stinkbug","bee","wasp","fly","dragonfly","firefly","snail","mantis","stag","grasshopper","cockroach","cricket"];
+
 function start(level = selected) {
   if (!ready) return;
   clearTimeout(toastTimer);
@@ -1069,25 +1069,12 @@ function results() {
   save();
   const stats = [{label:"Best Combo",value:bestCombo,prefix:"×"},{label:"XP",value:run.points,prefix:"+"},{label:"Coin",value:sessionCoins,prefix:"+"},{label:"Disturb",value:cleared,prefix:""}];
   dialog(challenge?(passed?"CHALLENGE COMPLETE":"TRY AGAIN"):"LET ME SLEEP!", `<div class="end-summary"><section class="end-score-panel"><p>${challenge?(passed?"Sweet dreams!":"Objective not completed."):"You woke up Gimiy."}</p><small>FINAL SCORE</small><strong class="final-score" data-count="${finalScore}">${finalScore.toLocaleString("en-US")}</strong><p class="result-time">Survival Time · ${format(run.seconds)}</p>${record?'<span class="new-record">NEW HIGH SCORE</span>':""}<div class="end-stats compact-end-stats">${stats.map(({label,value,prefix})=>`<div><small>${label}</small><strong data-count="${value}" data-prefix="${prefix}">${prefix}${value}</strong></div>`).join("")}</div><button id="again" class="primary">PLAY AGAIN</button><button id="back-home" class="secondary">MAIN MENU</button></section></div>`);
-  const loot=document.createElement("section");loot.className="end-loot-section";loot.innerHTML=`<h3>ITEMS COLLECTED</h3><div class="run-loot">${Object.entries(runLoot).map(([key,count])=>`<div class="kx-card kx-${rarityOf({key})}"><span class="loot-art"><img src="${bugPreviewSrc(key)}" alt=""/><strong class="asset-count">x${count}</strong></span></div>`).join("")}<div class="kx-card kx-gold"><span class="loot-art">${uiIcon("coin")}<strong class="asset-count">x${sessionCoins}</strong></span></div></div>`;const summary=modal.querySelector<HTMLElement>(".end-summary")!;summary.append(loot);const cards=Array.from(loot.querySelectorAll<HTMLElement>(".run-loot>div"));// Compact screens page the right-hand loot grid rather than scrolling the results vertically.
-  const pager=document.createElement("div");pager.className="loot-pager";
-  pager.innerHTML='<button type="button" aria-label="Halaman sebelumnya">‹</button><span></span><button type="button" aria-label="Halaman berikutnya">›</button>';
-  loot.append(pager);
-  let page=0;
-  const pageSize=()=>matchMedia("(max-height: 500px), (max-width: 700px)").matches?12:24;
-  const drawPage=()=>{
-    const size=pageSize(),pages=Math.max(1,Math.ceil(cards.length/size));page=Math.min(page,pages-1);
-    cards.forEach((card,i)=>card.hidden=i<page*size||i>=(page+1)*size);
-    pager.hidden=pages===1;pager.querySelector("span")!.textContent=`${page+1} / ${pages}`;
-    const buttons=pager.querySelectorAll("button");buttons[0]!.disabled=page===0;buttons[1]!.disabled=page>=pages-1;
-  };
-  const buttons=pager.querySelectorAll("button");buttons[0]!.onclick=()=>{page--;drawPage();};buttons[1]!.onclick=()=>{page++;drawPage();};
-  drawPage();window.addEventListener("resize",drawPage);modal.addEventListener("close",()=>window.removeEventListener("resize",drawPage),{once:true});
+  const loot=document.createElement("section");loot.className="end-loot-section";loot.innerHTML=`<h3>ITEMS COLLECTED</h3><div class="run-loot">${Object.entries(runLoot).map(([key,count])=>`<div class="kx-card kx-${rarityOf({key})}"><span class="loot-art"><img src="${bugPreviewSrc(key)}" alt=""/><strong class="asset-count">x${count}</strong></span></div>`).join("")}<div class="kx-card kx-gold"><span class="loot-art">${uiIcon("coin")}<strong class="asset-count">x${sessionCoins}</strong></span></div></div>`;const summary=modal.querySelector<HTMLElement>(".end-summary")!;summary.append(loot);const cards=Array.from(loot.querySelectorAll<HTMLElement>(".run-loot>div"));const columns=Math.min(6,Math.max(3,Math.ceil(Math.sqrt(cards.length*1.6))));const rows=Math.ceil(cards.length/columns);const grid=loot.querySelector<HTMLElement>(".run-loot")!;grid.style.setProperty("--loot-cols",String(columns));grid.style.setProperty("--loot-rows",String(rows));
   if(!progress.reduced)cards.filter(card=>!card.hidden).forEach((card,i)=>{card.animate([{opacity:0,transform:"perspective(500px) rotateY(-90deg) scale(.8)"},{opacity:1,transform:"perspective(500px) rotateY(12deg) scale(1.06)",offset:.75},{opacity:1,transform:"perspective(500px) rotateY(0deg) scale(1)"}],{duration:450,delay:i*180,fill:"both",easing:"ease-out"});});
   if(!progress.reduced){const start=performance.now();const counters=Array.from(modal.querySelectorAll<HTMLElement>("[data-count]"));counters.forEach(el=>el.textContent=(el.dataset.prefix??"")+"0");function countFrame(now:number){if(!modal.open||state!=="result")return;const t=Math.min(1,(now-start)/1200),ease=1-Math.pow(1-t,3);for(const el of counters)el.textContent=(el.dataset.prefix??"")+Math.round(Number(el.dataset.count)*ease).toLocaleString("en-US");if(t<1)requestAnimationFrame(countFrame);}requestAnimationFrame(countFrame);}
   modal.classList.add("end-dialog");
   modal.addEventListener("close",()=>modal.classList.remove("end-dialog"),{once:true});
-  $("#again").onclick = () => { modal.classList.remove("end-dialog"); modal.close(); start(run.level); };
+  $("#again").onclick = () => { modal.classList.remove("end-dialog"); home();openChallenges(); };
   $("#back-home").onclick = home;
   refreshProfile();
 }
@@ -1305,10 +1292,10 @@ function simulate(dt: number) {
     updateEvents();
     const stats=sleepStats();
     for (const req of director.update(run.seconds, entities)) {
-      const pool=activeChallenge?.bugs??testBugPool;const type:Kind=pool[testBugCursor++ % pool.length]!;
+      const pool=activeChallenge?.bugs??MAP_BUGS[progress.selectedMap??"forest"];const type:Kind=pool[testBugCursor++ % pool.length]!;
       spawn(type, req.lifetime * stats.reaction*(1+accessoryEffect(equipped().hat,accessoriesOwned(),categoryOf(type),"reaction")), req.lane);
     }
-    if(activeChallenge?.predator&&run.seconds>=3&&challengeFeeds<activeChallenge.target&&!entities.some(e=>e.type===activeChallenge?.predator))spawn(activeChallenge.predator,24,1);
+    const visitor=activeChallenge?.predator??(!activeChallenge?MAP_PREDATOR[progress.selectedMap??"forest"]:undefined);if(visitor&&run.seconds>=3&&challengeFeeds<(activeChallenge?.target??5)&&!entities.some(e=>e.type===visitor))spawn(visitor,24,1);
     const due = Math.min(run.duration,activeChallenge?.duration??Infinity, ...entities.map((e) => e.due));
     const step = Math.max(
       0,
@@ -1429,8 +1416,8 @@ portraitScreen.addEventListener("change",syncLandscape);
 mobileScreen.addEventListener("change",syncLandscape);
 document.addEventListener("fullscreenchange",syncLandscape);
 $("#play").onclick = () => {if(landscapeBlocked()){void requestLandscape(true);return;}openChallenges();};
-function openChallenges(){if(state!=="home"||!ready)return;modal.classList.remove("collection-dialog","end-dialog");const map=currentRoadMap(),list=CHALLENGES.filter(c=>c.map===map),done=clearedChallenges();dialog("CHALLENGES",`<div class="challenge-list"><button class="primary" id="endless-play">ENDLESS DREAM</button>${list.map((c,i)=>`<button data-challenge="${c.id}" ${i&&!done.includes(list[i-1]!.id)&&!done.includes(c.id)?"disabled":""}><b>${i+1}. ${c.name}</b><small>${done.includes(c.id)?"CLEARED":c.duration+"s · "+c.objective.toUpperCase()}</small></button>`).join("")}</div>`);$("#endless-play").onclick=()=>{activeChallenge=undefined;modal.close();void requestLandscape(true);start();};modal.querySelectorAll<HTMLButtonElement>("[data-challenge]").forEach(b=>b.onclick=()=>{const c=list.find(x=>x.id===b.dataset.challenge);if(c)previewChallenge(c);});}
-function previewChallenge(c:Challenge){const owned=BEDS.filter(b=>bedsOwned().includes(b.id)||b.id==="daun"),rank=recommendBeds(owned.map(b=>({id:b.id,level:currentBedLevel(b.id)})),c.weather);const choice=owned.find(b=>b.id===progress.selectedBed)?.id??rank[0]?.id??"daun";dialog(c.name,`<div class="challenge-preview"><p>${c.story}</p><b>${c.duration}s · ${c.objective.toUpperCase()} ${c.target||""}</b><h3>BUGS</h3><div class="challenge-bugs">${[...new Set(c.bugs)].map(k=>`<img src="${bugPreviewSrc(k)}" alt="${k}"/>`).join("")}</div><p>NATURE: ${Object.entries(c.weather).map(([k,v])=>k.toUpperCase()+" "+v).join(" · ")||"NONE"}</p><p>PREDATOR: ${c.predator??"NONE"}</p><h3>SELECT BED</h3><p>Recommended: ${rank[0]?.id??"daun"}</p><div class="challenge-bed-grid">${owned.map(b=>`<button data-challenge-bed="${b.id}" class="${b.id===choice?"picked":""}"><img src="${rootAsset(BED_CARDS[b.id]??BED_CARDS.daun!)}" alt=""/><b>${b.name}</b><small>${BED_DEFENSE[b.id].join(" + ")}</small></button>`).join("")}</div><button class="primary" id="challenge-play">PLAY</button><button class="secondary" id="challenge-back">BACK</button></div>`);let selectedBed=choice;modal.querySelectorAll<HTMLButtonElement>("[data-challenge-bed]").forEach(b=>b.onclick=()=>{selectedBed=b.dataset.challengeBed as BedId;modal.querySelectorAll("[data-challenge-bed]").forEach(x=>x.classList.toggle("picked",x===b));});$("#challenge-back").onclick=openChallenges;$("#challenge-play").onclick=()=>{progress.selectedBed=selectedBed;save();activeChallenge=c;modal.close();void requestLandscape(true);start();};}
+function openChallenges(){if(state!=="home"||!ready)return;modal.classList.remove("collection-dialog","end-dialog");const list=CHALLENGES.filter(c=>c.map===currentRoadMap()),done=clearedChallenges(),next=list.find(c=>!done.includes(c.id))??list[list.length-1];if(next)previewChallenge(next);}
+function previewChallenge(c:Challenge){const owned=BEDS.filter(b=>bedsOwned().includes(b.id)||b.id==="daun"),rank=recommendBeds(owned.map(b=>({id:b.id,level:currentBedLevel(b.id)})),c.weather);let selectedBed=owned.find(b=>b.id===progress.selectedBed)?.id??rank[0]?.id??"daun";dialog(c.name,`<div class="challenge-preview compact-challenge"><section class="challenge-threats"><small>${c.map.toUpperCase()} · CHALLENGE ${c.id.split("-").pop()}</small><p>${c.story}</p><b>${c.duration}s · ${c.objective.toUpperCase()} ${c.target||""}</b><h3>BUGS</h3><div class="challenge-bugs">${[...new Set(c.bugs)].map(k=>`<img src="${bugPreviewSrc(k)}" alt="${k}"/>`).join("")}</div><p>NATURE: ${Object.entries(c.weather).map(([k,v])=>k.toUpperCase()+" "+v).join(" · ")||"NONE"}</p><p>PREDATOR: ${c.predator??"NONE"}</p></section><section class="challenge-bed-choice"><h3>SELECT BED</h3><small>Recommended: ${rank[0]?.id??"daun"}</small><div class="challenge-bed-grid">${owned.map(b=>`<button data-challenge-bed="${b.id}" class="${b.id===selectedBed?"picked":""}"><img src="${rootAsset(BED_CARDS[b.id]??BED_CARDS.daun!)}" alt=""/><b>${b.name}</b><small>${BED_DEFENSE[b.id].join(" + ")}</small></button>`).join("")}</div><button class="primary" id="challenge-play">PLAY</button><button class="secondary" id="endless-play">ENDLESS DREAM</button></section></div>`);modal.querySelectorAll<HTMLButtonElement>("[data-challenge-bed]").forEach(b=>b.onclick=()=>{selectedBed=b.dataset.challengeBed as BedId;modal.querySelectorAll("[data-challenge-bed]").forEach(x=>x.classList.toggle("picked",x===b));});function play(challenge:Challenge|undefined){progress.selectedBed=selectedBed;save();activeChallenge=challenge;modal.close();void requestLandscape(true);start();}$("#challenge-play").onclick=()=>play(c);$("#endless-play").onclick=()=>play(undefined);}
 
 $("#profile").onclick = openPlayerProfile;
 $("#level-choice").onclick = chooseLevel;
