@@ -365,3 +365,17 @@ dialog,dialog *,#home-left-panel{scrollbar-width:none}dialog::-webkit-scrollbar,
 #dialog:has(.kx-shop) .kx-box .shop-item:nth-of-type(3n+1),#dialog:has(.kx-shop) .kx-offer:nth-of-type(3n+1){background:radial-gradient(#7cc436,#2f6a1c)!important;border-color:#b5e04a!important}
 #dialog:has(.kx-shop) .kx-box .shop-item:nth-of-type(3n),#dialog:has(.kx-shop) .kx-offer:nth-of-type(3n){background:radial-gradient(#b374f5,#47208c)!important;border-color:#e0b0ff!important}
 #dialog:has(.kx-shop) .kx-box button:not(.close){background:linear-gradient(#b6e34f,#68a825)!important;border:3px solid #263a14!important;border-radius:12px!important;box-shadow:0 4px 0 #264d18,inset 0 2px 0 #fff7!important;color:#fff!important;font:800 clamp(12px,1.8vw,20px) Fredoka,sans-serif!important;-webkit-text-stroke:2px #253c14;paint-order:stroke fill;min-height:36px}#dialog:has(.kx-shop) .kx-box button:disabled{filter:grayscale(.8);opacity:.65}
+
+/* Oversized PNG art: square rewards and shop tiles, without changing Inventory. */
+.kx-drop .kx-card,.kx-summary .kx-card,.reward-hero>.kx-card,.road-bug-gallery>.kx-card,.end-dialog .run-loot>.kx-card{overflow:visible!important;isolation:isolate}
+.kx-drop .kx-card .kx-icon,.kx-summary .kx-card .kx-icon,.reward-hero>.kx-card .kx-icon{position:absolute;inset:0;overflow:visible;display:block}
+.kx-drop .kx-card .kx-icon>img,.kx-summary .kx-card .kx-icon>img,.reward-hero>.kx-card .kx-icon>img,.road-bug-gallery>.kx-card>img,.end-dialog .run-loot>.kx-card .loot-art>img{position:absolute;left:50%;top:43%;right:auto;bottom:auto;width:150%!important;height:150%!important;max-width:none!important;max-height:none!important;object-fit:contain;transform:translate(-50%,-50%);filter:drop-shadow(1px 0 0 #fff9) drop-shadow(-1px 0 0 #fff9) drop-shadow(0 3px 0 #101a3377);z-index:2;pointer-events:none}
+.end-dialog .run-loot>.kx-card .loot-art{inset:0;width:100%;height:100%;overflow:visible}
+.road-bug-gallery>.kx-card>img{width:140%!important;height:140%!important}
+.kx-summary .kx-card .kx-icon>img,.end-dialog .run-loot>.kx-card .loot-art>img{width:145%!important;height:145%!important}
+.kx-drop .kx-card .asset-count,.kx-summary .kx-card .asset-count,.reward-hero>.kx-card .asset-count,.end-dialog .run-loot>.kx-card .asset-count{z-index:20;right:3px;bottom:3px}
+.kx-summary{gap:clamp(14px,2.5vw,28px);padding-top:20px;overflow:visible}.road-bug-gallery{gap:clamp(10px,1.6vw,18px);padding:14px 8px 8px;box-sizing:border-box}.end-dialog .run-loot{gap:clamp(9px,1.2vw,16px);padding-top:12px}
+#dialog:has(.kx-shop) .kx-box .shop-item .shop-icon,#dialog:has(.kx-shop) .kx-offer .deal-art{width:100%;overflow:visible;position:relative;min-height:clamp(44px,12dvh,110px);margin-top:-12px}
+#dialog:has(.kx-shop) .kx-box .shop-item .shop-icon>img,#dialog:has(.kx-shop) .kx-offer .deal-art>img{width:145%!important;height:145%!important;max-width:none!important;max-height:none!important;object-fit:contain;filter:drop-shadow(1px 0 0 #fff9) drop-shadow(-1px 0 0 #fff9) drop-shadow(0 4px 0 #101a3377);transform:translateY(-8%);pointer-events:none}
+#dialog:has(.kx-shop) .kx-box .shop-item>div,#dialog:has(.kx-shop) .kx-offer>b,#dialog:has(.kx-shop) .kx-box button{position:relative;z-index:5}
+#dialog:has(.kx-shop) .kx-box .asset-count{z-index:10}
