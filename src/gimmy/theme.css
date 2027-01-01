@@ -395,3 +395,37 @@ dialog,dialog *,#home-left-panel{scrollbar-width:none}dialog::-webkit-scrollbar,
  .road-bug-gallery{gap:14px 18px;padding:20px 16px 10px}
  #dialog:has(.kx-shop) .kx-offers,#dialog:has(.kx-shop) .kx-box .shop-items{gap:28px 26px!important;padding:24px 18px 12px}
 }
+
+/* Compact shop cards with real layout safe areas (not visual-only scaling). */
+#dialog:has(.kx-shop) .kx-box .shop-items,
+#dialog:has(.kx-shop) .kx-offers{
+ grid-template-columns:repeat(3,minmax(0,1fr))!important;
+ justify-items:center;align-items:start;
+ gap:clamp(26px,4vw,48px) clamp(12px,2vw,26px)!important;
+ padding:clamp(24px,4dvh,44px) clamp(16px,3vw,36px) 20px;
+}
+#dialog:has(.kx-shop) .kx-box .shop-item,
+#dialog:has(.kx-shop) .kx-offer{
+ width:78%;max-width:220px;min-width:0;box-sizing:border-box;
+ aspect-ratio:1/1;min-height:0!important;
+ border-width:6px!important;
+ padding:6px!important;gap:3px;
+}
+#dialog:has(.kx-shop) .kx-box .shop-item .shop-icon,
+#dialog:has(.kx-shop) .kx-offer .deal-art{
+ width:100%;height:auto;min-height:0;flex:1 1 0;position:relative;margin-top:0;
+}
+#dialog:has(.kx-shop) .kx-box .shop-item .shop-icon>img,
+#dialog:has(.kx-shop) .kx-offer .deal-art>img{
+ position:absolute;left:50%;top:45%;width:145%!important;height:145%!important;
+ transform:translate(-50%,-50%);object-fit:contain;
+}
+#dialog:has(.kx-shop) .kx-box .shop-item b,
+#dialog:has(.kx-shop) .kx-offer>b{font-size:clamp(11px,1.7vw,17px);line-height:1.1}
+#dialog:has(.kx-shop) .kx-box .shop-item small,
+#dialog:has(.kx-shop) .kx-offer>em{font-size:clamp(9px,1vw,11px);line-height:1.15}
+#dialog:has(.kx-shop) .kx-box button:not(.close){min-height:30px;font-size:clamp(11px,1.6vw,16px)!important;padding:4px 6px}
+@media(max-width:640px) and (orientation:portrait){
+ #dialog:has(.kx-shop) .kx-box .shop-items,#dialog:has(.kx-shop) .kx-offers{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:30px 16px!important;padding-inline:10px}
+ #dialog:has(.kx-shop) .kx-box .shop-item,#dialog:has(.kx-shop) .kx-offer{width:84%}
+}
