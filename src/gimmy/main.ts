@@ -10,7 +10,10 @@ import { dailyHtml, ticketHtml, bindDaily, extraTickets, useExtraTicket, type Ca
 import { lockedGroups, BUG_GROUPS, BED_GROUPS, SKIN_GROUPS } from "./locked";
 import { dropCard, countUp } from "./drop";
 import { celebrate } from "./celebrate";
-import { BED_GUARDS, shouldRepel, repelFx, recipe, banner } from "./powers";
+import { repelFx, recipe, banner } from "./powers";
+import { categoryOf,bugDamage,weatherFactor,ACCESSORY_POWER,accessoryEffect } from "./defense";
+import { BED_DEFENSE,PREDATORS,categoryPower,recommendBeds,INTENSITY,type BugKey,type Nature } from "./catalog";
+import { CHALLENGES,challengePassed,type Challenge } from "./challenges";
 import { stageOf, showEvolution } from "./evolve";
 import { hitFx, comboBar, hurtFx } from "./fx";
 import { uiSrc,uiIcon,paintCurrency,flyReward,type Currency } from "./custom-ui";
@@ -271,6 +274,9 @@ let scene: GimmyScene | undefined,
   frame = 0,
   serial = 0;
 let hitTimes: number[] = [];
+let activeChallenge:Challenge|undefined,challengeFeeds=0,repelReady=0;
+const predatorMeals=new WeakMap<Entity,number>();
+function clearedChallenges():string[]{try{const x=JSON.parse(localStorage.getItem("gimiy-challenge-clears")??"[]");return Array.isArray(x)?x.filter(v=>typeof v==="string"):[];}catch{return [];}}
 let combo = 0, lastFeedAt = -100, calmCooldown = 0, feverUntil = 0;
 let lastKinds: string[] = [];
 let noise = 0;
@@ -281,6 +287,7 @@ let loadoutRemaining:Record<Aid,number>={nectar:1,fan:1,shield:1};
 function accessoriesOwned(){return progress.ownedAccessories??=[];}
 function equipped(){return progress.equippedAccessories??={};}
 function currentBedLevel(id:BedId){return bedLevel(progress.bedLevels?.[id]);}
+function ownedBugLevels(){return Object.fromEntries(bugKeys.filter(k=>categoryOf(k)&&bugCount(k)>0).map(k=>[k,masteryFor(k).level])) as Partial<Record<BugKey,number>>;}
 function sleepStats(){const selected=progress.selectedBed??"daun",owned=bedsOwned().includes(selected),bed=owned?selected:"daun";return equipmentStats(bed,owned?currentBedLevel(bed):1,progress.selectedMap??"forest",accessoriesOwned(),equipped());}
 function healSleep(amount:number){run.change(amount*sleepStats().heal);}
 function loadout(){return progress.aidLoadout??={nectar:1,fan:1,shield:1};}
@@ -473,7 +480,7 @@ function renderAidSlot(){
     button.innerHTML=`<span aria-hidden="true">${aids[kind].icon}</span><b>${aids[kind].label}</b><small>×${count}</small>`;
   });
 }
-type Weather = "clear" | "rain" | "wind" | "thunder";
+type Weather = "clear" | "rain" | "wind" | "thunder" | "heat" | "cold";
 type Aid = "nectar" | "fan" | "shield";
 let weather: Weather = "clear", weatherUntil = 0, nextWeather = 22;
 let shieldUntil = 0;
@@ -495,6 +502,7 @@ function resetEvents() {
 }
 function updateEvents() {
   const t = run.seconds;
+  if(activeChallenge){const nature=Object.keys(activeChallenge.weather) as Nature[];const w=nature.length?nature[Math.floor(t/15)%nature.length]!:"clear";weather=w;weatherUntil=Infinity;nextWeather=Infinity;$("#weather-effects").dataset.weather=weather;}
   if (weather !== "clear" && t >= weatherUntil) {
     weather = "clear"; $("#weather-effects").dataset.weather = weather;
     nextWeather = t + (22 + Math.random()*20)*MAP_TRAITS[progress.selectedMap??"forest"].weatherInterval;
@@ -509,7 +517,7 @@ function updateEvents() {
   }
   if (weather === "thunder" && t >= nextLightning) { nextLightning = t + 5 + Math.random()*3; if (!progress.reduced && !matchMedia("(prefers-reduced-motion: reduce)").matches) { const fx = $("#weather-effects"); fx.classList.remove("lightning"); void fx.offsetWidth; fx.classList.add("lightning"); } }
   $("#weather-status").hidden = weather === "clear";
-  $("#weather-status").textContent = weather === "rain" ? "🌧 Hujan" : weather === "wind" ? "🍃 Angin kencang" : weather === "thunder" ? "☁ Badai" : "";
+  $("#weather-status").textContent = weather === "rain" ? "🌧 Hujan" : weather === "wind" ? "🍃 Angin kencang" : weather === "thunder" ? "Badai" : weather==="heat"?"HEAT":weather==="cold"?"COLD":"";
   $("#shield-fx").hidden=t>=shieldUntil;
   const status = t < shieldUntil ? "🫧 Terlindungi" : "";
   $("#aid-status").hidden = !status; $("#aid-status").textContent = status;
@@ -779,8 +787,8 @@ function book() {
   const meter=(key:string)=>{const n=bugCount(key),m=masteryFor(key);return `<span class="kx-meter ${m.canUpgrade?"ready":""}"><i style="width:${m.progress*100}%"></i><b>${m.next===null?"MAX":`${n}/${m.next}`}</b></span>`;};
   const found=(k:string)=>((progress.bugs as Record<string,number>)[k]??progress.extraBugs?.[k]??0)>0;
   const card=(k:(typeof bugKeys)[number],i:number)=>{const lv=masteryFor(k).level,has=found(k);return `<button class="kx-card kx-${rarity(i)} ${has?"":"kx-locked"}" data-bug-index="${i}" aria-label="${BUG_CARDS[i]![0]}"><span class="evo evo${stageOf(lv)}"><img loading="lazy" decoding="async" src="${bugPreviewSrc(k)}" alt=""/></span>${has?"":`<span class="bug-lock" aria-hidden="true"><img src="${base}gimmy/custom-ui/lock.png" alt=""/></span>`}<b>${has?`LEVEL ${lv}`:"LOCKED"}</b>${has?meter(k):""}</button>`;};
-  const all=bugKeys.map((k,i)=>({k,i})),mine=all.filter(x=>found(x.k)),missing=all.filter(x=>!found(x.k));
-  collectionDialog("bugs",`<section class="kx-group inventory-primary-group"><h3>BUGS · ${mine.length}/${bugKeys.length}</h3><div class="kx-grid">${all.map(x=>card(x.k,x.i)).join("")}</div></section>${lockedGroups(comingSoonCount,comingSoonGroups,comingSoonArt,true,comingSoonNames)}<section class="mastery-overview"><b>TOTAL BUG LEVEL · ${total}/${bugKeys.length*10}</b><div class="mastery-track"><i style="width:${total/(bugKeys.length*10)*100}%"></i></div><div class="mastery-rewards">${milestones}</div></section>`,`${mine.length+Object.entries(album()).filter(([id,n])=>Number(id)<comingSoonCount&&n>=NEED).length}/${bugKeys.length+comingSoonCount}`);
+  const all=bugKeys.map((k,i)=>({k,i})).filter(x=>categoryOf(x.k)),mine=all.filter(x=>found(x.k));
+  collectionDialog("bugs",`<section class="kx-group inventory-primary-group"><h3>BUGS · ${mine.length}/${all.length}</h3><div class="defense-stats">${Object.entries(categoryPower(ownedBugLevels())).map(([k,v])=>`<span>${k.toUpperCase()} <b>${v}</b></span>`).join("")}</div><div class="kx-grid">${["flyer","crawler","jumper","invader"].flatMap(c=>all.filter(x=>categoryOf(x.k)===c)).map(x=>card(x.k,x.i)).join("")}</div></section>${lockedGroups(comingSoonCount,comingSoonGroups,comingSoonArt,true,comingSoonNames)}<section class="mastery-overview"><b>TOTAL BUG LEVEL · ${total}/${bugKeys.length*10}</b><div class="mastery-track"><i style="width:${total/(bugKeys.length*10)*100}%"></i></div><div class="mastery-rewards">${milestones}</div></section>`,`${mine.length+Object.entries(album()).filter(([id,n])=>Number(id)<comingSoonCount&&n>=NEED).length}/${bugKeys.length+comingSoonCount}`);
   modal.querySelectorAll<HTMLButtonElement>("[data-mastery-claim]").forEach(b=>b.onclick=()=>claimMastery(Number(b.dataset.masteryClaim)));
   modal.querySelectorAll<HTMLButtonElement>("[data-bug-index]").forEach(b=>b.onclick=()=>showBugPopup(Number(b.dataset.bugIndex)));
 }
@@ -814,10 +822,10 @@ function showBugPopup(i:number){
   if(bugAnimations[key])previewRaf=requestAnimationFrame(animatePreview);
 }
 function skinsCollection(tab:"skins"|"accessories"="skins") {
- const body=tab==="skins"?`<section class="kx-group inventory-primary-group"><h3>ORIGINAL SKINS</h3><div class="kx-grid">${SKIN_CARDS.map(([name,file],i)=>`<button class="kx-card kx-${["common","rare","epic"][Math.min(2,Math.floor(i*3/SKIN_CARDS.length))]} ${skinsOwned().includes(file)?"":"kx-locked"}" data-skin-index="${i}" aria-label="${name}"><span class="evo"><img loading="lazy" decoding="async" src="${skinArt(file)}" alt="${name}"/></span>${skinsOwned().includes(file)?"":`<span class="bug-lock"><img src="${base}gimmy/custom-ui/lock.png" alt=""/></span>`}<b>${progress.selectedSkin===file?"EQUIPPED":skinsOwned().includes(file)?"OWNED":"LOCKED"}</b></button>`).join("")}</div></section><p id="skin-status" role="status">Skin equip disimpan; animasi skin gameplay belum tersedia.</p>`:`<div class="accessory-categories"><div class="accessory-subtabs" role="group" aria-label="Accessory category">${(["hat","blanket","pillow","outfit"] as const).map(slot=>`<button type="button" data-accessory-category="${slot}" class="${accessoryCategory===slot?"selected":""}" aria-pressed="${accessoryCategory===slot}">${slot.toUpperCase()}</button>`).join("")}</div>${[accessoryCategory].map(slot=>`<section class="kx-group inventory-primary-group"><h3>${slot.toUpperCase()}</h3><div class="kx-grid accessory-grid">${accessoryPreviews.filter(a=>a.slot===slot).sort((a,b)=>["common","rare","epic","gold"].indexOf(a.rarity)-["common","rare","epic","gold"].indexOf(b.rarity)).map(a=>`<button data-accessory-preview="${a.id}" class="kx-card kx-${a.rarity} kx-locked" aria-label="${a.name}"><span class="evo"><img class="accessory-card-art" loading="lazy" decoding="async" src="${base+a.art}" alt=""/></span><span class="bug-lock" aria-hidden="true"><img src="${base}gimmy/custom-ui/lock.png" alt=""/></span><b>LOCKED</b></button>`).join("")}</div></section>`).join("")}</div>`;
- collectionDialog("skins",body+(tab==="skins"?lockedGroups(100-SKIN_CARDS.length,SKIN_GROUPS,skinPreviews.map(s=>base+s.art),false,skinPreviews.map(s=>s.name)):""),tab==="skins"?`${SKIN_CARDS.filter(([,file])=>skinsOwned().includes(file)).length}/${SKIN_CARDS.length}`:`${accessoryPreviews.filter(a=>accessoriesOwned().includes(a.id)&&!a.locked).length}/${accessoryPreviews.length}`,tab);
+ const body=tab==="skins"?`<section class="kx-group inventory-primary-group"><h3>ORIGINAL SKINS</h3><div class="kx-grid">${SKIN_CARDS.map(([name,file],i)=>`<button class="kx-card kx-${["common","rare","epic"][Math.min(2,Math.floor(i*3/SKIN_CARDS.length))]} ${skinsOwned().includes(file)?"":"kx-locked"}" data-skin-index="${i}" aria-label="${name}"><span class="evo"><img loading="lazy" decoding="async" src="${skinArt(file)}" alt="${name}"/></span>${skinsOwned().includes(file)?"":`<span class="bug-lock"><img src="${base}gimmy/custom-ui/lock.png" alt=""/></span>`}<b>${progress.selectedSkin===file?"EQUIPPED":skinsOwned().includes(file)?"OWNED":"LOCKED"}</b></button>`).join("")}</div></section><p id="skin-status" role="status">Skin equip disimpan; animasi skin gameplay belum tersedia.</p>`:`<div class="accessory-categories"><div class="accessory-subtabs" role="group" aria-label="Accessory category">${(["hat","blanket","pillow","outfit"] as const).map(slot=>`<button type="button" data-accessory-category="${slot}" class="${accessoryCategory===slot?"selected":""}" aria-pressed="${accessoryCategory===slot}">${slot.toUpperCase()}</button>`).join("")}</div>${[accessoryCategory].map(slot=>`<section class="kx-group inventory-primary-group"><h3>${slot.toUpperCase()}</h3><div class="kx-grid accessory-grid">${accessoryPreviews.filter(a=>a.slot===slot).sort((a,b)=>["common","rare","epic","gold"].indexOf(a.rarity)-["common","rare","epic","gold"].indexOf(b.rarity)).map(a=>`<button data-accessory-preview="${a.id}" class="kx-card kx-${a.rarity} ${accessoriesOwned().includes(a.id)?"":"kx-locked"}" aria-label="${a.name}"><span class="evo"><img class="accessory-card-art" loading="lazy" decoding="async" src="${base+a.art}" alt=""/></span>${accessoriesOwned().includes(a.id)?"":`<span class="bug-lock" aria-hidden="true"><img src="${base}gimmy/custom-ui/lock.png" alt=""/></span>`}<b>${equipped()[a.slot as Slot]===a.id?"EQUIPPED":accessoriesOwned().includes(a.id)?"OWNED":"LOCKED"}</b></button>`).join("")}</div></section>`).join("")}</div>`;
+ collectionDialog("skins",body+(tab==="skins"?lockedGroups(100-SKIN_CARDS.length,SKIN_GROUPS,skinPreviews.map(s=>base+s.art),false,skinPreviews.map(s=>s.name)):""),tab==="skins"?`${SKIN_CARDS.filter(([,file])=>skinsOwned().includes(file)).length}/${SKIN_CARDS.length}`:`${accessoryPreviews.filter(a=>accessoriesOwned().includes(a.id)).length}/${accessoryPreviews.length}`,tab);
  modal.querySelectorAll<HTMLButtonElement>("[data-accessory-category]").forEach(b=>b.onclick=()=>{accessoryCategory=b.dataset.accessoryCategory as AccessoryCategory;skinsCollection("accessories");});
- modal.querySelectorAll<HTMLButtonElement>("[data-accessory-preview]").forEach(b=>b.onclick=()=>{const a=accessoryPreviews.find(x=>x.id===b.dataset.accessoryPreview);if(!a)return;const d=document.createElement("dialog");d.className="bug-upgrade-popup kxp-popup kxp-rare accessory-detail-popup";d.innerHTML=`<button class="close round-button" aria-label="Close">×</button><div class="kxp"><div class="kxp-left"><div class="kxp-stage accessory-detail-stage"><img src="${base+a.art}" alt="${a.name}"/></div><strong>LOCKED</strong></div><div class="kxp-right"><h2>${a.name}</h2><span class="kxp-tag">${a.slot.toUpperCase()} · ${a.rarity.toUpperCase()}</span><p>${a.ability.description}</p><div class="accessory-ability"><small>${a.ability.label}</small><strong>${a.ability.key==="heal"?"+":"−"}${a.ability.amount}%</strong></div><button class="secondary" disabled>LOCKED</button><small>Ability aktif setelah item tersedia, dimiliki dan dipakai.</small></div></div>`;document.body.append(d);d.querySelector("button")!.onclick=()=>d.close();d.addEventListener("close",()=>d.remove(),{once:true});d.showModal();});
+ modal.querySelectorAll<HTMLButtonElement>("[data-accessory-preview]").forEach(b=>b.onclick=()=>{const a=accessoryPreviews.find(x=>x.id===b.dataset.accessoryPreview);if(!a)return;const d=document.createElement("dialog");d.className="bug-upgrade-popup kxp-popup kxp-rare accessory-detail-popup";d.innerHTML=`<button class="close round-button" aria-label="Close">×</button><div class="kxp"><div class="kxp-left"><div class="kxp-stage accessory-detail-stage"><img src="${base+a.art}" alt="${a.name}"/></div><strong>${accessoriesOwned().includes(a.id)?"OWNED":"LOCKED"}</strong></div><div class="kxp-right"><h2>${a.name}</h2><span class="kxp-tag">${a.slot.toUpperCase()} · ${a.rarity.toUpperCase()}</span><div class="accessory-ability"><small>${ACCESSORY_POWER[a.id]!.category.toUpperCase()} · ${ACCESSORY_POWER[a.id]!.ability.toUpperCase()}</small><strong>${ACCESSORY_POWER[a.id]!.amount}%</strong></div><button class="primary" data-accessory-equip>${accessoriesOwned().includes(a.id)?equipped()[a.slot as Slot]===a.id?"UNEQUIP":"EQUIP":"UNLOCK · "+ACCESSORY_POWER[a.id]!.price+" COIN"}</button><small>Persistent equipment · active in every challenge.</small></div></div>`;document.body.append(d);d.querySelector("button")!.onclick=()=>d.close();d.querySelector<HTMLButtonElement>("[data-accessory-equip]")!.onclick=()=>{const spec=ACCESSORY_POWER[a.id]!;if(!accessoriesOwned().includes(a.id)){if((progress.coins??0)<spec.price)return;progress.coins=(progress.coins??0)-spec.price;accessoriesOwned().push(a.id);equipped()[a.slot as Slot]=a.id;}else if(equipped()[a.slot as Slot]===a.id)delete equipped()[a.slot as Slot];else equipped()[a.slot as Slot]=a.id;save();refreshWallet();d.close();skinsCollection("accessories");};d.addEventListener("close",()=>d.remove(),{once:true});d.showModal();});
  modal.querySelectorAll<HTMLButtonElement>("[data-skin-index]").forEach(button=>button.onclick=()=>skinPopup(Number(button.dataset.skinIndex)));
 }
 function equipPulse(button:HTMLElement|null){if(button&&!progress.reduced)button.animate([{scale:"0.94"},{scale:"1.15"},{scale:"1"}],{duration:300,easing:"ease-out"});}
@@ -914,7 +922,7 @@ function bedPopup(id:BedId){
  const popup=document.createElement("dialog");popup.className="bug-upgrade-popup kxp-popup kxp-rare";document.body.append(popup);popup.addEventListener("close",()=>popup.remove(),{once:true});
  function render(){
   const owned=bedsOwned().includes(id),lv=currentBedLevel(id),cost=BED_COSTS[lv],coins=progress.coins??0,hammers=progress.hammers??0,hammerCost=HAMMER_COSTS[lv];
-  popup.innerHTML=`<button class="close round-button" id="bed-close" aria-label="Tutup">×</button><div class="kxp"><div class="kxp-left"><div class="kxp-stage"><span class="evo"><img class="bug-popup-art" src="${rootAsset(BED_CARDS[id]??BED_CARDS.daun!)}" alt="${bed!.name}"/></span></div><strong>${owned?"LEVEL "+lv:"LOCKED"}</strong></div><div class="kxp-right"><h2>${bed!.name} · Lv. ${lv}/5</h2><p><b>${BED_GUARDS[id]?.icon??""} ${BED_GUARDS[id]?.name??""}</b> (selalu aktif): ${BED_GUARDS[id]?.story??""}</p><p>🪙 ${coins} · 🔨 ${hammers} · −${(lv-1)*5}% Sleep drain dari upgrade</p>${owned?`<button class="primary" id="bed-equip">${progress.selectedBed===id?"EQUIPPED":"EQUIP"}</button>${cost===undefined?"<p>MAX LEVEL</p>":`<button class="secondary" id="bed-upgrade" ${coins<cost||hammers<(hammerCost??0)?"disabled":""}>UPGRADE · 🪙 ${cost} + 🔨 ${hammerCost}</button><small>Hammer: ${hammers}/${hammerCost} · Coins: ${coins}/${cost}</small><small>−5% Sleep drain tambahan · Hammer dari Night Adventure</small>`}`:`<button class="primary" id="bed-buy" ${hammers<bedPrices[id]?"disabled":""}>UNLOCK · 🔨 ${bedPrices[id]}</button>`}</div></div>`;
+  popup.innerHTML=`<button class="close round-button" id="bed-close" aria-label="Tutup">×</button><div class="kxp"><div class="kxp-left"><div class="kxp-stage"><span class="evo"><img class="bug-popup-art" src="${rootAsset(BED_CARDS[id]??BED_CARDS.daun!)}" alt="${bed!.name}"/></span></div><strong>${owned?"LEVEL "+lv:"LOCKED"}</strong></div><div class="kxp-right"><h2>${bed!.name} · Lv. ${lv}/5</h2><p><b>NATURE DEFENSE:</b> ${BED_DEFENSE[id].map(n=>n.toUpperCase()).join(" + ")}</p><p>🪙 ${coins} · 🔨 ${hammers} · −${(lv-1)*5}% Sleep drain dari upgrade</p>${owned?`<button class="primary" id="bed-equip">${progress.selectedBed===id?"EQUIPPED":"EQUIP"}</button>${cost===undefined?"<p>MAX LEVEL</p>":`<button class="secondary" id="bed-upgrade" ${coins<cost||hammers<(hammerCost??0)?"disabled":""}>UPGRADE · 🪙 ${cost} + 🔨 ${hammerCost}</button><small>Hammer: ${hammers}/${hammerCost} · Coins: ${coins}/${cost}</small><small>−5% Sleep drain tambahan · Hammer dari Night Adventure</small>`}`:`<button class="primary" id="bed-buy" ${hammers<bedPrices[id]?"disabled":""}>UNLOCK · 🔨 ${bedPrices[id]}</button>`}</div></div>`;
   popup.querySelector<HTMLButtonElement>("#bed-close")!.onclick=()=>popup.close();
   const buy=popup.querySelector<HTMLButtonElement>("#bed-buy");if(buy)buy.onclick=()=>{if(bedsOwned().includes(id)||(progress.hammers??0)<bedPrices[id])return;progress.hammers=(progress.hammers??0)-bedPrices[id];bedsOwned().push(id);rewardPopup("BED BARU!",popup.querySelector("img")?.outerHTML??"🛏️","Penjaga baru terbuka");progress.selectedBed=id;refreshWorld();layoutScene();save();refreshWallet();chooseBed();render();};
   const equip=popup.querySelector<HTMLButtonElement>("#bed-equip");if(equip)equip.onclick=()=>{if(!bedsOwned().includes(id))return;progress.selectedBed=id;save();refreshWorld();layoutScene();chooseBed();render();equipPulse(popup.querySelector("#bed-equip"));};
@@ -957,7 +965,7 @@ function start(level = selected) {
   progress.selectedMap=currentRoadMap();
   refreshWorld();
   clearEntities();
-  runLoot={};testBugCursor=0;branchY=32+Math.random()*36;
+  runLoot={};challengeFeeds=0;repelReady=0;testBugCursor=0;branchY=32+Math.random()*36;
   for(const x of [18,82]){const b=document.createElement("span");b.className="fixed-side-branch";b.style.left=x+"%";b.style.top=(branchY+3)+"%";$("#objects").append(b);}
   runId = crypto.randomUUID();
   run = new CountdownRun(selected, bank, true);
@@ -992,6 +1000,7 @@ function home() {
   clearTimeout(toastTimer);
   $("#toast").classList.remove("show");
   state = "home";
+  activeChallenge=undefined;
   resetEvents();
   modal.close();
   clearEntities();
@@ -1061,6 +1070,8 @@ function finish() {
 function results() {
   if(state==="result")return;
   state = "result";
+  const challenge=activeChallenge,passed=!!challenge&&challengePassed(challenge,run.seconds,run.sleep,Object.values(runLoot).reduce((a,b)=>a+b,0),challengeFeeds);
+  if(challenge&&passed){const done=clearedChallenges();if(!done.includes(challenge.id)){done.push(challenge.id);try{localStorage.setItem("gimiy-challenge-clears",JSON.stringify(done));}catch{}progress.coins=(progress.coins??0)+challenge.reward;}}
   const finalScore = score + Math.floor(run.seconds)*10;
   const record = finalScore > (progress.bestScore ?? 0);
   if(finalScore>=10000)grantGems("score10000",5);
@@ -1071,7 +1082,7 @@ function results() {
   addPoints(finalScore);
   save();
   const stats = [{label:"Best Combo",value:bestCombo,prefix:"×"},{label:"XP",value:run.points,prefix:"+"},{label:"Coin",value:sessionCoins,prefix:"+"},{label:"Disturb",value:cleared,prefix:""}];
-  dialog("LET ME SLEEP!", `<div class="end-summary"><section class="end-score-panel"><p>You woke up Gimiy.</p><small>FINAL SCORE</small><strong class="final-score" data-count="${finalScore}">${finalScore.toLocaleString("en-US")}</strong><p class="result-time">Survival Time · ${format(run.seconds)}</p>${record?'<span class="new-record">NEW HIGH SCORE</span>':""}<div class="end-stats compact-end-stats">${stats.map(({label,value,prefix})=>`<div><small>${label}</small><strong data-count="${value}" data-prefix="${prefix}">${prefix}${value}</strong></div>`).join("")}</div><button id="again" class="primary">PLAY AGAIN</button><button id="back-home" class="secondary">MAIN MENU</button></section></div>`);
+  dialog(challenge?(passed?"CHALLENGE COMPLETE":"TRY AGAIN"):"LET ME SLEEP!", `<div class="end-summary"><section class="end-score-panel"><p>${challenge?(passed?"Sweet dreams!":"Objective not completed."):"You woke up Gimiy."}</p><small>FINAL SCORE</small><strong class="final-score" data-count="${finalScore}">${finalScore.toLocaleString("en-US")}</strong><p class="result-time">Survival Time · ${format(run.seconds)}</p>${record?'<span class="new-record">NEW HIGH SCORE</span>':""}<div class="end-stats compact-end-stats">${stats.map(({label,value,prefix})=>`<div><small>${label}</small><strong data-count="${value}" data-prefix="${prefix}">${prefix}${value}</strong></div>`).join("")}</div><button id="again" class="primary">PLAY AGAIN</button><button id="back-home" class="secondary">MAIN MENU</button></section></div>`);
   const loot=document.createElement("section");loot.className="end-loot-section";loot.innerHTML=`<h3>ITEMS COLLECTED</h3><div class="run-loot">${Object.entries(runLoot).map(([key,count])=>`<div class="kx-card kx-${rarityOf({key})}"><span class="loot-art"><img src="${bugPreviewSrc(key)}" alt=""/><strong class="asset-count">x${count}</strong></span></div>`).join("")}<div class="kx-card kx-gold"><span class="loot-art">${uiIcon("coin")}<strong class="asset-count">x${sessionCoins}</strong></span></div></div>`;const summary=modal.querySelector<HTMLElement>(".end-summary")!;summary.append(loot);const cards=Array.from(loot.querySelectorAll<HTMLElement>(".run-loot>div"));// Compact screens page the right-hand loot grid rather than scrolling the results vertically.
   const pager=document.createElement("div");pager.className="loot-pager";
   pager.innerHTML='<button type="button" aria-label="Halaman sebelumnya">‹</button><span></span><button type="button" aria-label="Halaman berikutnya">›</button>';
@@ -1104,7 +1115,7 @@ function updateHUD() {
     Math.ceil(run.sleep).toString(),
   );
   $("#sleep-number").textContent = Math.ceil(run.sleep).toString();
-  $("#risk").textContent = noise > 70 ? "Hutan berisik! Tenangkan Gimiy." :
+  $("#risk").textContent = activeChallenge?`${Math.ceil(Math.max(0,activeChallenge.duration-run.seconds))}s · ${activeChallenge.objective==="feed"?challengeFeeds+"/"+activeChallenge.target+" feed":activeChallenge.objective==="collect"?Object.values(runLoot).reduce((a,b)=>a+b,0)+"/"+activeChallenge.target+" bugs":activeChallenge.objective}`:noise > 70 ? "Hutan berisik! Tenangkan Gimiy." :
     run.sleep < 25
       ? "Gimiy gelisah. Cari makanan!"
       : "Jaga mimpinya selama mungkin";
@@ -1124,7 +1135,7 @@ function spawn(type: Kind, lifetime = 6, lane = Math.floor(Math.random() * 3)) {
   el.className = `entity ${type}`;
   if((bugKeys as readonly string[]).includes(type)){const st=stageOf(masteryFor(type).level);if(st>1)el.classList.add(`evo${st}`);}
   if(type==="leaf") el.style.setProperty("--leaf-size", (0.75 + Math.random()*0.65).toFixed(2));
-  el.innerHTML = `${["ant","termite","caterpillar"].includes(type)?`<span class="branch-walkers">${Array.from({length:type==="caterpillar"?1:4},()=>bugArt(type,true)).join("")}</span>`:bugArt(type, true)}<span class="entity-time"></span><span class="gesture-cue">${type==="frog"?"DRAG BUG HERE":gestureLabels[gestureFor(type)]}</span>`;
+  el.innerHTML = `${["ant","termite","caterpillar"].includes(type)?`<span class="branch-walkers">${Array.from({length:type==="caterpillar"?1:4},()=>bugArt(type,true)).join("")}</span>`:bugArt(type, true)}<span class="entity-time"></span><span class="gesture-cue">${type==="frog"||type==="gecko"?"0/"+PREDATORS[type].hunger+" · DRAG BUG":gestureLabels[gestureFor(type)]}</span>`;
   const e: Entity = {
     id: ++serial,
     type,
@@ -1153,7 +1164,7 @@ function spawn(type: Kind, lifetime = 6, lane = Math.floor(Math.random() * 3)) {
   if (type === "frog") $("#branch").hidden = true;
   $("#hint").textContent = `${EXTRA_BUG_NAMES[type] ?? (type === "frog" ? "Katak" : type === "leaf" ? "Daun" : bugNames[type as Bug])} · ${gestureLabels[gestureFor(type)]}`;
   el.onpointerdown = (ev) => {
-    if (state !== "playing" || drag || type==="fly" || (type==="mosquito"&&!mosquitoLanded(e))) return;
+    if (state !== "playing" || drag || type==="frog" || type==="gecko") return;
     ev.preventDefault();
     idle = 0;
     drag = {
@@ -1188,9 +1199,10 @@ function spawn(type: Kind, lifetime = 6, lane = Math.floor(Math.random() * 3)) {
     const gesture = gestureFor(type);
     const dx = ev.clientX - d.x, dy = ev.clientY - d.y;
     const threshold = Math.max(28, Math.min(48, $("#shell").clientWidth * 0.045));
-    const frog=entities.find(v=>v.type==="frog"&&v!==e&&!v.used);
-    if(frog&&d.moved&&type!=="leaf"&&type!=="frog"&&Math.hypot(e.x-frog.x,e.y-frog.y)<20){resolve(e,true);resolve(frog,true);return;}
-    if(type==="frog"){toast("Drag a bug to the frog");position(e);return;}
+    const category=categoryOf(type),bounds=$("#stage").getBoundingClientRect();const px=(ev.clientX-bounds.left)/bounds.width*100,py=(ev.clientY-bounds.top)/bounds.height*100;
+    const predator=category&&d.moved?entities.find(v=>(v.type==="frog"||v.type==="gecko")&&!v.used&&PREDATORS[v.type].eats.includes(category)&&Math.hypot(px-v.x,py-v.y)<20):undefined;
+    if(predator){remove(e);rewardBug(type,2,80);challengeFeeds++;const key=predator.type as keyof typeof PREDATORS,n=(predatorMeals.get(predator)??0)+1;predatorMeals.set(predator,n);if(n>=PREDATORS[key].hunger){remove(predator);healSleep(5);addScore(150);toast("Predator kenyang!");}else{predator.due=Math.max(predator.due,run.seconds+8);const cue=predator.el.querySelector(".gesture-cue");if(cue)cue.textContent=n+"/"+PREDATORS[key].hunger;toast(n+"/"+PREDATORS[key].hunger+" Feeding");}updateHUD();return;}
+    if(type==="frog"||type==="gecko"){toast("Drag a bug to feed");position(e);return;}
     if (["ant","termite","caterpillar"].includes(type)?Math.hypot(dx,dy)>=threshold:gestureMatches(gesture, dx, dy, performance.now()-d.began, threshold)) resolve(e, true);
     else { toast(gestureLabels[gesture]); position(e); }
 
@@ -1202,6 +1214,7 @@ function spawn(type: Kind, lifetime = 6, lane = Math.floor(Math.random() * 3)) {
   el.onclick = (ev) => {
     syncInputTime();
     if (ev.detail === 0 && state === "playing") {
+      if(type==="frog"||type==="gecko")return;
       if (gestureFor(type) === "tap" || gestureFor(type) === "double") resolve(e, true);
       else toast(gestureLabels[gestureFor(type)]);
     }
@@ -1251,7 +1264,7 @@ function cancelDrag() {
   }
 }
 function resolve(e: Entity, success: boolean) {
-  if (e.used || state !== "playing" || (success&&(e.type==="fly"||(e.type==="mosquito"&&!mosquitoLanded(e))))) return;
+  if (e.used || state !== "playing" || (success&&(e.type==="frog"||e.type==="gecko"||e.type==="fly"||(e.type==="mosquito"&&!mosquitoLanded(e))))) return;
   if (success && e.armor) {
     e.armor--;
     e.el.classList.add("cracked");
@@ -1288,7 +1301,7 @@ function resolve(e: Entity, success: boolean) {
       if(combo%8===0){feverUntil=Math.max(feverUntil,run.seconds+8);tone(990);}else tone(440+Math.min(combo,16)*35);
       comboBar(combo,run.seconds<feverUntil);
       const bonus = combo >= 3 ? 3 : 0;
-      healSleep((foodValue[e.type] + bonus) * 0.5);
+      healSleep((foodValue[e.type] + bonus) * 0.5*(1+accessoryEffect(equipped().pillow,accessoriesOwned(),categoryOf(e.type),"recovery")));
       noise = Math.max(0, noise - 5);
       if (bonus) { toast(`Sweet Dream Combo ×${combo} · +${bonus} bonus!`); tone(760); }
       scene?.feed();
@@ -1306,30 +1319,31 @@ function simulate(dt: number) {
     updateEvents();
     const stats=sleepStats();
     for (const req of director.update(run.seconds, entities)) {
-      const type = testBugPool[testBugCursor++ % testBugPool.length];
-      spawn(type, req.lifetime * stats.reaction * (weather === "wind" && type === "leaf" ? 0.8 : 1), req.lane);
+      const pool=activeChallenge?.bugs??testBugPool;const type:Kind=pool[testBugCursor++ % pool.length]!;
+      spawn(type, req.lifetime * stats.reaction*(1+accessoryEffect(equipped().hat,accessoriesOwned(),categoryOf(type),"reaction")), req.lane);
     }
-    const due = Math.min(run.duration, ...entities.map((e) => e.due));
+    if(activeChallenge?.predator&&run.seconds>=3&&challengeFeeds<activeChallenge.target&&!entities.some(e=>e.type===activeChallenge?.predator))spawn(activeChallenge.predator,24,1);
+    const due = Math.min(run.duration,activeChallenge?.duration??Infinity, ...entities.map((e) => e.due));
     const step = Math.max(
       0,
       Math.min(remaining, 1 / 60, due - run.seconds, run.remaining),
     );
     const picked=progress.selectedBed??"daun",bed=bedsOwned().includes(picked)?picked:"daun";
-    for(const x of [...entities])if(shouldRepel(bed,x,run.seconds)){repelFx(BED_GUARDS[bed]!.icon,x.el,!!progress.reduced);remove(x);}
+    const outfit=equipped().outfit;if(run.seconds>=repelReady){const x=entities.find(e=>e.due-run.seconds<1&&accessoryEffect(outfit,accessoriesOwned(),categoryOf(e.type),"repel")>0);if(x){repelReady=run.seconds+18;repelFx("✦",x.el,!!progress.reduced);remove(x);}}
     const end = run.seconds + step;
     const impacts = entities.filter((e) => e.due <= end + 1e-8);
     const damage = impacts.reduce(
       (sum, e) =>
         sum +
-        (e.type in damageFor ? damageFor[e.type as keyof typeof damageFor] : isDisturbance(e.type)?10:0),
+        bugDamage(e.type,e.type in damageFor ? damageFor[e.type as keyof typeof damageFor] : isDisturbance(e.type)?10:0,ownedBugLevels())*(1-accessoryEffect(equipped().blanket,accessoriesOwned(),categoryOf(e.type),"shield")),
       0,
     );
-    const stagPinch=impacts.some(e=>e.type==="stag");
+
     for (const e of impacts) remove(e);
     const protectedNow = run.seconds < shieldUntil;
-    const weatherDamage = weather === "rain" ? 1.2 : weather === "thunder" ? 2.6 : 0;
-    run.step(step, protectedNow ? 0 : damage*stats.damage + step*(weatherDamage*stats.weather + (noise > 70 ? 0.9 : 0)),stats.drain);
-    if(stagPinch&&!protectedNow){run.change(-100);toast("Kumbang rusa mencapit! Gimiy bangun.");}
+    const weatherDamage = (weather === "rain" ? 1.2 : weather === "thunder" ? 2.6 : weather==="wind"?.8:weather==="heat"?1.4:weather==="cold"?1.3:0)*(activeChallenge&&weather!=="clear"&&weather!=="thunder"?INTENSITY[activeChallenge.weather[weather]??"none"]:1);
+    run.step(step, protectedNow ? 0 : damage*stats.damage + step*(weatherDamage*weatherFactor(bed,currentBedLevel(bed),weather) + (noise > 70 ? 0.9 : 0)),stats.drain);
+
     remaining -= step;
     idle += step;
     noise = Math.max(0, noise - step * 1.7);
@@ -1376,6 +1390,7 @@ function simulate(dt: number) {
       if(drag?.entity!==e){if(!["mosquito","gecko","fly","stag","bee","wasp","dragonfly","firefly"].includes(e.type))e.x=peripheralX(e.startX<50?-1:1,e.x);e.y=Math.max(10,Math.min(e.type==="frog"?86:76,e.y));}e.el.classList.toggle("mosquito-landed",e.type==="mosquito"&&mosquitoLanded(e));
       position(e);
     }
+    if(activeChallenge&&run.seconds>=activeChallenge.duration&&run.sleep>0){clearEntities();results();break;}
     if (run.outcome !== "playing") {
       updateHUD();
       finish();
@@ -1427,7 +1442,10 @@ $("#landscape-enter").onclick=()=>{void requestLandscape(true);};
 portraitScreen.addEventListener("change",syncLandscape);
 mobileScreen.addEventListener("change",syncLandscape);
 document.addEventListener("fullscreenchange",syncLandscape);
-$("#play").onclick = () => {if(landscapeBlocked()){void requestLandscape(true);return;}void requestLandscape(true);start();};
+$("#play").onclick = () => {if(landscapeBlocked()){void requestLandscape(true);return;}openChallenges();};
+function openChallenges(){if(state!=="home"||!ready)return;modal.classList.remove("collection-dialog","end-dialog");const map=currentRoadMap(),list=CHALLENGES.filter(c=>c.map===map),done=clearedChallenges();dialog("CHALLENGES",`<div class="challenge-list"><button class="primary" id="endless-play">ENDLESS DREAM</button>${list.map((c,i)=>`<button data-challenge="${c.id}" ${i&&!done.includes(list[i-1]!.id)&&!done.includes(c.id)?"disabled":""}><b>${i+1}. ${c.name}</b><small>${done.includes(c.id)?"CLEARED":c.duration+"s · "+c.objective.toUpperCase()}</small></button>`).join("")}</div>`);$("#endless-play").onclick=()=>{activeChallenge=undefined;modal.close();void requestLandscape(true);start();};modal.querySelectorAll<HTMLButtonElement>("[data-challenge]").forEach(b=>b.onclick=()=>{const c=list.find(x=>x.id===b.dataset.challenge);if(c)previewChallenge(c);});}
+function previewChallenge(c:Challenge){const owned=BEDS.filter(b=>bedsOwned().includes(b.id)||b.id==="daun"),rank=recommendBeds(owned.map(b=>({id:b.id,level:currentBedLevel(b.id)})),c.weather);const choice=owned.find(b=>b.id===progress.selectedBed)?.id??rank[0]?.id??"daun";dialog(c.name,`<div class="challenge-preview"><p>${c.story}</p><b>${c.duration}s · ${c.objective.toUpperCase()} ${c.target||""}</b><h3>BUGS</h3><div class="challenge-bugs">${[...new Set(c.bugs)].map(k=>`<img src="${bugPreviewSrc(k)}" alt="${k}"/>`).join("")}</div><p>NATURE: ${Object.entries(c.weather).map(([k,v])=>k.toUpperCase()+" "+v).join(" · ")||"NONE"}</p><p>PREDATOR: ${c.predator??"NONE"}</p><h3>SELECT BED</h3><p>Recommended: ${rank[0]?.id??"daun"}</p><div class="challenge-bed-grid">${owned.map(b=>`<button data-challenge-bed="${b.id}" class="${b.id===choice?"picked":""}"><img src="${rootAsset(BED_CARDS[b.id]??BED_CARDS.daun!)}" alt=""/><b>${b.name}</b><small>${BED_DEFENSE[b.id].join(" + ")}</small></button>`).join("")}</div><button class="primary" id="challenge-play">PLAY</button><button class="secondary" id="challenge-back">BACK</button></div>`);let selectedBed=choice;modal.querySelectorAll<HTMLButtonElement>("[data-challenge-bed]").forEach(b=>b.onclick=()=>{selectedBed=b.dataset.challengeBed as BedId;modal.querySelectorAll("[data-challenge-bed]").forEach(x=>x.classList.toggle("picked",x===b));});$("#challenge-back").onclick=openChallenges;$("#challenge-play").onclick=()=>{progress.selectedBed=selectedBed;save();activeChallenge=c;modal.close();void requestLandscape(true);start();};}
+
 $("#profile").onclick = openPlayerProfile;
 $("#level-choice").onclick = chooseLevel;
 $("#settings").onclick = () => {

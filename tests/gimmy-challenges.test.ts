@@ -1,0 +1,5 @@
+import {describe,it,expect} from "vitest";
+import {categoryPower,recommendBeds} from "../src/gimmy/catalog";
+import {bugDamage,weatherFactor} from "../src/gimmy/defense";
+import {CHALLENGES,challengePassed} from "../src/gimmy/challenges";
+describe("challenge foundations",()=>{it("owns 100 unique scenarios",()=>{expect(CHALLENGES).toHaveLength(100);expect(new Set(CHALLENGES.map(c=>c.id)).size).toBe(100);});it("requires duration, sleep and objective",()=>{const c=CHALLENGES.find(c=>c.objective==="feed")!;expect(challengePassed(c,c.duration,50,0,c.target)).toBe(true);expect(challengePassed(c,c.duration,50,0,0)).toBe(false);});it("owned bugs only and nature specialization",()=>{expect(categoryPower({})).toEqual({flyer:0,crawler:0,jumper:0,invader:0});expect(bugDamage("ant",10,{mosquito:10})).toBe(10);expect(weatherFactor("daun",1,"rain")).toBe(.5);expect(weatherFactor("daun",1,"cold")).toBe(1);expect(recommendBeds([{id:"kelapa",level:1},{id:"daun",level:1}],{rain:"extreme"})[0]!.id).toBe("daun");});});
