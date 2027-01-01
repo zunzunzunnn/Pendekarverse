@@ -206,25 +206,10 @@ function bugArt(type: string, animate = false) {
 let progress = freshProgress(),
   storageOK = true;
 try {
+  if(new URLSearchParams(location.search).get("fresh")==="1"){for(const key of Object.keys(localStorage))if(/^(gimiy[-.]|gimmy[-.])/.test(key))localStorage.removeItem(key);localStorage.setItem(SAVE_KEY,JSON.stringify(freshProgress()));const url=new URL(location.href);url.searchParams.delete("fresh");history.replaceState(null,"",url);}
   progress = loadProgress(localStorage);
 } catch {
   storageOK = false;
-}
-function applyTestFunds() {
-  try {
-    if (!localStorage.getItem('gimiy-hammer-test-v2')) {
-      progress.hammers=Math.max(progress.hammers??0,9999);
-      progress.coins=Math.max(progress.coins??0,999999);
-      save();
-      localStorage.setItem('gimiy-hammer-test-v2','1');
-    }
-    if(new URLSearchParams(location.search).get('shoptest')==='1' && !sessionStorage.getItem('gimiy-shop-test')) {
-      progress.coins=Math.max(progress.coins??0,999999);
-      progress.gems=Math.max(progress.gems??0,99999);
-      save();
-      sessionStorage.setItem('gimiy-shop-test','1');
-    }
-  } catch(e) { console.warn("Test funds storage unavailable",e); }
 }
 function save() {
   syncAwards(progress);
@@ -296,7 +281,7 @@ function bugCount(key:string){return Math.max(0,key in progress.bugs ? progress.
 let runLoot:Record<string,number>={};
 function recordBug(key:Kind,amount=1,gameplay=true){if(!(bugKeys as readonly string[]).includes(key))return;if(key in progress.bugs){progress.bugs[key as Bug]+=amount;}else{const extra=progress.extraBugs??={};extra[key]=(extra[key]??0)+amount;}if(gameplay){runLoot[key]=(runLoot[key]??0)+amount;const counts=progress.missionBugCounts??={};counts[key]=(counts[key]??0)+amount;}}
 function masteryFor(key:string){return bugMastery(bugCount(key),progress.bugLevels?.[key]??1);}
-function totalBugLevel(){return bugKeys.reduce((sum,key)=>sum+masteryFor(key).level,0);}
+function totalBugLevel(){return bugKeys.reduce((sum,key)=>sum+(categoryOf(key)&&bugCount(key)>0?masteryFor(key).level:0),0);}
 function bedPower(kind:string){
   lastKinds.push(kind);
   const r=recipe(lastKinds.slice(-3));
@@ -397,7 +382,7 @@ function rarityOf(item:{key?:string}){const i=(bugKeys as readonly string[]).ind
 function revealChest(index:number,back:()=>void){
  const c=chestOffers[index];warmChest(c.art);const items:RevealItem[]=[{icon:uiIcon("coin"),name:"Coin",count:c.coins},...(Object.keys(aids) as Aid[]).map(k=>({icon:aids[k].icon,name:aids[k].label,count:c.stock,owned:ownedAids()[k]})),...c.bugs.map(b=>({...b,icon:`<img src="${bugPreviewSrc(b.key)}" alt=""/>`,owned:bugCount(b.key)}))];
  modal.classList.remove("collection-dialog");
- dialog(c.name,`<div class="chest-reveal custom-chest tier-${index}"><button id="chest-toggle" class="chest-art-stage" aria-label="Click to open"><span class="chest-aura"></span><img class="chest-closed-art" src="${uiSrc(c.art)}" alt="${c.name}"/><img class="chest-open-art" src="${uiSrc(c.art+"-open")}" alt="Opened ${c.name}"/></button><button class="primary" id="chest-next">CLICK TO OPEN</button><div id="chest-reward-content"></div></div>`);
+ dialog(c.name,`<div class="chest-reveal custom-chest tier-${index}"><button id="chest-toggle" class="chest-art-stage" aria-label="Click to open"><span class="chest-aura"></span><img class="chest-closed-art" src="${uiSrc(c.art)}" alt="${c.name}"/><img class="chest-open-art" src="${uiSrc(c.art+"-open")}" alt="Opened ${c.name}"/></button><div id="chest-reward-content"></div><button class="primary" id="chest-next">CLICK TO OPEN</button></div>`);
  const reveal=$(".custom-chest"),stage=$<HTMLButtonElement>("#chest-toggle"),next=$<HTMLButtonElement>("#chest-next"),content=$("#chest-reward-content");
  const reduced=progress.reduced||matchMedia("(prefers-reduced-motion: reduce)").matches;
  let phase=0,cursor=0;
@@ -411,7 +396,7 @@ function revealChest(index:number,back:()=>void){
 
 const coinOffers=[{gems:5,coins:250},{gems:15,coins:800},{gems:30,coins:1800}];
 const gemPacks=[{gems:20,price:"Rp15.000"},{gems:50,price:"Rp35.000"},{gems:110,price:"Rp70.000"},{gems:240,price:"Rp140.000"},{gems:500,price:"Rp280.000"},{gems:1100,price:"Rp550.000"}];
-function bedsOwned(){return progress.ownedBeds??=[];}
+function bedsOwned(){const owned=progress.ownedBeds??=[];if(!owned.includes("daun"))owned.unshift("daun");return owned;}
 function skinsOwned(){return progress.ownedSkins??=[];}
 function spendGems(n:number){if((progress.gems??0)<n)return false;progress.gems=(progress.gems??0)-n;return true;}
 function grantGems(id:string,n:number){const claims=progress.gemClaims??=[];if(claims.includes(id))return;claims.push(id);progress.gems=(progress.gems??0)+n;save();refreshWallet();}
@@ -738,8 +723,9 @@ function settings(preSleep = false) {
   if (state === "playing" || state === "ready") freeze();
   dialog(
     preSleep ? "Sebelum terlelap" : "Pengaturan",
-    `<p>${preSleep ? `Level ${selected} · jaga Sleep selama mungkin.` : "Sesuaikan kenyamanan dunia kecil Gimiy."}</p><label class="field">Kualitas visual<select id="quality"><option value="low">Ringan · ponsel / hemat daya</option><option value="medium">Seimbang</option><option value="high">Tinggi</option></select></label><label class="check"><input id="sound" type="checkbox" ${progress.sound ? "checked" : ""}/> Suara interaksi</label><label class="check"><input id="reduced" type="checkbox" ${progress.reduced ? "checked" : ""}/> Kurangi gerakan & zoom</label><div class="notice">Ketuk makanan. Ikuti petunjuk gesture pada setiap gangguan.</div><button id="confirm" class="primary">${preSleep ? "Mulai bermimpi" : "Simpan & lanjutkan"}</button>`,
+    `<p>${preSleep ? `Level ${selected} · jaga Sleep selama mungkin.` : "Sesuaikan kenyamanan dunia kecil Gimiy."}</p><label class="field">Kualitas visual<select id="quality"><option value="low">Ringan · ponsel / hemat daya</option><option value="medium">Seimbang</option><option value="high">Tinggi</option></select></label><label class="check"><input id="sound" type="checkbox" ${progress.sound ? "checked" : ""}/> Suara interaksi</label><label class="check"><input id="reduced" type="checkbox" ${progress.reduced ? "checked" : ""}/> Kurangi gerakan & zoom</label><div class="notice">Ketuk makanan. Ikuti petunjuk gesture pada setiap gangguan.</div><button id="confirm" class="primary">${preSleep ? "Mulai bermimpi" : "Simpan & lanjutkan"}</button>${state==="home"?'<button id="reset-game" class="secondary">RESET PROGRESS</button>':""}`,
   );
+  const reset=modal.querySelector<HTMLButtonElement>("#reset-game");if(reset)reset.onclick=()=>{if(confirm("Reset semua progres Gimiy di perangkat ini?")){const url=new URL(location.href);url.searchParams.set("fresh","1");location.assign(url);}};
   $<HTMLSelectElement>("#quality").value = progress.quality;
   $("#confirm").onclick = () => {
     progress.quality = $<HTMLSelectElement>("#quality").value as Quality;
@@ -1558,7 +1544,7 @@ function tick(now: number) {
     frame = 0;
   }
 }
-applyTestFunds();
+
 refreshProfile();
 refreshWorld();
 applyQuality();

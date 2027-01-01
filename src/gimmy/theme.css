@@ -431,3 +431,40 @@ dialog,dialog *,#home-left-panel{scrollbar-width:none}dialog::-webkit-scrollbar,
 }
 
 .challenge-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:12px}.challenge-list button,.challenge-bed-grid button{border:4px solid #a4d66c;background:linear-gradient(#72b84a,#345a35);color:white;border-radius:12px;padding:8px;display:grid;justify-items:center;gap:4px;font:700 16px Fredoka,sans-serif}.challenge-list button:disabled{filter:grayscale(1);opacity:.5}.challenge-preview{text-align:center;padding:10px}.challenge-bed-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px;margin:16px 0}.challenge-bed-grid button.picked{outline:4px solid #ffdf77}.challenge-bed-grid img,.challenge-bugs img{width:100%;height:clamp(36px,13dvh,96px);object-fit:contain}.challenge-bugs{display:flex;justify-content:center;gap:8px}.challenge-bugs img{width:clamp(38px,9vw,90px)}.defense-stats{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;padding:8px}.defense-stats span{background:#20394e;border-radius:8px;padding:6px;color:white}.defense-stats b{color:#bde85c}
+
+/* Mobile-first compact detail and reward modals. Collections and shop retain scrolling. */
+dialog.reward-celebration,dialog.bug-upgrade-popup.kxp-popup,#dialog:has(.custom-chest){
+ box-sizing:border-box;max-height:calc(100dvh - 18px)!important;max-width:calc(100vw - 24px)!important;overflow:hidden!important;padding:clamp(8px,2dvh,16px)!important;
+}
+dialog.reward-celebration{width:min(560px,88vw);text-align:center}
+dialog.reward-celebration h2,#dialog:has(.custom-chest)>h2{font-size:clamp(16px,5dvh,26px);line-height:1.1;margin:0 0 5px!important}
+dialog.reward-celebration p{margin:4px 0;font-size:clamp(11px,3.5dvh,16px)}
+dialog.reward-celebration .reward-hero{width:min(150px,32dvh);height:clamp(65px,29dvh,150px);padding:0!important;margin:8px auto;box-sizing:content-box}
+dialog.reward-celebration .reward-hero>.kx-card{width:clamp(55px,23dvh,120px);margin:0}
+dialog.reward-celebration .road-reveal-content{min-height:0}
+#dialog:has(.custom-chest){width:min(680px,94vw)!important}
+#dialog:has(.custom-chest)>.dialog-wallet,#dialog:has(.custom-chest)>.eyebrow{display:none}
+.custom-chest{gap:4px;margin:0!important;padding:0!important}
+.custom-chest .chest-art-stage{width:min(180px,40dvh);height:clamp(65px,36dvh,170px);margin:0 auto}
+#chest-reward-content{width:100%;min-height:0}
+.reward-celebration .kx-drop,.custom-chest .kx-drop{gap:3px;padding:clamp(12px,5dvh,23px) 8px 0!important;margin:0;min-height:0}
+.reward-celebration .kx-drop .kx-card,.custom-chest .kx-drop .kx-card{width:clamp(52px,23dvh,118px);height:auto;border-width:4px}
+.custom-chest .kx-bank{width:min(210px,65%);margin:0}
+.custom-chest .kx-bank strong{font-size:clamp(12px,4dvh,18px);line-height:1.1}
+.custom-chest .kx-bank .kx-meter{height:clamp(15px,5dvh,23px)}
+.custom-chest .kx-bank .kx-meter b{font-size:12px;line-height:1.2}
+.reward-celebration .kx-summary,.custom-chest .kx-summary{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));justify-items:center;gap:clamp(6px,2dvh,12px);padding:12px 8px 5px!important;margin:0;box-sizing:border-box}
+.reward-celebration .kx-summary .kx-card,.custom-chest .kx-summary .kx-card{width:min(100%,clamp(25px,11dvh,65px));height:auto;border-width:3px;border-radius:7px}
+.custom-chest #chest-reward-content h3{margin:2px;font-size:14px}
+dialog.reward-celebration .continue-text,#dialog:has(.custom-chest) #chest-next{padding:5px 12px!important;min-height:28px!important;margin:3px 0 0!important;font-size:clamp(11px,3.5dvh,16px)!important;line-height:1.1}
+@media(orientation:landscape){
+ dialog.bug-upgrade-popup.kxp-popup{width:min(720px,90vw)!important}
+ .kxp-popup .kxp{grid-template-columns:36% minmax(0,1fr);gap:clamp(8px,2vw,20px);align-items:center}
+ .kxp-popup .kxp-stage .evo,.kxp-popup .accessory-detail-stage>img{height:clamp(70px,38dvh,210px)!important;max-height:40dvh}
+ .kxp-popup .kxp-right{gap:3px}
+ .kxp-popup .kxp-right h2{font-size:clamp(15px,5dvh,25px);padding-right:26px;line-height:1.1}
+ .kxp-popup .kxp-right p,.kxp-popup .kxp-right small{font-size:clamp(10px,3.3dvh,14px);line-height:1.15;margin:1px 0}
+ .kxp-popup .kxp-right button{min-height:clamp(25px,8dvh,38px)!important;padding:4px 8px!important;font-size:clamp(11px,3.5dvh,16px)!important;margin:2px 0!important;line-height:1.1}
+ .kxp-popup .kxp-left>strong,.kxp-popup .kxp-tag{font-size:clamp(10px,3.2dvh,15px)}
+ .kxp-popup .mastery-bonuses,.kxp-popup .upgrade-info{margin:2px 0;gap:3px;padding:3px}
+}

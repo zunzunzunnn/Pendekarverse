@@ -2,6 +2,8 @@ export { levelFor } from "./levels";
 import { BEDS, MAPS, type BedId, type WorldId } from "./collections";
 import { playerName, avatarIndex } from "./profile";
 import { ACCESSORIES, SLOTS, bedLevel, type Slot } from "./equipment";
+import accessoryPreviews from "./accessory-previews.json";
+const SAVE_ACCESSORIES=[...ACCESSORIES,...accessoryPreviews];
 import { NIGHT_LEVELS } from "./night";
 import { EXPRESSIONS, AWARDS } from "./awards";
 export type Quality = "low" | "medium" | "high";
@@ -156,8 +158,8 @@ export function restoreProgress(
       runsFinished:safe(p.runsFinished),recordCombo:safe(p.recordCombo),bedCollectionLocked:p.bedCollectionLocked===true,bedTestGranted:p.bedTestGranted===true,
       nightClaims:Array.isArray(p.nightClaims)?[...new Set<string>(p.nightClaims.filter((v:unknown)=>typeof v==='string'&&/^(finish|hammer)-\d+$/.test(v)&&Number(v.split('-')[1])>=1&&Number(v.split('-')[1])<=NIGHT_LEVELS))]:[],
       nightUnlocked:Math.max(1,Math.min(NIGHT_LEVELS,safe(p.nightUnlocked))),
-      ownedAccessories:ACCESSORIES.filter(a=>Array.isArray(p.ownedAccessories)&&p.ownedAccessories.includes(a.id)).map(a=>a.id),
-      equippedAccessories:Object.fromEntries(SLOTS.flatMap(slot=>ACCESSORIES.some(a=>a.slot===slot&&a.id===p.equippedAccessories?.[slot]&&Array.isArray(p.ownedAccessories)&&p.ownedAccessories.includes(a.id))?[[slot,p.equippedAccessories[slot]]]:[])),
+      ownedAccessories:SAVE_ACCESSORIES.filter(a=>Array.isArray(p.ownedAccessories)&&p.ownedAccessories.includes(a.id)).map(a=>a.id),
+      equippedAccessories:Object.fromEntries(SLOTS.flatMap(slot=>SAVE_ACCESSORIES.some(a=>a.slot===slot&&a.id===p.equippedAccessories?.[slot]&&Array.isArray(p.ownedAccessories)&&p.ownedAccessories.includes(a.id))?[[slot,p.equippedAccessories[slot]]]:[])),
       bedLevels:Object.fromEntries(BEDS.map(b=>[b.id,bedLevel(p.bedLevels?.[b.id])])),
       aidLoadout:Object.fromEntries(['nectar','fan','shield'].map(k=>[k,p.aidLoadout?.[k]===undefined?1:Math.min(3,safe(p.aidLoadout[k]))])),
       selectedSkin:typeof p.selectedSkin==='string'&&Array.isArray(p.ownedSkins)&&p.ownedSkins.includes(p.selectedSkin)?p.selectedSkin:undefined,
