@@ -1,3 +1,4 @@
+import { uiIcon } from "./custom-ui";
 // Daily offer and deterministic rotating bug/bed deals; virtual currency only.
 export type DealItem={id:string;name:string;art:string;owned?:boolean;price?:number};
 export type Catalog={bugs:DealItem[];beds:DealItem[]};
@@ -36,10 +37,10 @@ const card=(title:string,art:string,qty:string,button:string)=>{
 const section=(title:string,tone:string,cards:string,note="")=>`<section class="kx-box kx-${tone}-box"><h3>${title}</h3>${note?`<p>${note}</p>`:""}<div class="kx-offers">${cards}</div></section>`;
 export function dailyHtml(catalog:Catalog){
  const list=deals(catalog),s=load();
- const offers=[["Paket Pemula","🎁","500 koin + 5 gem","Rp15.000"],["Paket Mimpi","🧺","1.500 koin + 25 gem","Rp49.000"],["Paket Sultan","👑","5.000 koin + 100 gem","Rp149.000"]].map(([t,a,q,p])=>card(t!,a!,q!,`<button disabled>${p}</button>`)).join("");
+ const offers=[["Paket Pemula",uiIcon("chest-small"),"500 koin + 5 gem","Rp15.000"],["Paket Mimpi",uiIcon("chest-big"),"1.500 koin + 25 gem","Rp49.000"],["Paket Sultan",uiIcon("chest-legendary"),"5.000 koin + 100 gem","Rp149.000"]].map(([t,a,q,p])=>card(t!,a!,q!,`<button disabled>${p}</button>`)).join("");
  const cards=list.map((d,i)=>{
   const taken=s.claimed.includes(i),owned=d.kind==="bed"&&catalog.beds.some(b=>b.id===d.id&&b.owned);
-  const art=d.kind==="coin"?d.art:`<img loading="lazy" decoding="async" src="${d.art}" alt="">`;
+  const art=d.kind==="coin"?uiIcon("coin"):`<img loading="lazy" decoding="async" src="${d.art}" alt="">`;
   return card(d.name,art,d.kind==="bed"?"Unlock Bed":`×${d.amount}`,`<button data-deal="${i}" ${taken||owned?"disabled":""}>${taken?"✓ Diambil":owned?"✓ Dimiliki":d.pay==="free"?"GRATIS":d.pay==="video"?"Simulasi video":d.pay==="coin"?`🪙 ${d.price}`:`💎 ${d.price}`}</button>`);
  }).join("");
  return section("Daily Offer","gold",offers,"Pembayaran rupiah belum aktif.")+section("Daily Deals","green",cards,"Serangga dan bed berganti setiap hari.");

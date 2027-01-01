@@ -373,9 +373,18 @@ function animateOwned(el:Element|null,from:number,to:number){if(!el)return;if(pr
 function rewardPopup(title:string,art:string,detail:string,back?:()=>void){
  const p=document.createElement("dialog");p.className="bug-upgrade-popup reward-celebration";document.body.append(p);
  p.innerHTML=`<h2>${title}</h2><div class="reward-hero">${art}</div><p>${detail}</p><button class="continue-text">CLICK TO CONTINUE</button>`;
+ paintCurrency(p);
  if(progress.reduced)p.classList.add("no-motion");
  p.querySelector("button")!.onclick=()=>p.close();
  p.addEventListener("close",()=>{p.remove();back?.();},{once:true});p.showModal();celebrate(p,p.querySelector(".reward-hero"),!!progress.reduced);
+}
+function revealRoadBugs(items:RevealItem[]){
+ if(!items.length){rewardPopup("ALREADY OWNED",uiIcon("bugs"),"Semua kartu sudah dimiliki.");return;}
+ const p=document.createElement("dialog");p.className="bug-upgrade-popup reward-celebration road-reveal";document.body.append(p);
+ p.innerHTML='<h2>BUGS UNLOCKED!</h2><div class="road-reveal-content"></div><button class="continue-text">CLICK TO CONTINUE</button>';
+ const content=p.querySelector(".road-reveal-content")!;let cursor=0;
+ const next=()=>{if(cursor>items.length){p.close();return;}if(cursor===items.length){content.innerHTML='<div class="kx-summary">'+items.map(x=>dropCard(x.icon,"x1",rarityOf(x))).join("")+'</div>';cursor++;return;}const item=items[cursor++];content.innerHTML='<div class="kx-drop">'+dropCard(item.icon,"x1",rarityOf(item))+'<small>'+cursor+'/'+items.length+'</small></div>';celebrate(p,content.querySelector(".kx-card"),!!progress.reduced);};
+ p.querySelector("button")!.onclick=next;p.addEventListener("close",()=>p.remove(),{once:true});p.showModal();next();
 }
 function rarityOf(item:{key?:string}){const i=(bugKeys as readonly string[]).indexOf(item.key??"");return i<0?"gold":["common","rare","epic"][Math.min(2,Math.floor(i*3/bugKeys.length))]!;}
 function revealChest(index:number,back:()=>void){
@@ -436,8 +445,8 @@ function openShop(tab:ShopTab="items"){
   const body=dailyHtml(catalog)+([["items","Item","green"],["chests","Chest","pink"],["coins","Coin","gold"],["gems","Gem","blue"]] as const).map(([k,label,tone])=>`<section class="kx-box kx-${tone}-box" data-section="${k}"><h3>${label}</h3><div class="shop-items">${sec[k]}</div></section>`).join("")+ticketHtml();
   dialog("GIMIY STORE", `<div class="shop-wallet">🪙 <strong>${progress.coins??0}</strong>　💎 <strong>${progress.gems??0}</strong></div><div class="kx-shop">${body}</div><button id="shop-back" class="secondary">MAIN MENU</button>`);
   if(previous)modal.querySelector(".kx-shop")!.scrollTop=previous;else if(tab!=="items")modal.querySelector(`[data-section="${tab}"]`)?.scrollIntoView({block:"nearest"});
-  modal.querySelectorAll<HTMLButtonElement>("[data-buy-aid]").forEach(b=>b.onclick=()=>{const kind=b.dataset.buyAid as Aid;const price=aidPrices[kind];if((progress.coins??0)<price)return;progress.coins=(progress.coins??0)-price;ownedAids()[kind]++;save();refreshWallet();openShop(tab);rewardPopup("POWER-UP ACQUIRED",aids[kind].icon+'<span class="asset-count">x1</span>',`${aids[kind].label} +1 · Owned: <b class="owned-count">${ownedAids()[kind]}</b>`);animateOwned(document.querySelector(`[data-owned-aid="${kind}"]`),ownedAids()[kind]-1,ownedAids()[kind]);animateOwned(document.querySelector(".reward-celebration[open] .owned-count"),ownedAids()[kind]-1,ownedAids()[kind]);});
-  modal.querySelectorAll<HTMLButtonElement>("[data-exchange]").forEach(b=>b.onclick=()=>{const c=coinOffers[Number(b.dataset.exchange)];if(!c||!spendGems(c.gems))return;progress.coins=(progress.coins??0)+c.coins;save();refreshWallet();openShop(tab);});
+  modal.querySelectorAll<HTMLButtonElement>("[data-buy-aid]").forEach(b=>b.onclick=()=>{const kind=b.dataset.buyAid as Aid;const price=aidPrices[kind];if((progress.coins??0)<price)return;progress.coins=(progress.coins??0)-price;ownedAids()[kind]++;save();refreshWallet();openShop(tab);rewardPopup("POWER-UP ACQUIRED",dropCard(aids[kind].icon,"x1","rare"),`${aids[kind].label} +1 · Owned: <b class="owned-count">${ownedAids()[kind]}</b>`);animateOwned(document.querySelector(`[data-owned-aid="${kind}"]`),ownedAids()[kind]-1,ownedAids()[kind]);animateOwned(document.querySelector(".reward-celebration[open] .owned-count"),ownedAids()[kind]-1,ownedAids()[kind]);});
+  modal.querySelectorAll<HTMLButtonElement>("[data-exchange]").forEach(b=>b.onclick=()=>{const c=coinOffers[Number(b.dataset.exchange)];if(!c||!spendGems(c.gems))return;progress.coins=(progress.coins??0)+c.coins;save();refreshWallet();openShop(tab);rewardPopup("COINS ACQUIRED",dropCard(uiIcon("coin"),"x"+c.coins,"gold"),"+"+c.coins+" Coins");});
   modal.querySelectorAll<HTMLButtonElement>("[data-chest]").forEach(b=>b.onclick=()=>{const i=Number(b.dataset.chest),c=chestOffers[i];if(!c||!spendGems(c.price))return;grantChest(i);save();refreshWallet(false);revealChest(i,()=>openShop("chests"));});
   bindDaily(modal,catalog,{
     pay:(cur,price)=>{if(cur==="gem")return spendGems(price);if((progress.coins??0)<price)return false;progress.coins=(progress.coins??0)-price;return true;},
@@ -447,7 +456,7 @@ function openShop(tab:ShopTab="items"){
       else if(d.kind==="bug")recordBug(d.id as Kind,d.amount,false);
       else {bedsOwned().push(d.id as BedId);(progress.bedLevels??={})[d.id as BedId]=1;}
       save();
-      const art=(d.kind==="coin"?"🪙":`<img src="${d.art}" alt=""/>`)+`<span class="asset-count">x${d.amount}</span>`;
+      const art=dropCard(d.kind==="coin"?uiIcon("coin"):`<img src="${d.art}" alt=""/>`,"x"+d.amount,d.kind==="bug"?rarityOf({key:d.id}):"gold");
       setTimeout(()=>rewardPopup(d.kind==="bed"?"BED BARU!":"DIDAPAT!",art,d.kind==="bed"?`${d.name} · Unlocked`:`+${d.amount} ${d.name}`),0);
     }
   },()=>{save();refreshWallet();openShop(tab);});
@@ -704,16 +713,17 @@ function chooseLevel() {
       const part=(n:number)=>batch===0?Math.ceil(n/2):Math.ceil(n/2);
       const active=batch===0?keys.slice(0,part(keys.length)):keys.slice(part(keys.length));
       const selected=batch===0?ids.slice(0,part(ids.length)):ids.slice(part(ids.length));
-      for(const key of active)if(bugCount(key)===0)recordBug(key as typeof bugKeys[number],1,false);
+      const newActive=active.filter(key=>bugCount(key)===0);
+      for(const key of newActive)recordBug(key as typeof bugKeys[number],1,false);
       const unlocked=unlockAlbumCards(selected,comingSoonCount,comingSoonGroups,coins=>{progress.coins=(progress.coins??0)+coins;progress.lifetimeCoins=(progress.lifetimeCoins??0)+coins;});
       save();refreshWallet(false);chooseLevel();
-      rewardPopup("BUGS UNLOCKED!",`<div class="road-reward-art">${[...active.map(k=>bugPreviewSrc(k)),...unlocked.map(i=>comingSoonArt[i])].filter(Boolean).map(src=>`<img src="${src}" alt=""/>`).join("")}</div>`,"Masuk ke koleksi");
+      revealRoadBugs([...newActive.map(key=>({icon:`<img src="${bugPreviewSrc(key)}" alt=""/>`,name:"Bug unlocked",count:1,key})),...unlocked.map(i=>({icon:`<img src="${comingSoonArt[i]}" alt=""/>`,name:"Bug unlocked",count:1}))]);
       return;
     }
     if(gift==="coin"){progress.coins=(progress.coins??0)+amount;progress.lifetimeCoins=(progress.lifetimeCoins??0)+amount;}
     else progress.gems=(progress.gems??0)+amount;
     save();refreshWallet(false);chooseLevel();
-    rewardPopup("HADIAH!",gift==="coin"?"🪙":"💎",`+${amount}`);
+    rewardPopup("HADIAH!",gift==="coin"?uiIcon("coin"):uiIcon("gem"),`+${amount}`);
   });
 }
 function settings(preSleep = false) {
@@ -766,7 +776,7 @@ function book() {
   const total=totalBugLevel(),claims=progress.masteryClaims??=[];
   const milestones=masteryMilestones.map(m=>`<button class="mastery-reward" data-mastery-claim="${m.level}" ${total<m.level||claims.includes(m.level)?"disabled":""}><b>Lv. ${m.level}</b><small>${m.label}</small><small>${claims.includes(m.level)?"Claimed":total>=m.level?"Claim":"Locked"}</small></button>`).join("");
   const rarity=(i:number)=>["common","rare","epic"][Math.min(2,Math.floor(i*3/bugKeys.length))]!;
-  const meter=(key:string)=>{const n=bugCount(key),m=masteryFor(key);return `<span class="kx-meter ${m.canUpgrade?"ready":""}"><i style="width:${m.progress*100}%"></i><b>${m.canUpgrade?"⬆ ":""}${m.next===null?"MAX":`${n}/${m.next}`}</b></span>`;};
+  const meter=(key:string)=>{const n=bugCount(key),m=masteryFor(key);return `<span class="kx-meter ${m.canUpgrade?"ready":""}"><i style="width:${m.progress*100}%"></i><b>${m.next===null?"MAX":`${n}/${m.next}`}</b></span>`;};
   const found=(k:string)=>((progress.bugs as Record<string,number>)[k]??progress.extraBugs?.[k]??0)>0;
   const card=(k:(typeof bugKeys)[number],i:number)=>{const lv=masteryFor(k).level,has=found(k);return `<button class="kx-card kx-${rarity(i)} ${has?"":"kx-locked"}" data-bug-index="${i}" aria-label="${BUG_CARDS[i]![0]}"><span class="evo evo${stageOf(lv)}"><img loading="lazy" decoding="async" src="${bugPreviewSrc(k)}" alt=""/></span>${has?"":`<span class="bug-lock" aria-hidden="true"><img src="${base}gimmy/custom-ui/lock.png" alt=""/></span>`}<b>${has?`LEVEL ${lv}`:"LOCKED"}</b>${has?meter(k):""}</button>`;};
   const all=bugKeys.map((k,i)=>({k,i})),mine=all.filter(x=>found(x.k)),missing=all.filter(x=>!found(x.k));
@@ -1062,7 +1072,7 @@ function results() {
   save();
   const stats = [{label:"Best Combo",value:bestCombo,prefix:"×"},{label:"XP",value:run.points,prefix:"+"},{label:"Coin",value:sessionCoins,prefix:"+"},{label:"Disturb",value:cleared,prefix:""}];
   dialog("LET ME SLEEP!", `<div class="end-summary"><section class="end-score-panel"><p>You woke up Gimiy.</p><small>FINAL SCORE</small><strong class="final-score" data-count="${finalScore}">${finalScore.toLocaleString("en-US")}</strong><p class="result-time">Survival Time · ${format(run.seconds)}</p>${record?'<span class="new-record">NEW HIGH SCORE</span>':""}<div class="end-stats compact-end-stats">${stats.map(({label,value,prefix})=>`<div><small>${label}</small><strong data-count="${value}" data-prefix="${prefix}">${prefix}${value}</strong></div>`).join("")}</div><button id="again" class="primary">PLAY AGAIN</button><button id="back-home" class="secondary">MAIN MENU</button></section></div>`);
-  const loot=document.createElement("section");loot.className="end-loot-section";loot.innerHTML=`<h3>ITEMS COLLECTED</h3><div class="run-loot">${Object.entries(runLoot).map(([key,count])=>`<div><span class="loot-art"><img src="${bugPreviewSrc(key)}" alt=""/><strong class="asset-count">x${count}</strong></span><small>${BUG_CARDS[bugKeys.indexOf(key as typeof bugKeys[number])]?.[0]??key}</small></div>`).join("")}<div><span class="loot-art">${uiIcon("coin")}<strong class="asset-count">x${sessionCoins}</strong></span><small>Coins</small></div></div>`;const summary=modal.querySelector<HTMLElement>(".end-summary")!;summary.append(loot);const cards=Array.from(loot.querySelectorAll<HTMLElement>(".run-loot>div"));// Compact screens page the right-hand loot grid rather than scrolling the results vertically.
+  const loot=document.createElement("section");loot.className="end-loot-section";loot.innerHTML=`<h3>ITEMS COLLECTED</h3><div class="run-loot">${Object.entries(runLoot).map(([key,count])=>`<div class="kx-card kx-${rarityOf({key})}"><span class="loot-art"><img src="${bugPreviewSrc(key)}" alt=""/><strong class="asset-count">x${count}</strong></span></div>`).join("")}<div class="kx-card kx-gold"><span class="loot-art">${uiIcon("coin")}<strong class="asset-count">x${sessionCoins}</strong></span></div></div>`;const summary=modal.querySelector<HTMLElement>(".end-summary")!;summary.append(loot);const cards=Array.from(loot.querySelectorAll<HTMLElement>(".run-loot>div"));// Compact screens page the right-hand loot grid rather than scrolling the results vertically.
   const pager=document.createElement("div");pager.className="loot-pager";
   pager.innerHTML='<button type="button" aria-label="Halaman sebelumnya">‹</button><span></span><button type="button" aria-label="Halaman berikutnya">›</button>';
   loot.append(pager);

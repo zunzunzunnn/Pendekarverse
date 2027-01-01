@@ -46,12 +46,12 @@ export function roadHtml(base:string,bugs:(map:WorldId)=>RoadBug[]=()=>[],chestA
   const open=s.points>=n.at,taken=s.got.includes(n.at),before=ROAD[i-1]?.at??0;
   const fill=n.at===0?100:Math.max(0,Math.min(100,(s.points-before)/(n.at-before)*100));
   const here=open&&(!ROAD[i+1]||s.points<ROAD[i+1]!.at);
-  const art=n.gift==="chest"?`<img class="road-chest-art" src="${chestArt}" alt="Chest"/>`:n.gift==="gem"?"💎":n.gift==="bug"?"🐞":"🪙";
+  const art=n.gift==="chest"?`<img class="road-chest-art" src="${chestArt}" alt="Chest"/>`:n.gift==="gem"?`<img src="${base}gimmy/custom-ui/gem.png" alt="Gem"/>`:n.gift==="bug"?"":`<img src="${base}gimmy/custom-ui/coin.png" alt="Coin"/>`;
   const all=n.rewardMap?bugs(n.rewardMap):[];
   const active=all.filter(b=>!b.art.includes("/coming-soon/")&&!b.art.includes("/asset-update-v175/"));const preview=all.filter(b=>!active.includes(b));
   const half=(xs:RoadBug[])=>n.batch===0?xs.slice(0,Math.ceil(xs.length/2)):xs.slice(Math.ceil(xs.length/2));
   const rewards=n.gift==="bug"?[...half(active),...half(preview)]:[];
-  const gallery=(items:RoadBug[])=>`<div class="road-bug-gallery">${items.map(b=>`<span title="${b.name}"><img src="${b.art}" alt="${b.name}" loading="lazy"/><small>${b.name}</small>${b.owned?`<b>✓</b>`:""}</span>`).join("")}</div>`;
+  const gallery=(items:RoadBug[])=>`<div class="road-bug-gallery">${items.map(b=>`<span class="kx-card kx-${b.owned?"common":"rare"}" title="${b.name}"><img src="${b.art}" alt="${b.name}" loading="lazy"/>${b.owned?`<b>✓</b>`:""}</span>`).join("")}</div>`;
   const item=n.map
    ?`<button class="road-map ${s.map===n.map?"picked":""}" data-map="${n.map}" ${open?"":"disabled"} style="background-image:url('${base}gimmy/maps/${n.map}.webp')"><b>${open?"":"🔒 "}${n.name}</b><small>${s.map===n.map?"Dipakai":open?"Pakai":"Map baru"}</small></button>${n.map==="forest"?gallery(bugs("forest")):""}`
    :`<button class="road-gift ${open&&!taken?"ready":""}" data-gift="${n.at}" ${open&&!taken?"":"disabled"}>${n.gift==="bug"?gallery(rewards):`<span>${art}</span>`}<b>${n.gift==="chest"?"Chest":n.gift==="bug"?`Unlock ${rewards.length} Bugs`:`+${n.amount}`}</b><small>${taken?"✓ Diambil":open?"Ambil!":"Terkunci"}</small></button>`;
