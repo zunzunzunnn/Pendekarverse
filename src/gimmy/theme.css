@@ -572,3 +572,6 @@ ol.road{display:flex!important;flex-direction:row!important;align-items:stretch!
 #startup-bar{appearance:none;height:var(--bar-h);border-radius:9px;border:2px solid var(--bar-edge);background:var(--bar-bg);overflow:hidden;box-shadow:0 3px 4px #0007}
 #startup-bar::-webkit-progress-bar{background:var(--bar-bg)}#startup-bar::-webkit-progress-value{background:var(--bar-fill);border-radius:6px}#startup-bar::-moz-progress-bar{background:var(--bar-fill);border-radius:6px}
 .tutorial-progress{font-weight:800}
+
+/* Shared category typography and buttons across inventory tabs. */
+.accessory-categories>.kx-filters{margin:5px 0 10px}.inventory-collection .kx-filters button{font:700 clamp(10px,2vw,15px) Fredoka,sans-serif;letter-spacing:0;line-height:1.2}.inventory-collection .kx-group[hidden]{display:none!important}
