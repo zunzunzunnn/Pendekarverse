@@ -551,3 +551,24 @@ ol.road{display:flex!important;flex-direction:row!important;align-items:stretch!
 .road .road-bug-gallery>.kx-card{border-width:2px;border-radius:5px;max-width:35px}
 .road .road-bug-gallery>.kx-card>img{width:115%!important;height:115%!important}
 .road .road-map b,.road .road-gift b{font-size:clamp(10px,3dvh,15px)}.road .road-map small,.road .road-gift small{font-size:9px}
+
+/* Unified progress meters: original Bugs collection is the visual master. */
+:root{--bar-bg:#10264a;--bar-edge:#70c9ff;--bar-fill:linear-gradient(#72d7ff,#2379e5);--bar-ready-bg:#14291e;--bar-ready-edge:#b5e04a;--bar-ready-fill:linear-gradient(#d4f566,#65ae35);--bar-ink:#101a33;--bar-h:clamp(17px,5dvh,29px)}
+.kx-meter,.mastery-track,.mastery-track.labeled-track,.xp-track,.sleep-track,.mission-chain-track{box-sizing:border-box;background:var(--bar-bg);border:2px solid var(--bar-edge);border-radius:9px;box-shadow:0 3px 4px #0007;color:#fff}
+.mastery-track,.mastery-track.labeled-track,.xp-track,.sleep-track{position:relative;display:block;height:var(--bar-h);min-height:0;overflow:hidden;margin:4px 0;width:100%}
+.kx-meter>i,.mastery-track>i,.xp-track>i,.sleep-track>i,.mission-chain-track>i{position:absolute;inset:0 auto 0 0;height:100%;border-radius:6px;background:var(--bar-fill)}
+.kx-meter.ready,.mastery-track.ready{background:var(--bar-ready-bg);border-color:var(--bar-ready-edge)}
+.kx-meter.ready>i,.mastery-track.ready>i{background:var(--bar-ready-fill)}
+.mastery-track.claimed{background:#343c47;border-color:#8996a4}.mastery-track.claimed>i{background:linear-gradient(#a4adb7,#656e7a)}
+.mastery-track>em,.xp-track>b,.sleep-track>b,.kx-meter>b{position:absolute;inset:0;display:grid;place-items:center;font:900 clamp(10px,3.6dvh,17px)/1 Fredoka,sans-serif;color:#fff;-webkit-text-stroke:2.5px var(--bar-ink);paint-order:stroke fill;text-shadow:none;font-style:normal;white-space:nowrap;pointer-events:none}
+.mission-copy .mastery-track{grid-column:1/-1;height:clamp(13px,4dvh,20px);margin:2px 0}.mission-copy .mastery-track>i{height:100%;grid-column:auto}.mission-copy .mastery-track>em{font-size:clamp(9px,2.8dvh,13px)}
+#profile .xp-track{height:clamp(10px,3.5dvh,16px);flex:none;margin:0}#profile .xp-track>b{font-size:clamp(8px,2.5dvh,12px)}
+#profile .xp-display{display:none}
+.sleep-track{height:clamp(18px,6dvh,32px);border-color:var(--bar-edge)}.sleep-track>i,.sleep-track>i.danger{background:var(--bar-fill)}.sleep-track:has(.danger){border-color:#ff8d80}.sleep-track>i.danger{background:linear-gradient(#ffaf80,#e35250)}
+.road-head .mastery-track{max-width:350px;margin:3px auto 0;height:clamp(14px,4dvh,21px)}
+.road-rail::before{background:var(--bar-bg)!important;border:2px solid var(--bar-edge)!important;border-radius:7px;box-sizing:border-box}.road-rail>i{background:var(--bar-fill)!important;border-radius:6px;max-width:100%}
+.mission-chain-track{height:22px;overflow:visible}.mission-chain-track>i{background:var(--bar-ready-fill)}
+.kxp-left .kx-meter{height:var(--bar-h);flex:none}
+#startup-bar{appearance:none;height:var(--bar-h);border-radius:9px;border:2px solid var(--bar-edge);background:var(--bar-bg);overflow:hidden;box-shadow:0 3px 4px #0007}
+#startup-bar::-webkit-progress-bar{background:var(--bar-bg)}#startup-bar::-webkit-progress-value{background:var(--bar-fill);border-radius:6px}#startup-bar::-moz-progress-bar{background:var(--bar-fill);border-radius:6px}
+.tutorial-progress{font-weight:800}

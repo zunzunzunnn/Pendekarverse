@@ -58,7 +58,7 @@ export function roadHtml(base:string,bugs:(map:WorldId)=>RoadBug[]=()=>[],chestA
    :`<button class="road-gift ${open&&!taken?"ready":""}" data-gift="${n.at}" ${open&&!taken?"":"disabled"}>${n.gift==="bug"?gallery(rewards):`<span>${art}</span>`}<b>${n.gift==="chest"?"Chest":n.gift==="bug"?`Unlock ${rewards.length} Bugs`:`+${n.amount}`}</b><small>${taken?"✓ Diambil":open?"Ambil!":"Terkunci"}</small></button>`;
   return `<li ${here?"data-here":""}><div class="road-rail"><i style="width:${fill}%"></i><em>${fmt(n.at)}</em>${here?`<strong>▶ ${fmt(s.points)}</strong>`:""}</div>${item}</li>`;
  }).join("");
- return `<div class="road-head"><b>${head}</b><small>${fmt(s.points)} poin${next?` · ${fmt(next.at-s.points)} lagi ke hadiah berikutnya`:""}</small></div><ol class="road">${rows}</ol>`;
+ return `<div class="road-head"><b>${head}</b><small>${fmt(s.points)} poin${next?` · ${fmt(next.at-s.points)} lagi ke hadiah berikutnya`:""}</small><div class="mastery-track labeled-track ${next?"":"ready"}"><i style="width:${next?Math.max(0,Math.min(100,s.points/next.at*100)):100}%"></i><em>${fmt(s.points)} / ${next?fmt(next.at):fmt(s.points)}</em></div></div><ol class="road">${rows}</ol>`;
 }
 export function bindRoad(root:HTMLElement,select:(id:WorldId)=>void,give:(gift:Gift,amount:number,map:WorldId,batch:number)=>void){
  root.querySelectorAll<HTMLButtonElement>("[data-map]").forEach(b=>b.onclick=()=>{
