@@ -497,3 +497,8 @@ dialog.reward-celebration .continue-text,#dialog:has(.custom-chest) #chest-next{
 
 .kx-filters{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin:5px 0 10px}.kx-filters button{font:700 clamp(10px,2vw,15px) Fredoka,sans-serif;border:2px solid #83c4ef;border-radius:8px;background:#254d80;color:white;padding:4px 9px}.kx-filters button.picked{background:#7daf3e;border-color:#d6ec98}.kx-filters button:disabled{opacity:.5}.kx-filters button small{display:block;font-size:10px}.kx-group[hidden],.kx-card[hidden]{display:none!important}
 .challenge-composition{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;margin:3px 0}.challenge-composition span{border-radius:5px;padding:2px;color:white;font-size:clamp(7px,2.2dvh,11px);line-height:1.1}.challenge-composition b{display:block}.threat-flyer{background:#326da4}.threat-crawler{background:#527f35}.threat-jumper{background:#aa712a}.threat-invader{background:#7751a9}.compact-challenge .bed-match{color:#d7f49c;font-weight:800}.compact-challenge .challenge-bugs img{height:clamp(20px,9dvh,48px);width:clamp(20px,9dvh,48px)}.challenge-milestones h3{text-align:center;font-size:16px;margin:3px}
+
+/* Depth of field: blur only the distant background, not the bed, tarsius or objects. */
+#stage>.forest-art{filter:blur(clamp(3px,1.1dvh,7px));transform:scale(1.035);transform-origin:center;pointer-events:none}
+.tutorial-note{border:2px solid #9ed66b;background:#294b38;color:#fff;border-radius:8px;padding:4px;margin:3px 0;font-size:clamp(10px,3dvh,15px)}
+.tutorial-note p{margin:2px!important}.road-reveal .kx-drop>b{font-size:clamp(12px,4dvh,20px);line-height:1.1}

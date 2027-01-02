@@ -13,7 +13,7 @@ import { celebrate } from "./celebrate";
 import { repelFx, recipe, banner } from "./powers";
 import { categoryOf,bugDamage,weatherFactor,ACCESSORY_POWER,accessoryEffect } from "./defense";
 import { BED_DEFENSE,PREDATORS,categoryPower,recommendBeds,INTENSITY,type BugKey,type Nature } from "./catalog";
-import { CHALLENGES,challengePassed,MAP_BUGS,MAP_PREDATOR,bugComposition,pickChallengeBug,challengeNatureDamage,MILESTONES,milestoneAvailable,type Challenge } from "./challenges";
+import { CHALLENGES,challengePassed,MAP_BUGS,MAP_PREDATOR,bugComposition,pickChallengeBug,challengeNatureDamage,MILESTONES,milestoneAvailable,unlockedMapBugs,type Challenge } from "./challenges";
 import { stageOf, showEvolution } from "./evolve";
 import { hitFx, comboBar, hurtFx } from "./fx";
 import { uiSrc,uiIcon,paintCurrency,flyReward,type Currency } from "./custom-ui";
@@ -279,7 +279,8 @@ function loadout(){return progress.aidLoadout??={nectar:1,fan:1,shield:1};}
 const bugKeys=["grasshopper","caterpillar","ant","termite","spider","beetle","moth","cricket","cockroach","stag","snail","fly","mantis","mosquito","stinkbug","firefly","dragonfly","wasp","bee","frog","gecko"] as const;
 function bugCount(key:string){return Math.max(0,key in progress.bugs ? progress.bugs[key as Bug] : (progress.extraBugs?.[key]??0));}
 let runLoot:Record<string,number>={};
-function recordBug(key:Kind,amount=1,gameplay=true){if(!(bugKeys as readonly string[]).includes(key))return;if(key in progress.bugs){progress.bugs[key as Bug]+=amount;}else{const extra=progress.extraBugs??={};extra[key]=(extra[key]??0)+amount;}if(gameplay){runLoot[key]=(runLoot[key]??0)+amount;const counts=progress.missionBugCounts??={};counts[key]=(counts[key]??0)+amount;}}
+const newRunBugs=new Set<string>();
+function recordBug(key:Kind,amount=1,gameplay=true){if(!(bugKeys as readonly string[]).includes(key))return;if(gameplay&&categoryOf(key)&&bugCount(key)===0)newRunBugs.add(key);if(key in progress.bugs){progress.bugs[key as Bug]+=amount;}else{const extra=progress.extraBugs??={};extra[key]=(extra[key]??0)+amount;}if(gameplay){runLoot[key]=(runLoot[key]??0)+amount;const counts=progress.missionBugCounts??={};counts[key]=(counts[key]??0)+amount;}}
 function masteryFor(key:string){return bugMastery(bugCount(key),progress.bugLevels?.[key]??1);}
 function totalBugLevel(){return bugKeys.reduce((sum,key)=>sum+(categoryOf(key)&&bugCount(key)>0?masteryFor(key).level:0),0);}
 function bedPower(kind:string){
@@ -370,13 +371,13 @@ function rewardPopup(title:string,art:string,detail:string,back?:()=>void){
  p.querySelector("button")!.onclick=()=>p.close();
  p.addEventListener("close",()=>{p.remove();back?.();},{once:true});p.showModal();celebrate(p,p.querySelector(".reward-hero"),!!progress.reduced);
 }
-function revealRoadBugs(items:RevealItem[]){
+function revealRoadBugs(items:RevealItem[],title="BUGS UNLOCKED!",back?:()=>void){
  if(!items.length){rewardPopup("ALREADY OWNED",uiIcon("bugs"),"Semua kartu sudah dimiliki.");return;}
  const p=document.createElement("dialog");p.className="bug-upgrade-popup reward-celebration road-reveal";document.body.append(p);
- p.innerHTML='<h2>BUGS UNLOCKED!</h2><div class="road-reveal-content"></div><button class="continue-text">CLICK TO CONTINUE</button>';
+ p.innerHTML='<h2>'+title+'</h2><div class="road-reveal-content"></div><button class="continue-text">CLICK TO CONTINUE</button>';
  const content=p.querySelector(".road-reveal-content")!;let cursor=0;
- const next=()=>{if(cursor>items.length){p.close();return;}if(cursor===items.length){content.innerHTML='<div class="kx-summary">'+items.map(x=>dropCard(x.icon,"x1",rarityOf(x))).join("")+'</div>';cursor++;return;}const item=items[cursor++];content.innerHTML='<div class="kx-drop">'+dropCard(item.icon,"x1",rarityOf(item))+'<small>'+cursor+'/'+items.length+'</small></div>';celebrate(p,content.querySelector(".kx-card"),!!progress.reduced);};
- p.querySelector("button")!.onclick=next;p.addEventListener("close",()=>p.remove(),{once:true});p.showModal();next();
+ const next=()=>{if(cursor>items.length){p.close();return;}if(cursor===items.length){content.innerHTML='<div class="kx-summary">'+items.map(x=>dropCard(x.icon,"x1",rarityOf(x))).join("")+'</div>';cursor++;return;}const item=items[cursor++];content.innerHTML='<div class="kx-drop">'+dropCard(item.icon,"x1",rarityOf(item))+'<b>'+item.name+'</b><small>'+cursor+'/'+items.length+'</small></div>';celebrate(p,content.querySelector(".kx-card"),!!progress.reduced);};
+ p.querySelector("button")!.onclick=next;p.addEventListener("close",()=>{p.remove();back?.();},{once:true});p.showModal();next();
 }
 function rarityOf(item:{key?:string}){const i=(bugKeys as readonly string[]).indexOf(item.key??"");return i<0?"gold":["common","rare","epic"][Math.min(2,Math.floor(i*3/bugKeys.length))]!;}
 function revealChest(index:number,back:()=>void){
@@ -695,7 +696,7 @@ function chooseLevel() {
   dialog("Peta Perjalanan", roadHtml(base,roadBugCards,uiSrc("chest-small")));
   bindRoad(modal, (id)=>{
     progress.selectedMap=id;
-    if(id==="forest"){for(const key of ROAD_BUG_KEYS.forest)if(bugCount(key)===0)recordBug(key as typeof bugKeys[number],1,false);unlockAlbumCards(ROAD_PREVIEW_IDS.forest.filter(i=>i<comingSoonArt.length),comingSoonCount,comingSoonGroups,coins=>{progress.coins=(progress.coins??0)+coins;progress.lifetimeCoins=(progress.lifetimeCoins??0)+coins;});}
+    
     save();
     refreshWorld();
     chooseLevel();
@@ -955,7 +956,7 @@ function start(level = selected) {
   progress.selectedMap=currentRoadMap();
   refreshWorld();
   clearEntities();
-  runLoot={};challengeFeeds=0;repelReady=0;testBugCursor=0;branchY=32+Math.random()*36;
+  runLoot={};newRunBugs.clear();challengeFeeds=0;repelReady=0;testBugCursor=0;branchY=32+Math.random()*36;
   for(const x of [18,82]){const b=document.createElement("span");b.className="fixed-side-branch";b.style.left=x+"%";b.style.top=(branchY+3)+"%";$("#objects").append(b);}
   runId = crypto.randomUUID();
   run = new CountdownRun(selected, bank, true);
@@ -1081,6 +1082,7 @@ function results() {
   $("#again").onclick = () => { modal.classList.remove("end-dialog"); home();openChallenges(); };
   $("#back-home").onclick = home;
   refreshProfile();
+  if(newRunBugs.size){const keys=[...newRunBugs];newRunBugs.clear();revealRoadBugs(keys.map(key=>({icon:`<img src="${bugPreviewSrc(key)}" alt=""/>`,name:BUG_CARDS[bugKeys.indexOf(key as typeof bugKeys[number])]?.[0]??key,count:1,key})),"NEW BUG COLLECTED!");}
 }
 function updateHUD() {
   $("#sleep-label").textContent = sleepLabel(run.sleep);
@@ -1296,8 +1298,9 @@ function simulate(dt: number) {
     updateEvents();
     const stats=sleepStats();
     for (const req of director.update(run.seconds, entities)) {
-      const pool=activeChallenge?.bugs??MAP_BUGS[progress.selectedMap??"forest"];const type:Kind=activeChallenge?pickChallengeBug(activeChallenge):pool[testBugCursor++ % pool.length]!;
-      spawn(type, req.lifetime * stats.reaction*(1+accessoryEffect(equipped().hat,accessoriesOwned(),categoryOf(type),"reaction")), req.lane);
+      if(activeChallenge?.id==="forest-1"&&entities.length)continue;
+      const pool=activeChallenge?.bugs??unlockedMapBugs(progress.selectedMap??"forest",clearedChallenges());const type:Kind=activeChallenge?pickChallengeBug(activeChallenge):pool[testBugCursor++ % pool.length]!;
+      spawn(type, (activeChallenge?.id==="forest-1"?Math.max(9,req.lifetime):req.lifetime) * stats.reaction*(1+accessoryEffect(equipped().hat,accessoriesOwned(),categoryOf(type),"reaction")), req.lane);
     }
     const visitor=activeChallenge?.predator??(!activeChallenge?MAP_PREDATOR[progress.selectedMap??"forest"]:undefined);if(visitor&&run.seconds>=3&&challengeFeeds<(activeChallenge?.target??5)&&!entities.some(e=>e.type===visitor))spawn(visitor,24,1);
     const due = Math.min(run.duration,activeChallenge?.duration??Infinity, ...entities.map((e) => e.due));
@@ -1420,8 +1423,9 @@ portraitScreen.addEventListener("change",syncLandscape);
 mobileScreen.addEventListener("change",syncLandscape);
 document.addEventListener("fullscreenchange",syncLandscape);
 $("#play").onclick = () => {if(landscapeBlocked()){void requestLandscape(true);return;}openChallenges();};
-function openChallenges(){if(state!=="home"||!ready)return;modal.classList.remove("collection-dialog","end-dialog");const list=CHALLENGES.filter(c=>c.map===currentRoadMap()),done=clearedChallenges(),next=list.find(c=>!done.includes(c.id))??list[list.length-1];if(next)previewChallenge(next);}
-function previewChallenge(c:Challenge){const owned=BEDS.filter(b=>bedsOwned().includes(b.id)||b.id==="daun"),rank=recommendBeds(owned.map(b=>({id:b.id,level:currentBedLevel(b.id)})),c.weather);let selectedBed=owned.find(b=>b.id===progress.selectedBed)?.id??rank[0]?.id??"daun";dialog(c.name,`<div class="challenge-preview compact-challenge"><section class="challenge-threats"><small>${c.map.toUpperCase()} · CHALLENGE ${c.id.split("-").pop()}</small><p>${c.story}</p><b>${c.duration}s · ${c.objective.toUpperCase()} ${c.target||""}</b><h3>BUGS</h3><div class="challenge-composition">${Object.entries(bugComposition(c)).map(([k,v])=>`<span class="threat-${k}">${k.toUpperCase()} <b>${v}%</b></span>`).join("")}</div><div class="challenge-bugs">${[...new Set(c.bugs)].map(k=>`<img src="${bugPreviewSrc(k)}" alt="${k}"/>`).join("")}</div><p>NATURE: ${Object.entries(c.weather).map(([k,v])=>k.toUpperCase()+" "+v).join(" · ")||"NONE"}</p><p>PREDATOR: ${c.predator??"NONE"} · ${uiIcon("coin")} ${c.reward} first clear</p></section><section class="challenge-bed-choice"><h3>SELECT BED</h3><small>Recommended: ${rank[0]?.id??"daun"}</small><div class="challenge-bed-grid">${owned.map(b=>`<button data-challenge-bed="${b.id}" class="${b.id===selectedBed?"picked":""}"><img src="${rootAsset(BED_CARDS[b.id]??BED_CARDS.daun!)}" alt=""/><b>${b.name}</b><small>${BED_DEFENSE[b.id].join(" + ")}</small><small class="bed-match">${!Object.keys(c.weather).length?"ANY":(rank.find(x=>x.id===b.id)?.score??0)>=.4?"EXCELLENT":(rank.find(x=>x.id===b.id)?.score??0)>=.25?"GOOD":(rank.find(x=>x.id===b.id)?.score??0)>0?"FAIR":"POOR"}</small></button>`).join("")}</div><button class="primary" id="challenge-play">PLAY</button><button class="secondary" id="endless-play">ENDLESS DREAM</button></section></div>`);modal.querySelectorAll<HTMLButtonElement>("[data-challenge-bed]").forEach(b=>b.onclick=()=>{selectedBed=b.dataset.challengeBed as BedId;modal.querySelectorAll("[data-challenge-bed]").forEach(x=>x.classList.toggle("picked",x===b));});function play(challenge:Challenge|undefined){progress.selectedBed=selectedBed;save();activeChallenge=challenge;modal.close();void requestLandscape(true);start();}$("#challenge-play").onclick=()=>play(c);$("#endless-play").onclick=()=>play(undefined);}
+function announcedBugs():string[]{try{const v=JSON.parse(localStorage.getItem("gimiy-announced-bugs")??"[]");return Array.isArray(v)?v:[];}catch{return [];}}
+function openChallenges(){if(state!=="home"||!ready)return;modal.classList.remove("collection-dialog","end-dialog");const list=CHALLENGES.filter(c=>c.map===currentRoadMap()),done=clearedChallenges(),next=list.find(c=>!done.includes(c.id))??list[list.length-1];if(!next)return;const seen=announcedBugs(),newBugs=next.bugs.filter(k=>!seen.includes(k));const proceed=()=>{try{localStorage.setItem("gimiy-announced-bugs",JSON.stringify([...new Set([...seen,...newBugs])]));}catch{}previewChallenge(next);};if(newBugs.length)revealRoadBugs(newBugs.map(key=>({icon:`<img src="${bugPreviewSrc(key)}" alt=""/>`,name:BUG_CARDS[bugKeys.indexOf(key)]?.[0]??key,count:1,key})),"NEW BUG UNLOCKED!",proceed);else proceed();}
+function previewChallenge(c:Challenge){const owned=BEDS.filter(b=>bedsOwned().includes(b.id)||b.id==="daun"),rank=recommendBeds(owned.map(b=>({id:b.id,level:currentBedLevel(b.id)})),c.weather);let selectedBed=owned.find(b=>b.id===progress.selectedBed)?.id??rank[0]?.id??"daun";dialog(c.name,`<div class="challenge-preview compact-challenge"><section class="challenge-threats"><small>${c.map.toUpperCase()} · CHALLENGE ${c.id.split("-").pop()}</small><p>${c.story}</p>${c.id==="forest-1"?`<div class="tutorial-note"><b>TAP THE BUG</b><p>Ketuk jangkrik sebelum waktunya habis. Jaga Sleep Meter di atas 0.</p></div>`:c.id==="forest-3"?`<div class="tutorial-note"><b>SWIPE LEFT / RIGHT</b><p>Geser semut ke samping.</p></div>`:c.id==="forest-5"?`<div class="tutorial-note"><b>SWIPE UP</b><p>Geser belalang ke atas.</p></div>`:""}<b>${c.duration}s · ${c.objective.toUpperCase()} ${c.target||""}</b><h3>BUGS</h3><div class="challenge-composition">${Object.entries(bugComposition(c)).map(([k,v])=>`<span class="threat-${k}">${k.toUpperCase()} <b>${v}%</b></span>`).join("")}</div><div class="challenge-bugs">${[...new Set(c.bugs)].map(k=>`<img src="${bugPreviewSrc(k)}" alt="${k}"/>`).join("")}</div><p>NATURE: ${Object.entries(c.weather).map(([k,v])=>k.toUpperCase()+" "+v).join(" · ")||"NONE"}</p><p>PREDATOR: ${c.predator??"NONE"} · ${uiIcon("coin")} ${c.reward} first clear</p></section><section class="challenge-bed-choice"><h3>SELECT BED</h3><small>Recommended: ${rank[0]?.id??"daun"}</small><div class="challenge-bed-grid">${owned.map(b=>`<button data-challenge-bed="${b.id}" class="${b.id===selectedBed?"picked":""}"><img src="${rootAsset(BED_CARDS[b.id]??BED_CARDS.daun!)}" alt=""/><b>${b.name}</b><small>${BED_DEFENSE[b.id].join(" + ")}</small><small class="bed-match">${!Object.keys(c.weather).length?"ANY":(rank.find(x=>x.id===b.id)?.score??0)>=.4?"EXCELLENT":(rank.find(x=>x.id===b.id)?.score??0)>=.25?"GOOD":(rank.find(x=>x.id===b.id)?.score??0)>0?"FAIR":"POOR"}</small></button>`).join("")}</div><button class="primary" id="challenge-play">PLAY</button><button class="secondary" id="endless-play">ENDLESS DREAM</button></section></div>`);modal.querySelectorAll<HTMLButtonElement>("[data-challenge-bed]").forEach(b=>b.onclick=()=>{selectedBed=b.dataset.challengeBed as BedId;modal.querySelectorAll("[data-challenge-bed]").forEach(x=>x.classList.toggle("picked",x===b));});function play(challenge:Challenge|undefined){progress.selectedBed=selectedBed;save();activeChallenge=challenge;modal.close();void requestLandscape(true);start();}$("#challenge-play").onclick=()=>play(c);$("#endless-play").onclick=()=>play(undefined);}
 
 $("#profile").onclick = openPlayerProfile;
 $("#level-choice").onclick = chooseLevel;

@@ -6,3 +6,6 @@ describe("challenge foundations",()=>{it("owns 100 unique scenarios",()=>{expect
 
 import {bugComposition,pickChallengeBug,MAP_BUGS,MAP_PREDATOR,milestoneAvailable} from "../src/gimmy/challenges";
 describe("map-compatible challenge weights",()=>{it("keeps all threats in their map and weights sum to 100",()=>{for(const c of CHALLENGES){expect(Object.values(bugComposition(c)).reduce((a,b)=>a+b,0)).toBe(100);expect(c.bugs.every(k=>MAP_BUGS[c.map].includes(k))).toBe(true);if(c.predator)expect(c.predator).toBe(MAP_PREDATOR[c.map]);for(const r of [0,.25,.5,.75,.999])expect(MAP_BUGS[c.map]).toContain(pickChallengeBug(c,()=>r));}});it("milestone requires unique valid clears and no previous claim",()=>{const done=CHALLENGES.slice(0,10).map(c=>c.id);expect(milestoneAvailable(done,[],10)).toBe(true);expect(milestoneAvailable(done,[10],10)).toBe(false);expect(milestoneAvailable(Array(10).fill(done[0]),[],10)).toBe(false);});});
+
+import {unlockedMapBugs} from "../src/gimmy/challenges";
+describe("onboarding",()=>{it("starts with a single easy bug and progressively adds more",()=>{expect(CHALLENGES[0]!.bugs).toEqual(["cricket"]);expect(CHALLENGES[0]!.duration).toBe(20);expect(unlockedMapBugs("forest",[])).toEqual(["cricket"]);expect(unlockedMapBugs("forest",["forest-1","forest-2"])).toEqual(["cricket","ant"]);});});
