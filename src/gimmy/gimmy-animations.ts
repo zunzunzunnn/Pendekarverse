@@ -26,7 +26,7 @@ export function loadGimmyAnim(name: GimmyAnim) {
     p = (async () => {
       const m = manifest[name];
       const small = compact[name];
-      for (const variant of ["compact", "full", "still", "embedded"] as const) {
+      for (const variant of ["full", "compact", "still", "embedded"] as const) {
         const suffix = variant === "full" ? "" : "-" + variant;
         const url = variant === "embedded" ? "data:image/webp;base64," + embeddedStill[name] : base + "gimmy/sprites2/" + name + suffix + ".webp?rev=2";
         try {
@@ -75,7 +75,7 @@ export function drawGimmyAnim(
   drawn.set(canvas,{image,frame:drawFrame});
   const ctx = canvas.getContext("2d")!;
   ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = "low";
+  ctx.imageSmoothingQuality = "high";
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   if (variant === "still") {
     ctx.drawImage(image, 0, 0, size, height);
