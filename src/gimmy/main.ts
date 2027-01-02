@@ -376,7 +376,7 @@ function revealRoadBugs(items:RevealItem[],title="BUGS UNLOCKED!",back?:()=>void
  const p=document.createElement("dialog");p.className="bug-upgrade-popup reward-celebration road-reveal";document.body.append(p);
  p.innerHTML='<h2>'+title+'</h2><div class="road-reveal-content"></div><button class="continue-text">CLICK TO CONTINUE</button>';
  const content=p.querySelector(".road-reveal-content")!;let cursor=0;
- const next=()=>{if(cursor>items.length){p.close();return;}if(cursor===items.length){content.innerHTML='<div class="kx-summary">'+items.map(x=>dropCard(x.icon,"x1",rarityOf(x))).join("")+'</div>';cursor++;return;}const item=items[cursor++];content.innerHTML='<div class="kx-drop">'+dropCard(item.icon,"x1",rarityOf(item))+'<b>'+item.name+'</b><small>'+cursor+'/'+items.length+'</small></div>';celebrate(p,content.querySelector(".kx-card"),!!progress.reduced);};
+ const next=()=>{if(cursor>items.length){p.close();return;}if(cursor===items.length){if(items.length===1){p.close();return;}content.innerHTML='<div class="kx-summary">'+items.map(x=>dropCard(x.icon,"x1",rarityOf(x))).join("")+'</div>';cursor++;return;}const item=items[cursor++];content.innerHTML='<div class="kx-drop">'+dropCard(item.icon,"x1",rarityOf(item))+'<b>'+item.name+'</b><small>'+cursor+'/'+items.length+'</small></div>';celebrate(p,content.querySelector(".kx-card"),!!progress.reduced);};
  p.querySelector("button")!.onclick=next;p.addEventListener("close",()=>{p.remove();back?.();},{once:true});p.showModal();next();
 }
 function rarityOf(item:{key?:string}){const i=(bugKeys as readonly string[]).indexOf(item.key??"");return i<0?"gold":["common","rare","epic"][Math.min(2,Math.floor(i*3/bugKeys.length))]!;}
@@ -724,8 +724,9 @@ function settings(preSleep = false) {
   if (state === "playing" || state === "ready") freeze();
   dialog(
     preSleep ? "Sebelum terlelap" : "Pengaturan",
-    `<p>${preSleep ? `Level ${selected} · jaga Sleep selama mungkin.` : "Sesuaikan kenyamanan dunia kecil Gimiy."}</p><label class="field">Kualitas visual<select id="quality"><option value="low">Ringan · ponsel / hemat daya</option><option value="medium">Seimbang</option><option value="high">Tinggi</option></select></label><label class="check"><input id="sound" type="checkbox" ${progress.sound ? "checked" : ""}/> Suara interaksi</label><label class="check"><input id="reduced" type="checkbox" ${progress.reduced ? "checked" : ""}/> Kurangi gerakan & zoom</label><div class="notice">Ketuk makanan. Ikuti petunjuk gesture pada setiap gangguan.</div><button id="confirm" class="primary">${preSleep ? "Mulai bermimpi" : "Simpan & lanjutkan"}</button>${state==="home"?'<button id="reset-game" class="secondary">RESET PROGRESS</button>':""}`,
+    `<p>${preSleep ? `Level ${selected} · jaga Sleep selama mungkin.` : "Sesuaikan kenyamanan dunia kecil Gimiy."}</p><label class="field">Kualitas visual<select id="quality"><option value="low">Ringan · ponsel / hemat daya</option><option value="medium">Seimbang</option><option value="high">Tinggi</option></select></label><label class="check"><input id="sound" type="checkbox" ${progress.sound ? "checked" : ""}/> Suara interaksi</label><label class="check"><input id="reduced" type="checkbox" ${progress.reduced ? "checked" : ""}/> Kurangi gerakan & zoom</label><div class="notice">Ketuk makanan. Ikuti petunjuk gesture pada setiap gangguan.</div><button id="confirm" class="primary">${preSleep ? "Mulai bermimpi" : "Simpan & lanjutkan"}</button>${state==="home"?'<button id="replay-tutorial" class="secondary">TUTORIAL</button><button id="reset-game" class="secondary">RESET PROGRESS</button>':""}`,
   );
+  const tutorial=modal.querySelector<HTMLButtonElement>("#replay-tutorial");if(tutorial)tutorial.onclick=()=>{modal.close();startTutorial();};
   const reset=modal.querySelector<HTMLButtonElement>("#reset-game");if(reset)reset.onclick=()=>{if(confirm("Reset semua progres Gimiy di perangkat ini?")){const url=new URL(location.href);url.searchParams.set("fresh","1");location.assign(url);}};
   $<HTMLSelectElement>("#quality").value = progress.quality;
   $("#confirm").onclick = () => {
@@ -1423,8 +1424,40 @@ portraitScreen.addEventListener("change",syncLandscape);
 mobileScreen.addEventListener("change",syncLandscape);
 document.addEventListener("fullscreenchange",syncLandscape);
 $("#play").onclick = () => {if(landscapeBlocked()){void requestLandscape(true);return;}openChallenges();};
-function announcedBugs():string[]{try{const v=JSON.parse(localStorage.getItem("gimiy-announced-bugs")??"[]");return Array.isArray(v)?v:[];}catch{return [];}}
-function openChallenges(){if(state!=="home"||!ready)return;modal.classList.remove("collection-dialog","end-dialog");const list=CHALLENGES.filter(c=>c.map===currentRoadMap()),done=clearedChallenges(),next=list.find(c=>!done.includes(c.id))??list[list.length-1];if(!next)return;const seen=announcedBugs(),newBugs=next.bugs.filter(k=>!seen.includes(k));const proceed=()=>{try{localStorage.setItem("gimiy-announced-bugs",JSON.stringify([...new Set([...seen,...newBugs])]));}catch{}previewChallenge(next);};if(newBugs.length)revealRoadBugs(newBugs.map(key=>({icon:`<img src="${bugPreviewSrc(key)}" alt=""/>`,name:BUG_CARDS[bugKeys.indexOf(key)]?.[0]??key,count:1,key})),"NEW BUG UNLOCKED!",proceed);else proceed();}
+type TutorialStep={target:string;title:string;body:string};
+const TUTORIAL_STEPS:TutorialStep[]=[
+ {target:"#home",title:"WELCOME TO GIMIY",body:"Gimiy adalah tarsius kecil yang ingin tidur nyenyak. Bantu dia menghadapi serangga dan gangguan alam."},
+ {target:"#profile",title:"PLAYER PROFILE",body:"Lihat nama, avatar, level dan XP. XP bertambah saat bermain."},
+ {target:"#coin-wallet",title:"YOUR WALLET",body:"Coin untuk upgrade Bugs dan unlock Accessories. Gem untuk hadiah atau item di Shop. Hammer untuk Bed. Ticket untuk Night Adventure."},
+ {target:"#map-select",title:"JOURNEY MAP",body:"Kumpulkan score untuk membuka hadiah, Bugs dan lokasi baru. Setiap lokasi punya serangga yang berbeda."},
+ {target:"#mission-open",title:"MISSIONS",body:"Selesaikan misi harian dan seasonal untuk mendapatkan Coin, Gem dan hadiah tambahan."},
+ {target:"#daily-gift-open",title:"DAILY GIFT",body:"Ambil hadiah harian gratis ketika tersedia. Kembali lagi saat periode hadiah berikutnya."},
+ {target:"#inventory-open",title:"BUGS COLLECTION",body:"Koleksi Bugs dengan menangani serangga saat bermain. Upgrade kartu duplikat untuk menambah Defense Power Flyer, Crawler, Jumper dan Invader."},
+ {target:"#inventory-open",title:"BED COLLECTION",body:"Bed melindungi Gimiy dari Rain, Wind, Heat dan Cold. Pilih Bed sesuai tantangan, gunakan Hammer dan Coin untuk upgrade."},
+ {target:"#inventory-open",title:"ACCESSORIES & SKIN",body:"Hat memperpanjang waktu reaksi, Blanket mengurangi damage, Pillow membantu pemulihan, Outfit menghalau Bugs. Skin untuk tampilan. Equipment tetap dipakai hingga diganti."},
+ {target:"#shop-open",title:"SHOP",body:"Gunakan mata uang game untuk membeli item, Chest dan bantuan. Kamu juga bisa menemukan Daily Deals."},
+ {target:"#night-open",title:"NIGHT ADVENTURE",body:"Mode petualangan malam. Tarik dan lepaskan Gimiy untuk melompat antarbatang, capai sarang dan kumpulkan Hammer."},
+ {target:"#achievement-open",title:"ACHIEVEMENTS",body:"Selesaikan target jangka panjang dan milestone Challenge. Klaim hadiah ketika target tercapai."},
+ {target:"#settings",title:"SETTINGS",body:"Atur kualitas grafis, suara, reduced motion, atau reset progres. Tutorial bisa diputar kembali di sini."},
+ {target:"#play",title:"HOW TO PLAY",body:"Tekan Play, baca tantangan dan pilih satu Bed. Ketuk atau geser Bugs sesuai petunjuk. Jaga Sleep Meter di atas nol sampai objective selesai."},
+ {target:"#play",title:"READY TO DREAM?",body:"Seret Bugs ke katak atau tokek untuk memberi makan. Gunakan Dream Fruit untuk memulihkan Sleep, Leaf Fan untuk menghalau gangguan dan Silent Bubble untuk perlindungan sementara. Bugs baru akan muncul bertahap dan kartu pertama dirayakan setelah bermain."}
+];
+function tutorialDone(){try{return localStorage.getItem("gimiy-tutorial-v1")==="done";}catch{return false;}}
+let tutorialActive=false;
+function startTutorial(){
+ if(tutorialActive||state!=="home"||!ready)return;
+ tutorialActive=true;modal.close();
+ const overlay=document.createElement("div");overlay.className="tutorial-overlay";overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");
+ overlay.innerHTML='<div class="tutorial-spot"></div><section class="tutorial-coach"><small class="tutorial-progress"></small><h2></h2><p></p><button class="secondary tutorial-prev">BACK</button><button class="primary tutorial-next">NEXT</button></section>';
+ document.body.append(overlay);
+ const coach=overlay.querySelector<HTMLElement>(".tutorial-coach")!,spot=overlay.querySelector<HTMLElement>(".tutorial-spot")!,next=overlay.querySelector<HTMLButtonElement>(".tutorial-next")!,prev=overlay.querySelector<HTMLButtonElement>(".tutorial-prev")!;
+ let i=0;const app=$("#app");app.inert=true;
+ const positionCoach=()=>{const target=document.querySelector<HTMLElement>(TUTORIAL_STEPS[i]!.target);const r=target?.getBoundingClientRect();const visible=!!r&&r.width>0&&r.height>0;spot.hidden=!visible;if(visible&&r){const pad=5;Object.assign(spot.style,{left:Math.max(0,r.left-pad)+"px",top:Math.max(0,r.top-pad)+"px",width:Math.min(innerWidth-Math.max(0,r.left-pad),r.width+pad*2)+"px",height:Math.min(innerHeight-Math.max(0,r.top-pad),r.height+pad*2)+"px"});const leftSide=r.left+r.width/2>innerWidth/2;coach.style.left=leftSide?"4vw":"auto";coach.style.right=leftSide?"auto":"4vw";}else{coach.style.left="50%";coach.style.right="auto";}coach.classList.toggle("centered",!visible);};
+ const renderStep=()=>{const step=TUTORIAL_STEPS[i]!;overlay.querySelector(".tutorial-progress")!.textContent=(i+1)+" / "+TUTORIAL_STEPS.length+" · GETTING STARTED";coach.querySelector("h2")!.textContent=step.title;coach.querySelector("p")!.textContent=step.body;prev.disabled=i===0;next.textContent=i===TUTORIAL_STEPS.length-1?"LET'S PLAY":"NEXT";positionCoach();next.focus();};
+ const finish=()=>{try{localStorage.setItem("gimiy-tutorial-v1","done");}catch{}tutorialActive=false;app.inert=false;overlay.remove();window.removeEventListener("resize",positionCoach);openChallenges();};
+ prev.onclick=()=>{if(i>0){i--;renderStep();}};next.onclick=()=>{if(i<TUTORIAL_STEPS.length-1){i++;renderStep();}else finish();};window.addEventListener("resize",positionCoach);renderStep();
+}
+function openChallenges(){if(state!=="home"||!ready)return;if(!tutorialDone()&&progress.xp===0&&(progress.runsFinished??0)===0){startTutorial();return;}modal.classList.remove("collection-dialog","end-dialog");const list=CHALLENGES.filter(c=>c.map===currentRoadMap()),done=clearedChallenges(),next=list.find(c=>!done.includes(c.id))??list[list.length-1];if(next)previewChallenge(next);}
 function previewChallenge(c:Challenge){const owned=BEDS.filter(b=>bedsOwned().includes(b.id)||b.id==="daun"),rank=recommendBeds(owned.map(b=>({id:b.id,level:currentBedLevel(b.id)})),c.weather);let selectedBed=owned.find(b=>b.id===progress.selectedBed)?.id??rank[0]?.id??"daun";dialog(c.name,`<div class="challenge-preview compact-challenge"><section class="challenge-threats"><small>${c.map.toUpperCase()} · CHALLENGE ${c.id.split("-").pop()}</small><p>${c.story}</p>${c.id==="forest-1"?`<div class="tutorial-note"><b>TAP THE BUG</b><p>Ketuk jangkrik sebelum waktunya habis. Jaga Sleep Meter di atas 0.</p></div>`:c.id==="forest-3"?`<div class="tutorial-note"><b>SWIPE LEFT / RIGHT</b><p>Geser semut ke samping.</p></div>`:c.id==="forest-5"?`<div class="tutorial-note"><b>SWIPE UP</b><p>Geser belalang ke atas.</p></div>`:""}<b>${c.duration}s · ${c.objective.toUpperCase()} ${c.target||""}</b><h3>BUGS</h3><div class="challenge-composition">${Object.entries(bugComposition(c)).map(([k,v])=>`<span class="threat-${k}">${k.toUpperCase()} <b>${v}%</b></span>`).join("")}</div><div class="challenge-bugs">${[...new Set(c.bugs)].map(k=>`<img src="${bugPreviewSrc(k)}" alt="${k}"/>`).join("")}</div><p>NATURE: ${Object.entries(c.weather).map(([k,v])=>k.toUpperCase()+" "+v).join(" · ")||"NONE"}</p><p>PREDATOR: ${c.predator??"NONE"} · ${uiIcon("coin")} ${c.reward} first clear</p></section><section class="challenge-bed-choice"><h3>SELECT BED</h3><small>Recommended: ${rank[0]?.id??"daun"}</small><div class="challenge-bed-grid">${owned.map(b=>`<button data-challenge-bed="${b.id}" class="${b.id===selectedBed?"picked":""}"><img src="${rootAsset(BED_CARDS[b.id]??BED_CARDS.daun!)}" alt=""/><b>${b.name}</b><small>${BED_DEFENSE[b.id].join(" + ")}</small><small class="bed-match">${!Object.keys(c.weather).length?"ANY":(rank.find(x=>x.id===b.id)?.score??0)>=.4?"EXCELLENT":(rank.find(x=>x.id===b.id)?.score??0)>=.25?"GOOD":(rank.find(x=>x.id===b.id)?.score??0)>0?"FAIR":"POOR"}</small></button>`).join("")}</div><button class="primary" id="challenge-play">PLAY</button><button class="secondary" id="endless-play">ENDLESS DREAM</button></section></div>`);modal.querySelectorAll<HTMLButtonElement>("[data-challenge-bed]").forEach(b=>b.onclick=()=>{selectedBed=b.dataset.challengeBed as BedId;modal.querySelectorAll("[data-challenge-bed]").forEach(x=>x.classList.toggle("picked",x===b));});function play(challenge:Challenge|undefined){progress.selectedBed=selectedBed;save();activeChallenge=challenge;modal.close();void requestLandscape(true);start();}$("#challenge-play").onclick=()=>play(c);$("#endless-play").onclick=()=>play(undefined);}
 
 $("#profile").onclick = openPlayerProfile;
@@ -1571,6 +1604,7 @@ async function load() {
     showProgress(100);
     $("#app").inert = false;
     $("#startup").hidden = true;
+    if(!tutorialDone()&&progress.xp===0&&(progress.runsFinished??0)===0)startTutorial();
   } catch (e) {
     console.error("Gimiy startup failed",e);
     status.textContent = "Sebagian aset gagal dimuat: "+(e instanceof Error?e.message:String(e));

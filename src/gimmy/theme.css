@@ -499,6 +499,18 @@ dialog.reward-celebration .continue-text,#dialog:has(.custom-chest) #chest-next{
 .challenge-composition{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;margin:3px 0}.challenge-composition span{border-radius:5px;padding:2px;color:white;font-size:clamp(7px,2.2dvh,11px);line-height:1.1}.challenge-composition b{display:block}.threat-flyer{background:#326da4}.threat-crawler{background:#527f35}.threat-jumper{background:#aa712a}.threat-invader{background:#7751a9}.compact-challenge .bed-match{color:#d7f49c;font-weight:800}.compact-challenge .challenge-bugs img{height:clamp(20px,9dvh,48px);width:clamp(20px,9dvh,48px)}.challenge-milestones h3{text-align:center;font-size:16px;margin:3px}
 
 /* Depth of field: blur only the distant background, not the bed, tarsius or objects. */
-#stage>.forest-art{filter:blur(clamp(3px,1.1dvh,7px));transform:scale(1.035);transform-origin:center;pointer-events:none}
+#stage>.forest-art{filter:none;transform:none;pointer-events:none}body.in-game #stage>.forest-art{filter:blur(clamp(1px,.45dvh,2.5px));transform:scale(1.012);transform-origin:center}
 .tutorial-note{border:2px solid #9ed66b;background:#294b38;color:#fff;border-radius:8px;padding:4px;margin:3px 0;font-size:clamp(10px,3dvh,15px)}
 .tutorial-note p{margin:2px!important}.road-reveal .kx-drop>b{font-size:clamp(12px,4dvh,20px);line-height:1.1}
+
+.tutorial-overlay{position:fixed;inset:0;z-index:2147483000;isolation:isolate;pointer-events:auto;overflow:hidden;touch-action:manipulation}
+.tutorial-spot{position:absolute;box-sizing:border-box;border:3px solid #f7e087;border-radius:14px;box-shadow:0 0 0 200vmax #071527d9,0 0 16px #ffd55d;pointer-events:none}
+.tutorial-overlay:has(.tutorial-spot[hidden]){background:#071527d9}
+.tutorial-coach{position:absolute;top:50%;transform:translateY(-50%);width:min(44vw,420px);max-height:calc(100dvh - 20px);box-sizing:border-box;border:3px solid #6fdcff;border-radius:14px;background:linear-gradient(#2f86dc,#174a9e);box-shadow:0 4px 0 #101a33,0 12px 26px #0008;color:white;padding:clamp(8px,3dvh,18px);text-align:center;overflow:hidden}
+.tutorial-coach.centered{transform:translate(-50%,-50%)}
+.tutorial-coach h2{font:900 clamp(16px,5dvh,25px)/1.1 Fredoka,sans-serif;margin:4px 0;color:#ffe796}
+.tutorial-coach p{font:600 clamp(11px,3.6dvh,17px)/1.25 Fredoka,sans-serif;margin:7px 0 10px}
+.tutorial-progress{font-size:clamp(9px,2.6dvh,13px);font-weight:700;color:#d2eaff}
+.tutorial-coach button{display:inline-block;min-height:30px;margin:3px;padding:5px 12px;font-size:clamp(11px,3.2dvh,16px)}
+.tutorial-coach button:disabled{opacity:.4}
+@media(orientation:portrait){.tutorial-coach{width:80vw;left:50%!important;right:auto!important;transform:translate(-50%,-50%)}}
