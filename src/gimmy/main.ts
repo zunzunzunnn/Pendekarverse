@@ -18,6 +18,7 @@ import { stageOf, showEvolution } from "./evolve";
 import { hitFx, comboBar, hurtFx } from "./fx";
 import { uiSrc,uiIcon,paintCurrency,flyReward,type Currency } from "./custom-ui";
 import { gestureFor, gestureMatches, gestureLabels } from "./gestures";
+import { practice,runTutorial } from "./tutorial";
 import { preferredSide, peripheralX, obscuresCharacter } from "./visibility";
 import { bugMastery, masteryCoins, purchaseBugUpgrade } from "./mastery";
 import { activeMissions, type Mission } from "./missions";
@@ -291,6 +292,7 @@ function bedPower(kind:string){
 
 }
 function rewardBug(key:Kind,baseCoins:number,baseScore:number,extraCoins=0){
+  if(practice.active)return 0;
   const isBug=(bugKeys as readonly string[]).includes(key);
   const fever=run.seconds<feverUntil;
   if(fever)extraCoins+=baseCoins;
@@ -509,6 +511,7 @@ function updateEvents() {
   $("#aid-status").hidden = !status; $("#aid-status").textContent = status;
 }
 function activateAid(kind: Aid) {
+  if(practice.active)return;
   syncInputTime();
   if (state !== "playing" || loadoutRemaining[kind]<=0 || aidStock[kind]+ownedAids()[kind] <= 0) return;
   if (kind === "nectar" && run.sleep >= 100) { toast("Sleep Meter sudah penuh."); return; }
@@ -623,6 +626,7 @@ function refreshProfile() {
     "🗺️ Peta Perjalanan ↗";
 }
 function bank(_points: number, milestone: number) {
+  if(practice.active)return;
   const prev = levelFor(progress.xp);
   if (!credit(progress, runId, milestone)) return;
   if(milestone%2===0) earnCoins(20);
@@ -840,6 +844,7 @@ function previewExpression(id:string){
  const name=e[0] as GimmyAnim;void loadGimmyAnim(name).then(img=>{if(!popup.open)return;const canvas=popup.querySelector("canvas")!,start=performance.now();function animate(now:number){if(!popup.open)return;const duration=animDuration(name);drawGimmyAnim(canvas,name,img,progress.reduced?duration*.5:((now-start)/1000)%duration,false);raf=requestAnimationFrame(animate);}raf=requestAnimationFrame(animate);}).catch(()=>{if(popup.open)popup.querySelector("p")!.textContent="Animasi gagal dimuat.";});
 }
 function discoverExpression(){
+ if(practice.active)return;
  if(!scene?.spriteImage||scene.spriteName!==scene.decodedName)return;
  const id=scene.decodedName;if(!EXPRESSIONS.some(e=>e[0]===id))return;
  const owned=progress.expressions??=[];if(owned.includes(id))return;owned.push(id);save();
@@ -988,7 +993,9 @@ function start(level = selected) {
   updateHUD();
   tone(330);
 }
+let stopPractice:(()=>void)|undefined;
 function home() {
+  stopPractice?.();stopPractice=undefined;
   clearTimeout(toastTimer);
   $("#toast").classList.remove("show");
   state = "home";
@@ -1144,7 +1151,7 @@ function spawn(type: Kind, lifetime = 6, lane = Math.floor(Math.random() * 3)) {
   if (type === "frog") $("#branch").hidden = true;
   $("#hint").textContent = `${EXTRA_BUG_NAMES[type] ?? (type === "frog" ? "Katak" : type === "leaf" ? "Daun" : bugNames[type as Bug])} · ${gestureLabels[gestureFor(type)]}`;
   el.onpointerdown = (ev) => {
-    if (state !== "playing" || drag || type==="frog" || type==="gecko") return;
+    if (state !== "playing" || drag || type==="frog" || type==="gecko" || (practice.active&&practice.slash)) return;
     ev.preventDefault();
     idle = 0;
     drag = {
@@ -1181,7 +1188,7 @@ function spawn(type: Kind, lifetime = 6, lane = Math.floor(Math.random() * 3)) {
     const threshold = Math.max(28, Math.min(48, $("#shell").clientWidth * 0.045));
     const category=categoryOf(type),bounds=$("#stage").getBoundingClientRect();const px=(ev.clientX-bounds.left)/bounds.width*100,py=(ev.clientY-bounds.top)/bounds.height*100;
     const predator=category&&d.moved?entities.find(v=>(v.type==="frog"||v.type==="gecko")&&!v.used&&PREDATORS[v.type].eats.includes(category)&&Math.hypot(px-v.x,py-v.y)<20):undefined;
-    if(predator){remove(e);rewardBug(type,2,80);challengeFeeds++;const key=predator.type as keyof typeof PREDATORS,n=(predatorMeals.get(predator)??0)+1;predatorMeals.set(predator,n);if(n>=PREDATORS[key].hunger){remove(predator);healSleep(5);addScore(150);toast("Predator kenyang!");}else{predator.due=Math.max(predator.due,run.seconds+8);const cue=predator.el.querySelector(".gesture-cue");if(cue)cue.textContent=n+"/"+PREDATORS[key].hunger;toast(n+"/"+PREDATORS[key].hunger+" Feeding");}updateHUD();return;}
+    if(predator){if(practice.active){remove(e);remove(predator);return;}remove(e);rewardBug(type,2,80);challengeFeeds++;const key=predator.type as keyof typeof PREDATORS,n=(predatorMeals.get(predator)??0)+1;predatorMeals.set(predator,n);if(n>=PREDATORS[key].hunger){remove(predator);healSleep(5);addScore(150);toast("Predator kenyang!");}else{predator.due=Math.max(predator.due,run.seconds+8);const cue=predator.el.querySelector(".gesture-cue");if(cue)cue.textContent=n+"/"+PREDATORS[key].hunger;toast(n+"/"+PREDATORS[key].hunger+" Feeding");}updateHUD();return;}
     if(type==="frog"||type==="gecko"){toast("Drag a bug to feed");position(e);return;}
     if (["ant","termite","caterpillar"].includes(type)?Math.hypot(dx,dy)>=threshold:gestureMatches(gesture, dx, dy, performance.now()-d.began, threshold)) resolve(e, true);
     else { toast(gestureLabels[gesture]); position(e); }
@@ -1245,6 +1252,7 @@ function cancelDrag() {
 }
 function resolve(e: Entity, success: boolean) {
   if (e.used || state !== "playing" || (success&&(e.type==="frog"||e.type==="gecko"||e.type==="fly"||(e.type==="mosquito"&&!mosquitoLanded(e))))) return;
+  if(practice.active){if(!success)return;if(e.armor){e.armor--;e.el.classList.add("cracked");return;}remove(e);return;}
   if (success && e.armor) {
     e.armor--;
     e.el.classList.add("cracked");
@@ -1295,6 +1303,7 @@ function resolve(e: Entity, success: boolean) {
 // Advance to each impact timestamp before banking a checkpoint or completing the run.
 function simulate(dt: number) {
   let remaining = dt;
+  if(practice.active){run.sleep=100;updateHUD();return;}
   while (remaining > 1e-8 && state === "playing") {
     updateEvents();
     const stats=sleepStats();
@@ -1454,9 +1463,14 @@ function startTutorial(){
  let i=0;const app=$("#app");app.inert=true;
  const positionCoach=()=>{const target=document.querySelector<HTMLElement>(TUTORIAL_STEPS[i]!.target);const r=target?.getBoundingClientRect();const visible=!!r&&r.width>0&&r.height>0;spot.hidden=!visible;if(visible&&r){const pad=5;Object.assign(spot.style,{left:Math.max(0,r.left-pad)+"px",top:Math.max(0,r.top-pad)+"px",width:Math.min(innerWidth-Math.max(0,r.left-pad),r.width+pad*2)+"px",height:Math.min(innerHeight-Math.max(0,r.top-pad),r.height+pad*2)+"px"});const leftSide=r.left+r.width/2>innerWidth/2;coach.style.left=leftSide?"4vw":"auto";coach.style.right=leftSide?"auto":"4vw";}else{coach.style.left="50%";coach.style.right="auto";}coach.classList.toggle("centered",!visible);};
  const renderStep=()=>{const step=TUTORIAL_STEPS[i]!;overlay.querySelector(".tutorial-progress")!.textContent=(i+1)+" / "+TUTORIAL_STEPS.length+" · GETTING STARTED";coach.querySelector("h2")!.textContent=step.title;coach.querySelector("p")!.textContent=step.body;prev.disabled=i===0;next.textContent=i===TUTORIAL_STEPS.length-1?"LET'S PLAY":"NEXT";positionCoach();next.focus();};
- const finish=()=>{try{localStorage.setItem("gimiy-tutorial-v1","done");}catch{}tutorialActive=false;app.inert=false;overlay.remove();window.removeEventListener("resize",positionCoach);openChallenges();};
+ const finish=()=>{tutorialActive=false;app.inert=false;overlay.remove();window.removeEventListener("resize",positionCoach);startPractice();};
  prev.onclick=()=>{if(i>0){i--;renderStep();}};next.onclick=()=>{if(i<TUTORIAL_STEPS.length-1){i++;renderStep();}else finish();};window.addEventListener("resize",positionCoach);renderStep();
 }
+let slashPointer:number|null=null,slashX=0,slashY=0;
+$("#stage").addEventListener("pointerdown",ev=>{if(!practice.active||!practice.slash||state!=="playing"||(ev.target as Element).closest(".entity"))return;slashPointer=ev.pointerId;slashX=ev.clientX;slashY=ev.clientY;});
+window.addEventListener("pointermove",ev=>{if(!practice.active||!practice.slash||slashPointer!==ev.pointerId||state!=="playing")return;const dx=ev.clientX-slashX,dy=ev.clientY-slashY,len=dx*dx+dy*dy;if(len>0)for(const e of [...entities]){const r=e.el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,u=Math.max(0,Math.min(1,((x-slashX)*dx+(y-slashY)*dy)/len));if(Math.hypot(x-slashX-u*dx,y-slashY-u*dy)<Math.max(24,Math.min(r.width,r.height)/2))resolve(e,true);}slashX=ev.clientX;slashY=ev.clientY;});
+window.addEventListener("pointerup",()=>slashPointer=null);window.addEventListener("pointercancel",()=>slashPointer=null);
+function startPractice(){activeChallenge=undefined;start();practice.active=true;state="playing";$("#ready-cue").hidden=true;last=performance.now();stopPractice=runTutorial({entities:()=>entities.filter(e=>!e.used),spawn:(type,lane)=>{spawn(type as Kind,120,lane);},playing:()=>state==="playing",finish:()=>{stopPractice=undefined;try{localStorage.setItem("gimiy-tutorial-v1","done");localStorage.setItem("gimiy-tutorial-done","1");}catch{}home();openChallenges();}});}
 function openChallenges(){if(state!=="home"||!ready)return;if(!tutorialDone()&&progress.xp===0&&(progress.runsFinished??0)===0){startTutorial();return;}modal.classList.remove("collection-dialog","end-dialog");const list=CHALLENGES.filter(c=>c.map===currentRoadMap()),done=clearedChallenges(),next=list.find(c=>!done.includes(c.id))??list[list.length-1];if(next)previewChallenge(next);}
 function previewChallenge(c:Challenge){const owned=BEDS.filter(b=>bedsOwned().includes(b.id)||b.id==="daun"),rank=recommendBeds(owned.map(b=>({id:b.id,level:currentBedLevel(b.id)})),c.weather);let selectedBed=owned.find(b=>b.id===progress.selectedBed)?.id??rank[0]?.id??"daun";dialog(c.name,`<div class="challenge-preview compact-challenge"><section class="challenge-threats"><small>${c.map.toUpperCase()} · CHALLENGE ${c.id.split("-").pop()}</small><p>${c.story}</p>${c.id==="forest-1"?`<div class="tutorial-note"><b>TAP THE BUG</b><p>Ketuk jangkrik sebelum waktunya habis. Jaga Sleep Meter di atas 0.</p></div>`:c.id==="forest-3"?`<div class="tutorial-note"><b>SWIPE LEFT / RIGHT</b><p>Geser semut ke samping.</p></div>`:c.id==="forest-5"?`<div class="tutorial-note"><b>SWIPE UP</b><p>Geser belalang ke atas.</p></div>`:""}<b>${c.duration}s · ${c.objective.toUpperCase()} ${c.target||""}</b><h3>BUGS</h3><div class="challenge-composition">${Object.entries(bugComposition(c)).map(([k,v])=>`<span class="threat-${k}">${k.toUpperCase()} <b>${v}%</b></span>`).join("")}</div><div class="challenge-bugs">${[...new Set(c.bugs)].map(k=>`<img src="${bugPreviewSrc(k)}" alt="${k}"/>`).join("")}</div><p>NATURE: ${Object.entries(c.weather).map(([k,v])=>k.toUpperCase()+" "+v).join(" · ")||"NONE"}</p><p>PREDATOR: ${c.predator??"NONE"} · ${uiIcon("coin")} ${c.reward} first clear</p></section><section class="challenge-bed-choice"><h3>SELECT BED</h3><small>Recommended: ${rank[0]?.id??"daun"}</small><div class="challenge-bed-grid">${owned.map(b=>`<button data-challenge-bed="${b.id}" class="${b.id===selectedBed?"picked":""}"><img src="${rootAsset(BED_CARDS[b.id]??BED_CARDS.daun!)}" alt=""/><b>${b.name}</b><small>${BED_DEFENSE[b.id].join(" + ")}</small><small class="bed-match">${!Object.keys(c.weather).length?"ANY":(rank.find(x=>x.id===b.id)?.score??0)>=.4?"EXCELLENT":(rank.find(x=>x.id===b.id)?.score??0)>=.25?"GOOD":(rank.find(x=>x.id===b.id)?.score??0)>0?"FAIR":"POOR"}</small></button>`).join("")}</div><button class="primary" id="challenge-play">PLAY</button><button class="secondary" id="endless-play">ENDLESS DREAM</button></section></div>`);modal.querySelectorAll<HTMLButtonElement>("[data-challenge-bed]").forEach(b=>b.onclick=()=>{selectedBed=b.dataset.challengeBed as BedId;modal.querySelectorAll("[data-challenge-bed]").forEach(x=>x.classList.toggle("picked",x===b));});function play(challenge:Challenge|undefined){progress.selectedBed=selectedBed;save();activeChallenge=challenge;modal.close();void requestLandscape(true);start();}$("#challenge-play").onclick=()=>play(c);$("#endless-play").onclick=()=>play(undefined);}
 

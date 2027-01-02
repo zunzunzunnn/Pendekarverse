@@ -514,3 +514,6 @@ dialog.reward-celebration .continue-text,#dialog:has(.custom-chest) #chest-next{
 .tutorial-coach button{display:inline-block;min-height:30px;margin:3px;padding:5px 12px;font-size:clamp(11px,3.2dvh,16px)}
 .tutorial-coach button:disabled{opacity:.4}
 @media(orientation:portrait){.tutorial-coach{width:80vw;left:50%!important;right:auto!important;transform:translate(-50%,-50%)}}
+
+/* Gesture practice from the supplied tutorial. */
+.tut-box{position:fixed;left:50%;top:15%;translate:-50% 0;z-index:80;width:max-content;max-width:85vw;padding:6px 12px;border-radius:12px;border:3px solid #101a33;background:#fff;color:#101a33;font:700 clamp(12px,4dvh,18px) Fredoka,sans-serif;text-align:center;pointer-events:none}.tut-hand{position:fixed;left:-12px;top:-4px;z-index:81;font-size:clamp(25px,9dvh,44px);pointer-events:none;filter:drop-shadow(0 3px 4px #000a)}.tut-hand[hidden]{display:none}
