@@ -1520,6 +1520,23 @@ $(".wordmark").onclick = (ev) => {
   if (state === "playing" || state === "ready") pause();
   else if (state === "home") home();
 };
+// Dismiss only the topmost native dialog on a genuine backdrop tap.
+// A pointer that starts inside and ends outside (e.g. scrolling) must not close it.
+let backdropPress: {dialog:HTMLDialogElement;pointer:number;x:number;y:number}|undefined;
+function outsideDialog(d:HTMLDialogElement,x:number,y:number){const r=d.getBoundingClientRect();return x<r.left||x>r.right||y<r.top||y>r.bottom;}
+document.addEventListener("pointerdown",ev=>{
+  backdropPress=undefined;
+  const d=ev.target;
+  if(d instanceof HTMLDialogElement&&d.open&&outsideDialog(d,ev.clientX,ev.clientY)&&ev.button===0)
+    backdropPress={dialog:d,pointer:ev.pointerId,x:ev.clientX,y:ev.clientY};
+},true);
+document.addEventListener("pointercancel",()=>{backdropPress=undefined;},true);
+document.addEventListener("click",ev=>{
+  const p=backdropPress;backdropPress=undefined;
+  if(!p||!p.dialog.open||ev.target!==p.dialog||!outsideDialog(p.dialog,ev.clientX,ev.clientY)||Math.hypot(ev.clientX-p.x,ev.clientY-p.y)>16)return;
+  ev.preventDefault();ev.stopImmediatePropagation();
+  p.dialog.close();
+},true);
 modal.addEventListener("cancel", (e) => {
   if (state === "result") {
     e.preventDefault();
