@@ -14,6 +14,7 @@ function load(){
  return memory;
 }
 const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(memory));}catch{}};
+export function dailyClaimReady(){return !load().claimed.includes(0);}
 export function extraTickets(){return Math.max(0,Math.floor(Number(load().tickets)||0));}
 export function useExtraTicket(){const n=extraTickets();if(!n)return false;memory.tickets=n-1;store();return true;}
 function deals(catalog:Catalog):Deal[]{

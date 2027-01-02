@@ -517,3 +517,37 @@ dialog.reward-celebration .continue-text,#dialog:has(.custom-chest) #chest-next{
 
 /* Gesture practice from the supplied tutorial. */
 .tut-box{position:fixed;left:50%;top:15%;translate:-50% 0;z-index:80;width:max-content;max-width:85vw;padding:6px 12px;border-radius:12px;border:3px solid #101a33;background:#fff;color:#101a33;font:700 clamp(12px,4dvh,18px) Fredoka,sans-serif;text-align:center;pointer-events:none}.tut-hand{position:fixed;left:-12px;top:-4px;z-index:81;font-size:clamp(25px,9dvh,44px);pointer-events:none;filter:drop-shadow(0 3px 4px #000a)}.tut-hand[hidden]{display:none}
+
+/* Android landscape home: align the left stack and top wallet/settings. */
+@media(orientation:landscape){
+ body:not(.in-game) #profile{left:3%!important;top:clamp(8px,3dvh,20px)!important;width:min(270px,25vw)!important;height:clamp(57px,18dvh,88px)!important;box-sizing:border-box}
+ body:not(.in-game) #home-left-panel{left:3%!important;top:calc(clamp(8px,3dvh,20px) + clamp(57px,18dvh,88px) + 7px)!important;width:min(270px,25vw)!important;max-height:calc(100dvh - clamp(57px,18dvh,88px) - 45px);gap:6px}
+ body:not(.in-game) #settings{right:3%!important;top:clamp(8px,3dvh,20px)!important;width:clamp(36px,12dvh,64px)!important;height:clamp(36px,12dvh,64px)!important}
+ body:not(.in-game) #coin-wallet{right:calc(3% + clamp(36px,12dvh,64px) + 8px)!important;top:calc(clamp(8px,3dvh,20px) + clamp(36px,12dvh,64px)/2)!important;transform:translateY(-50%);max-width:49%;width:auto;pointer-events:auto}
+ :root{--menu-icon-size:clamp(32px,11dvh,64px)!important}
+ #custom-home-menu{top:52%!important;right:3%!important;gap:3px!important}
+ #custom-home-menu button,#custom-home-menu #shop-open:not([hidden]){height:calc(var(--menu-icon-size) + 13px)!important;grid-template-rows:var(--menu-icon-size) 11px!important;gap:2px!important}
+ #custom-home-menu .custom-icon{width:var(--menu-icon-size)!important;height:var(--menu-icon-size)!important}
+}
+#mission-open.menu-alert,#daily-gift-open.menu-alert,#custom-home-menu .menu-alert{position:relative!important}.menu-alert::after{content:"";position:absolute;right:2px;top:2px;width:10px;height:10px;border-radius:50%;background:#ff343e;border:2px solid #fff;box-shadow:0 1px 4px #0009;z-index:25;pointer-events:none}
+#dialog:has(.road){width:min(1100px,96vw)!important;max-height:calc(100dvh - 16px)!important;overflow:hidden!important;padding:7px!important}
+#dialog:has(.road)>.eyebrow,#dialog:has(.road)>.dialog-wallet{display:none}
+#dialog:has(.road)>h2{font-size:clamp(15px,4dvh,24px);margin:0 0 4px}
+.road-head{position:static;padding:4px 35px;border-radius:9px}.road-head b{font-size:clamp(12px,4dvh,18px)}.road-head small{font-size:10px}
+ol.road{display:flex!important;flex-direction:row!important;align-items:stretch!important;overflow-x:auto!important;overflow-y:hidden!important;touch-action:pan-x;overscroll-behavior-inline:contain;gap:0;padding:3px 8px 8px;margin:4px 0;max-height:calc(100dvh - 95px);box-sizing:border-box}
+.road li{flex:0 0 clamp(105px,23vw,220px);display:flex!important;flex-direction:column!important;min-height:0;border:0;padding:0 4px;box-sizing:border-box;align-items:center;justify-content:flex-start}
+.road li:has(.road-map){flex-basis:clamp(155px,32vw,300px)}
+.road-rail{height:38px;width:100%;flex:none}
+.road-rail::before,.road-rail i{left:0!important;top:23px!important;bottom:auto!important;height:9px!important;border:0!important}
+.road-rail::before{width:100%!important;background:#292b3a}.road-rail i{background:#d4f02a}
+.road-rail em{left:50%;top:0;transform:translateX(-50%);min-width:40px;font-size:10px;padding:2px 4px;border-width:2px}
+.road-rail strong{top:21px;bottom:auto;left:50%;transform:translateX(-50%);font-size:10px;padding:2px 4px}
+.road li>button{margin:2px 0!important;flex:none;box-sizing:border-box}
+.road .road-map{width:100%;height:clamp(55px,23dvh,110px)!important}
+.road .road-gift{width:85%;height:clamp(52px,22dvh,95px)!important;min-height:0!important;padding:3px!important}
+.road .road-gift:has(.road-bug-gallery){width:100%;height:auto!important;min-height:0!important}
+.road .road-gift>span>img{width:clamp(25px,12dvh,54px);height:clamp(25px,12dvh,54px)}
+.road .road-bug-gallery{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;padding:6px 4px 4px}
+.road .road-bug-gallery>.kx-card{border-width:2px;border-radius:5px;max-width:35px}
+.road .road-bug-gallery>.kx-card>img{width:115%!important;height:115%!important}
+.road .road-map b,.road .road-gift b{font-size:clamp(10px,3dvh,15px)}.road .road-map small,.road .road-gift small{font-size:9px}

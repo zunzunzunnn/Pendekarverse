@@ -34,6 +34,7 @@ function load(){
 }
 export function addPoints(n:number){if(Number.isFinite(n)){load().points+=Math.max(0,Math.round(n));store();}}
 export function currentRoadMap():WorldId{return load().map;}
+export function roadClaimReady(){load();return ROAD.some(n=>n.gift&&n.at<=s.points&&!s.got.includes(n.at));}
 const fmt=(n:number)=>n.toLocaleString("id-ID");
 type RoadBug={name:string;art:string;owned:boolean};
 export function roadHtml(base:string,bugs:(map:WorldId)=>RoadBug[]=()=>[],chestArt=base+"gimmy/custom-ui/chest-small.png"){
@@ -55,8 +56,8 @@ export function roadHtml(base:string,bugs:(map:WorldId)=>RoadBug[]=()=>[],chestA
   const item=n.map
    ?`<button class="road-map ${s.map===n.map?"picked":""}" data-map="${n.map}" ${open?"":"disabled"} style="background-image:url('${base}gimmy/maps/${n.map}.webp')"><b>${open?"":"🔒 "}${n.name}</b><small>${s.map===n.map?"Dipakai":open?"Pakai":"Map baru"}</small></button>${n.map==="forest"?gallery(bugs("forest")):""}`
    :`<button class="road-gift ${open&&!taken?"ready":""}" data-gift="${n.at}" ${open&&!taken?"":"disabled"}>${n.gift==="bug"?gallery(rewards):`<span>${art}</span>`}<b>${n.gift==="chest"?"Chest":n.gift==="bug"?`Unlock ${rewards.length} Bugs`:`+${n.amount}`}</b><small>${taken?"✓ Diambil":open?"Ambil!":"Terkunci"}</small></button>`;
-  return `<li ${here?"data-here":""}><div class="road-rail"><i style="height:${fill}%"></i><em>${fmt(n.at)}</em>${here?`<strong>▶ ${fmt(s.points)}</strong>`:""}</div>${item}</li>`;
- }).reverse().join("");
+  return `<li ${here?"data-here":""}><div class="road-rail"><i style="width:${fill}%"></i><em>${fmt(n.at)}</em>${here?`<strong>▶ ${fmt(s.points)}</strong>`:""}</div>${item}</li>`;
+ }).join("");
  return `<div class="road-head"><b>${head}</b><small>${fmt(s.points)} poin${next?` · ${fmt(next.at-s.points)} lagi ke hadiah berikutnya`:""}</small></div><ol class="road">${rows}</ol>`;
 }
 export function bindRoad(root:HTMLElement,select:(id:WorldId)=>void,give:(gift:Gift,amount:number,map:WorldId,batch:number)=>void){
@@ -70,5 +71,5 @@ export function bindRoad(root:HTMLElement,select:(id:WorldId)=>void,give:(gift:G
   if(!n?.gift||load().got.includes(at)||s.points<at)return;
   s.got.push(at);store();give(n.gift,n.amount??0,n.rewardMap??"forest",n.batch??0);
  });
- root.querySelector("[data-here]")?.scrollIntoView({block:"center"});
+ root.querySelector("[data-here]")?.scrollIntoView({block:"nearest",inline:"center"});
 }

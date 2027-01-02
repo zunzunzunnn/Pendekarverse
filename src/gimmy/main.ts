@@ -3,16 +3,16 @@ import "./theme.css";
 import assetUpdate from "./asset-update.json";
 import bedPreviewData from "./bed-previews.json";
 import skinPreviewData from "./skin-previews.json";
-import { addPoints, currentRoadMap, roadHtml, bindRoad } from "./maps";
+import { addPoints, currentRoadMap, roadHtml, bindRoad, roadClaimReady } from "./maps";
 import { initSwipe } from "./swipe";
 import { openAlbumChest, unlockNext, unlockAlbumCards, album, NEED } from "./album";
-import { dailyHtml, ticketHtml, bindDaily, extraTickets, useExtraTicket, type Catalog } from "./daily";
+import { dailyHtml, ticketHtml, bindDaily, extraTickets, useExtraTicket, dailyClaimReady, type Catalog } from "./daily";
 import { lockedGroups, BUG_GROUPS, BED_GROUPS, SKIN_GROUPS } from "./locked";
 import { dropCard, countUp } from "./drop";
 import { celebrate } from "./celebrate";
 import { repelFx, recipe, banner } from "./powers";
 import { categoryOf,bugDamage,weatherFactor,ACCESSORY_POWER,accessoryEffect } from "./defense";
-import { BED_DEFENSE,PREDATORS,categoryPower,recommendBeds,INTENSITY,type BugKey,type Nature } from "./catalog";
+import { BED_DEFENSE,PREDATORS,recommendBeds,INTENSITY,type BugKey,type Nature } from "./catalog";
 import { CHALLENGES,challengePassed,MAP_BUGS,MAP_PREDATOR,bugComposition,pickChallengeBug,challengeNatureDamage,MILESTONES,milestoneAvailable,unlockedMapBugs,type Challenge } from "./challenges";
 import { stageOf, showEvolution } from "./evolve";
 import { hitFx, comboBar, hurtFx } from "./fx";
@@ -209,6 +209,7 @@ let progress = freshProgress(),
 try {
   if(new URLSearchParams(location.search).get("fresh")==="1"){for(const key of Object.keys(localStorage))if(/^(gimiy[-.]|gimmy[-.])/.test(key))localStorage.removeItem(key);localStorage.setItem(SAVE_KEY,JSON.stringify(freshProgress()));const url=new URL(location.href);url.searchParams.delete("fresh");history.replaceState(null,"",url);}
   progress = loadProgress(localStorage);
+  if(localStorage.getItem("gimiy-starter-v1")!=="done"){const skin="Asset2_0000s_0002s_0009_Merah.webp";const owned=progress.ownedSkins??=[];if(!owned.includes(skin))owned.push(skin);progress.selectedSkin??=skin;const beds=progress.ownedBeds??=[];if(!beds.includes("daun"))beds.push("daun");for(const k of ["moth","cricket"] as const)progress.bugs[k]=Math.max(1,progress.bugs[k]);const extra=progress.extraBugs??={};for(const k of ["ant","spider"])extra[k]=Math.max(1,extra[k]??0);const accessories=progress.ownedAccessories??=[];for(const slot of ["hat","blanket","pillow","outfit"]) {const id="preview-"+slot+"-0000";if(!accessories.includes(id))accessories.push(id);}localStorage.setItem(SAVE_KEY,JSON.stringify(progress));localStorage.setItem("gimiy-starter-v1","done");}
 } catch {
   storageOK = false;
 }
@@ -397,7 +398,7 @@ function revealChest(index:number,back:()=>void){
  stage.onclick=begin;next.onclick=()=>{if(phase===0)begin();else if(phase===2)showItem();else if(phase===3)back();};
 }
 
-const coinOffers=[{gems:5,coins:250},{gems:15,coins:800},{gems:30,coins:1800}];
+const coinOffers=[{gems:5,coins:250,art:250},{gems:15,coins:800,art:800},{gems:30,coins:1800,art:1800},{gems:60,coins:4000,art:1800},{gems:120,coins:8500,art:1800},{gems:250,coins:20000,art:1800}];
 const gemPacks=[{gems:20,price:"Rp15.000"},{gems:50,price:"Rp35.000"},{gems:110,price:"Rp70.000"},{gems:240,price:"Rp140.000"},{gems:500,price:"Rp280.000"},{gems:1100,price:"Rp550.000"}];
 function bedsOwned(){const owned=progress.ownedBeds??=[];if(!owned.includes("daun"))owned.unshift("daun");return owned;}
 function skinsOwned(){return progress.ownedSkins??=[];}
@@ -412,6 +413,7 @@ function freeNightTickets(){const d=new Date(),day=[d.getFullYear(),d.getMonth()
 function nightTickets(){return freeNightTickets()+extraTickets();}
 function spendNightTicket(){const left=freeNightTickets();if(!left)return useExtraTicket();const d=new Date(),day=[d.getFullYear(),d.getMonth()+1,d.getDate()].join("-");try{localStorage.setItem("gimiy-night-tickets",JSON.stringify({day,left:left-1}));}catch{return false;}return true;}
 function walletMarkup(inDialog=false){const values=walletAmounts();return walletKeys.map(k=>`<span class="wallet-token" data-wallet-target="${k}"${inDialog?' data-dialog-wallet=""':""}>${uiIcon(k)}<strong ${inDialog?`data-wallet-value="${k}"`:`id="${k}-balance"`}>${values[k].toLocaleString("en-US")}</strong>${k==="hammer"?"":`<button type="button" class="wallet-plus" data-wallet-shop="${k==="coin"?"coins":"gems"}" aria-label="Get more ${k}">+</button>`}</span>`).join("")+`<span class="wallet-token" title="Night Adventure tickets">🎟️ <strong data-night-tickets>${nightTickets()}</strong></span>`;}
+function updateMenuDots(){if(state!=="home")return;const coins=progress.coins??0,hammers=progress.hammers??0;const up=bugKeys.some(k=>categoryOf(k)&&bugCount(k)>0&&masteryFor(k).canUpgrade)||bedsOwned().some(id=>{const lv=currentBedLevel(id);return BED_COSTS[lv]!==undefined&&coins>=BED_COSTS[lv]!&&hammers>=(HAMMER_COSTS[lv]??Infinity);})||masteryMilestones.some(m=>totalBugLevel()>=m.level&&!(progress.masteryClaims??[]).includes(m.level));const claims=progress.missionClaims??[];const missions=[...missionBatch("daily"),...missionBatch("seasonal")].some(m=>!claims.includes(m.id)&&missionBaseline(m)>=m.goal)||[15,40,85].some(n=>claims.length>=n&&!chainClaimed().includes(n));const awards=activeAwards(progress).some(a=>awardValue(progress,a.metric)>=a.goal&&!(progress.achievementClaims??[]).includes(a.id))||MILESTONES.some(n=>milestoneAvailable(clearedChallenges(),challengeMilestoneClaims(),n));for(const [id,on] of [["inventory-open",up],["map-select",roadClaimReady()],["level-choice",roadClaimReady()],["mission-open",missions],["achievement-open",awards],["shop-open",dailyClaimReady()],["daily-gift-open",dailyClaimReady()]] as const)document.getElementById(id)?.classList.toggle("menu-alert",on);}
 function refreshWallet(animate=true){
  document.querySelectorAll("[data-night-tickets]").forEach(el=>el.textContent=String(nightTickets()));
  updateProfileSummary();const next=walletAmounts(),previous=displayedWallet;displayedWallet=next;
@@ -421,6 +423,7 @@ function refreshWallet(animate=true){
   const gain=next[key]-previous[key];if(animate&&gain>0&&state==="home")requestAnimationFrame(()=>flyReward(key,gain,progress.reduced));
  }
  $("#session-coins").textContent="+"+sessionCoins+" Coin";
+ updateMenuDots();
 }
 function earnCoins(amount:number){progress.lifetimeCoins=(progress.lifetimeCoins??0)+amount;progress.coins=(progress.coins??0)+amount;sessionCoins+=amount;save();refreshWallet();}
 type ShopTab="items"|"chests"|"coins"|"gems";
@@ -431,7 +434,7 @@ function openShop(tab:ShopTab="items"){
   const sec:Record<string,string>={};
   sec.items=(Object.keys(aids) as Aid[]).map(kind=>`<div class="shop-item"><span class="shop-icon">${aids[kind].icon}<span class="asset-count">x1</span></span><div><b>${aids[kind].label}</b><small>${aids[kind].description}</small><small>Owned: <b data-owned-aid="${kind}">${ownedAids()[kind]}</b></small></div><button data-buy-aid="${kind}" ${(progress.coins??0)<aidPrices[kind]?"disabled":""}>🪙 ${aidPrices[kind]}</button></div>`).join("");
   sec.chests=chestOffers.slice(0,3).map((c,i)=>`<div class="shop-item chest-shop-item"><span class="shop-icon chest-icon"><img loading="lazy" decoding="async" src="${uiSrc(c.art)}" alt="${c.name}"/><span class="asset-count">x1</span></span><div><b>${c.name}</b><small>Guaranteed: ${c.coins} Coin + ${c.stock} of each power-up · ${c.bugs.map(b=>b.count+" "+b.name).join(" + ")}</small></div><button data-chest="${i}" ${(progress.gems??0)<c.price?"disabled":""}>${uiIcon("gem")} ${c.price} · OPEN</button></div>`).join("");
-  sec.coins=coinOffers.map((c,i)=>`<div class="shop-item currency-pack"><span class="shop-icon pack-art"><img src="${uiSrc(`coins-${c.coins}`)}" alt="" loading="lazy" decoding="async"/><span class="asset-count">x${c.coins}</span></span><div><b>${c.coins} Coins</b><small>Fixed exchange</small></div><button data-exchange="${i}" ${(progress.gems??0)<c.gems?"disabled":""}>💎 ${c.gems}</button></div>`).join("");
+  sec.coins=coinOffers.map((c,i)=>`<div class="shop-item currency-pack"><span class="shop-icon pack-art"><img src="${uiSrc(`coins-${c.art}`)}" alt="" loading="lazy" decoding="async"/><span class="asset-count">x${c.coins}</span></span><div><b>${c.coins} Coins</b><small>Fixed exchange</small></div><button data-exchange="${i}" ${(progress.gems??0)<c.gems?"disabled":""}>💎 ${c.gems}</button></div>`).join("");
   sec.gems='<p class="store-note">Prototype price display only. No payments or real-money purchases enabled. Earn gems through achievements.</p>'+gemPacks.map((c,i)=>`<div class="shop-item currency-pack"><span class="shop-icon pack-art"><img src="${uiSrc(`gems-${i+1}`)}" alt="" loading="lazy" decoding="async"/><span class="asset-count">x${c.gems}</span></span><div><b>${c.gems} Gems</b><small>Concept pack · not for sale</small></div><button disabled>${c.price}</button></div>`).join("");
   const catalog:Catalog={
     bugs:bugKeys.map((id,i)=>({id,name:BUG_CARDS[i]![0],art:bugPreviewSrc(id)})),
@@ -780,7 +783,7 @@ function book() {
   const found=(k:string)=>((progress.bugs as Record<string,number>)[k]??progress.extraBugs?.[k]??0)>0;
   const card=(k:(typeof bugKeys)[number],i:number)=>{const lv=masteryFor(k).level,has=found(k);return `<button class="kx-card kx-${rarity(i)} ${has?"":"kx-locked"}" data-bug-index="${i}" aria-label="${BUG_CARDS[i]![0]}"><span class="evo evo${stageOf(lv)}"><img loading="lazy" decoding="async" src="${bugPreviewSrc(k)}" alt=""/></span>${has?"":`<span class="bug-lock" aria-hidden="true"><img src="${base}gimmy/custom-ui/lock.png" alt=""/></span>`}<b>${has?`LEVEL ${lv}`:"LOCKED"}</b>${has?meter(k):""}</button>`;};
   const all=bugKeys.map((k,i)=>({k,i})).filter(x=>categoryOf(x.k)),mine=all.filter(x=>found(x.k));
-  collectionDialog("bugs",`<div class="kx-filters" data-bug-filters>${["all","flyer","crawler","jumper","invader"].map((k,i)=>`<button data-bug-filter="${k}" class="${i===0?"picked":""}">${k.toUpperCase()}</button>`).join("")}</div><div class="defense-stats">${Object.entries(categoryPower(ownedBugLevels())).map(([k,v])=>`<span>${k.toUpperCase()} <b>${v}</b></span>`).join("")}</div>${["flyer","crawler","jumper","invader"].map(c=>{const group=all.filter(x=>categoryOf(x.k)===c);return `<section class="kx-group inventory-primary-group" data-bug-category="${c}"><h3>${c.toUpperCase()} · ${group.filter(x=>found(x.k)).length}/${group.length}</h3><div class="kx-grid">${group.map(x=>card(x.k,x.i)).join("")}</div></section>`;}).join("")}${lockedGroups(comingSoonCount,comingSoonGroups,comingSoonArt,true,comingSoonNames)}<section class="mastery-overview"><b>TOTAL BUG LEVEL · ${total}/${bugKeys.length*10}</b><div class="mastery-track"><i style="width:${total/(bugKeys.length*10)*100}%"></i></div><div class="mastery-rewards">${milestones}</div></section>`,`${mine.length+Object.entries(album()).filter(([id,n])=>Number(id)<comingSoonCount&&n>=NEED).length}/${bugKeys.length+comingSoonCount}`);
+  collectionDialog("bugs",`<div class="kx-filters" data-bug-filters>${["all","flyer","crawler","jumper","invader"].map((k,i)=>`<button data-bug-filter="${k}" class="${i===0?"picked":""}">${k.toUpperCase()}</button>`).join("")}</div>${["flyer","crawler","jumper","invader"].map(c=>{const group=all.filter(x=>categoryOf(x.k)===c);return `<section class="kx-group inventory-primary-group" data-bug-category="${c}"><h3>${c.toUpperCase()}</h3><div class="kx-grid">${group.map(x=>card(x.k,x.i)).join("")}</div></section>`;}).join("")}${lockedGroups(comingSoonCount,comingSoonGroups,comingSoonArt,true,comingSoonNames)}<section class="mastery-overview"><b>TOTAL BUG LEVEL · ${total}/${bugKeys.length*10}</b><div class="mastery-track"><i style="width:${total/(bugKeys.length*10)*100}%"></i></div><div class="mastery-rewards">${milestones}</div></section>`,`${mine.length+Object.entries(album()).filter(([id,n])=>Number(id)<comingSoonCount&&n>=NEED).length}/${bugKeys.length+comingSoonCount}`);
   modal.querySelectorAll<HTMLButtonElement>("[data-bug-filter]").forEach(b=>b.onclick=()=>{const f=b.dataset.bugFilter;modal.querySelectorAll("[data-bug-filter]").forEach(x=>x.classList.toggle("picked",x===b));modal.querySelectorAll<HTMLElement>("[data-bug-category]").forEach(x=>x.hidden=f!=="all"&&x.dataset.bugCategory!==f);});
   modal.querySelectorAll<HTMLButtonElement>("[data-mastery-claim]").forEach(b=>b.onclick=()=>claimMastery(Number(b.dataset.masteryClaim)));
   modal.querySelectorAll<HTMLButtonElement>("[data-bug-index]").forEach(b=>b.onclick=()=>showBugPopup(Number(b.dataset.bugIndex)));
